@@ -21,6 +21,12 @@ export class CreateServicesTable1710000000004 implements MigrationInterface {
             isNullable: false,
           },
           {
+            name: 'category',
+            type: 'varchar',
+            length: '50',
+            isNullable: true,
+          },
+          {
             name: 'description',
             type: 'varchar',
             length: '255',
