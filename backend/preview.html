@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dịch vụ Salon Tóc - Hair Salon AI</title>
+  <title>Salon Hair AI - Dịch vụ & Kiểu tóc</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -30,7 +30,7 @@
     .phone-container {
       width: 100%;
       max-width: 410px;
-      height: 860px;
+      height: 870px;
       background-color: #0A1325;
       border-radius: 40px;
       overflow: hidden;
@@ -141,7 +141,7 @@
     .content-scroll {
       flex: 1;
       overflow-y: auto;
-      padding-bottom: 70px;
+      padding-bottom: 74px;
       scrollbar-width: thin;
       scrollbar-color: #1A2E4C transparent;
     }
@@ -173,7 +173,7 @@
       color: #8E9CAE;
     }
 
-    /* Search Bar */
+    /* Search Box */
     .search-container {
       padding: 0 18px 12px;
     }
@@ -210,8 +210,8 @@
     .clear-btn {
       background: #223450;
       color: #94A3B8;
-      width: 19px;
-      height: 19px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -219,11 +219,10 @@
       font-size: 10px;
       border: none;
       cursor: pointer;
-      display: none;
     }
 
-    /* Categories Bar */
-    .category-scroll {
+    /* Filter Tabs Bar */
+    .tabs-scroll {
       display: flex;
       gap: 8px;
       padding: 0 18px 16px;
@@ -231,11 +230,11 @@
       scrollbar-width: none;
     }
 
-    .category-scroll::-webkit-scrollbar {
+    .tabs-scroll::-webkit-scrollbar {
       display: none;
     }
 
-    .category-pill {
+    .tab-pill {
       white-space: nowrap;
       padding: 8px 17px;
       border-radius: 20px;
@@ -249,7 +248,7 @@
       flex-shrink: 0;
     }
 
-    .category-pill.active {
+    .tab-pill.active {
       background: #3B82F6;
       border-color: #3B82F6;
       color: #FFFFFF;
@@ -265,6 +264,7 @@
       padding: 0 18px 16px;
     }
 
+    /* ================= SERVICE CARD STYLES ================= */
     .service-card {
       background: #122038;
       border: 1px solid #1C2E4C;
@@ -273,9 +273,9 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 165px;
-      transition: transform 0.2s, border-color 0.2s;
+      min-height: 168px;
       cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
     }
 
     .service-card:hover {
@@ -307,17 +307,17 @@
       font-size: 15px;
       font-weight: 700;
       color: #FFFFFF;
-      line-height: 1.3;
       margin-bottom: 4px;
+      line-height: 1.3;
     }
 
     .card-duration {
       font-size: 12px;
       color: #8E9CAE;
+      margin-bottom: 12px;
       display: flex;
       align-items: center;
       gap: 4px;
-      margin-bottom: 12px;
     }
 
     .card-bottom {
@@ -345,13 +345,12 @@
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 2px 6px rgba(59, 130, 246, 0.4);
-      transition: background 0.15s, transform 0.1s;
       white-space: nowrap;
+      transition: background 0.15s;
     }
 
     .book-btn:hover {
       background: #2563EB;
-      transform: scale(1.03);
     }
 
     /* Pagination */
@@ -418,39 +417,264 @@
       box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
     }
 
-    /* Empty state */
-    .empty-state {
-      padding: 40px 20px;
-      text-align: center;
-      display: none;
+    /* ================= HAIRSTYLE CARD STYLES ================= */
+    .hair-card {
+      background: #122038;
+      border: 1px solid #1D2F4E;
+      border-radius: 18px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
     }
 
-    .empty-state .icon {
-      font-size: 42px;
-      margin-bottom: 12px;
-      opacity: 0.8;
+    .hair-card:hover {
+      transform: translateY(-2px);
+      border-color: #2D4876;
     }
 
-    .empty-state h3 {
-      font-size: 16px;
+    .hair-image-box {
+      background: #162542;
+      border-radius: 14px;
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hair-card-name {
+      font-size: 15px;
       font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 2px;
+      padding: 0 2px;
+    }
+
+    .hair-card-subtitle {
+      font-size: 12px;
+      color: #8E9CAE;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .hair-card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .btn-detail {
+      background: #3B82F6;
+      border: none;
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 7px 0;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-try-ai {
+      background: #0F1A2E;
+      border: 1px solid #2563EB;
+      color: #60A5FA;
+      border-radius: 14px;
+      padding: 6px 0;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+    }
+
+    /* ================= HAIRSTYLE DETAIL VIEW ================= */
+    .detail-view {
+      display: none;
+      padding: 0 18px 24px;
+    }
+
+    .hero-card {
+      background: #152542;
+      border-radius: 22px;
+      height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      border: 1px solid #1E3254;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .info-card {
+      background: #122038;
+      border: 1px solid #1D2F4E;
+      border-radius: 22px;
+      padding: 18px;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      background: #2563EB;
+      color: #FFFFFF;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .detail-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #FFFFFF;
       margin-bottom: 6px;
     }
 
-    .empty-state p {
-      font-size: 13px;
+    .detail-desc {
+      font-size: 13.5px;
       color: #8E9CAE;
-      line-height: 1.4;
+      line-height: 1.45;
       margin-bottom: 16px;
     }
 
-    .reset-btn {
-      background: #1E2F4C;
-      border: 1px solid #2D446E;
-      color: #60A5FA;
-      padding: 9px 18px;
-      border-radius: 12px;
+    .specs-grid {
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid #1A2944;
+      border-bottom: 1px solid #1A2944;
+      padding: 12px 0;
+      margin-bottom: 18px;
+    }
+
+    .spec-item {
+      flex: 1;
+    }
+
+    .spec-label {
+      font-size: 12px;
+      color: #8E9CAE;
+      margin-bottom: 4px;
+    }
+
+    .spec-val {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .spec-price {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #38BDF8;
+    }
+
+    .detail-subtitle {
+      font-size: 15px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 10px;
+    }
+
+    .related-services-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .related-pill {
+      background: #0E192D;
+      border: 1px solid #1D2F4E;
+      border-radius: 16px;
+      padding: 7px 14px;
       font-size: 13px;
+      color: #94A3B8;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .related-pill.active {
+      background: #2563EB;
+      color: #FFFFFF;
+      font-weight: 700;
+      border-color: #3B82F6;
+    }
+
+    .staff-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .staff-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #0E192D;
+      border: 1px solid #1A2B46;
+      border-radius: 16px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
+    .staff-chip.active {
+      border-color: #3B82F6;
+      background: #182740;
+    }
+
+    .staff-avatar-mini {
+      font-size: 16px;
+      background: rgba(59, 130, 246, 0.2);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .staff-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+
+    .detail-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-book-style {
+      flex: 1.25;
+      background: #3B82F6;
+      border: none;
+      color: #FFFFFF;
+      padding: 12px;
+      border-radius: 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.4);
+    }
+
+    .btn-try-ai-style {
+      flex: 1;
+      background: #0E192D;
+      border: 1.2px solid #2563EB;
+      color: #38BDF8;
+      padding: 12px;
+      border-radius: 16px;
+      font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -458,7 +682,7 @@
     /* Floating Action Button (FAB) */
     .fab-button {
       position: absolute;
-      bottom: 22px;
+      bottom: 74px;
       right: 18px;
       background: #3B82F6;
       color: #FFFFFF;
@@ -472,20 +696,51 @@
       gap: 7px;
       cursor: pointer;
       box-shadow: 0 6px 18px rgba(59, 130, 246, 0.5);
+      z-index: 40;
+    }
+
+    /* Bottom App Tab Bar */
+    .bottom-tab-bar {
+      height: 60px;
+      background: #0C172A;
+      border-top: 1px solid #1A2944;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 0 20px;
       z-index: 50;
+    }
+
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 24px;
+      border-radius: 14px;
+      cursor: pointer;
+      color: #64748B;
+      font-size: 11.5px;
+      font-weight: 600;
       transition: all 0.2s;
     }
 
-    .fab-button:hover {
-      background: #2563EB;
-      transform: scale(1.05);
+    .tab-item.active {
+      color: #38BDF8;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.12);
     }
 
-    /* Modal Backdrop */
+    .tab-item span {
+      font-size: 17px;
+    }
+
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.75);
+      background: rgba(0, 0, 0, 0.78);
       backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
@@ -509,36 +764,6 @@
       border-radius: 24px;
       padding: 22px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
-      animation: popIn 0.25s ease-out;
-    }
-
-    @keyframes popIn {
-      from { transform: scale(0.92); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 14px;
-    }
-
-    .modal-service-info {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
-
-    .modal-service-name {
-      font-size: 17px;
-      font-weight: 700;
-    }
-
-    .modal-cat-tag {
-      font-size: 12px;
-      color: #60A5FA;
-      font-weight: 600;
     }
 
     .modal-close {
@@ -549,61 +774,6 @@
       height: 28px;
       border-radius: 50%;
       cursor: pointer;
-      font-size: 13px;
-    }
-
-    .modal-desc {
-      font-size: 13px;
-      color: #8E9CAE;
-      line-height: 1.45;
-      margin-bottom: 16px;
-    }
-
-    .modal-info-box {
-      background: #0C172A;
-      border-radius: 14px;
-      border: 1px solid #1A2944;
-      padding: 12px 16px;
-      margin-bottom: 20px;
-    }
-
-    .modal-info-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      margin: 4px 0;
-    }
-
-    .modal-info-label { color: #8E9CAE; }
-    .modal-info-val { font-weight: 700; }
-    .modal-price-val { color: #38BDF8; font-size: 15px; font-weight: 800; }
-
-    .modal-actions {
-      display: flex;
-      gap: 10px;
-    }
-
-    .btn-secondary {
-      flex: 1;
-      background: #1A2942;
-      border: none;
-      color: #94A3B8;
-      padding: 11px;
-      border-radius: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-primary {
-      flex: 1.5;
-      background: #3B82F6;
-      border: none;
-      color: #FFFFFF;
-      padding: 11px;
-      border-radius: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.4);
     }
   </style>
 </head>
@@ -629,15 +799,16 @@
 
     <!-- Top App Navigation -->
     <div class="nav-bar">
-      <button class="icon-btn" onclick="alert('Menu ứng dụng Salon')">
-        <div class="hamburger">
+      <button class="icon-btn" id="navLeftBtn" onclick="handleNavLeft()">
+        <div class="hamburger" id="hamburgerIcon">
           <div class="hamburger-line"></div>
           <div class="hamburger-line short"></div>
           <div class="hamburger-line"></div>
         </div>
+        <span id="backArrowIcon" style="display: none; font-size: 24px; margin-top: -2px;">‹</span>
       </button>
 
-      <span class="nav-title">Dịch vụ</span>
+      <span class="nav-title" id="topNavTitle">Dịch vụ</span>
 
       <button class="icon-btn" onclick="alert('Bạn có 1 thông báo lịch hẹn mới!')">
         <span style="font-size: 16px;">🔔</span>
@@ -648,125 +819,219 @@
     <!-- Scrollable Content -->
     <div class="content-scroll" id="contentScroll">
 
-      <!-- Header Title Section -->
-      <div class="title-section">
-        <h1>Dịch vụ của salon</h1>
-        <p>Đa dạng dịch vụ chăm sóc tóc chuyên nghiệp</p>
-      </div>
+      <!-- ================= SCREEN: DỊCH VỤ SALON (Ảnh 1 Người dùng gửi ban đầu) ================= -->
+      <div id="servicesScreen">
+        <div class="title-section">
+          <h1>Dịch vụ của salon</h1>
+          <p>Đa dạng dịch vụ chăm sóc tóc chuyên nghiệp</p>
+        </div>
 
-      <!-- Search Input (Tiêu chí: tìm kiếm theo tên) -->
-      <div class="search-container">
-        <div class="search-box">
-          <span style="color: #64748B; font-size: 14px;">🔍</span>
-          <input
-            type="text"
-            id="searchInput"
-            class="search-input"
-            placeholder="Tìm kiếm dịch vụ theo tên..."
-            oninput="handleSearch(this.value)"
-          >
-          <button id="clearSearchBtn" class="clear-btn" onclick="clearSearch()">✕</button>
+        <div class="search-container">
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="text" class="search-input" id="serviceSearch" placeholder="Tìm kiếm dịch vụ theo tên..." oninput="handleServiceSearch(this.value)">
+            <button id="clearServiceSearchBtn" class="clear-btn" style="display: none;" onclick="clearServiceSearch()">✕</button>
+          </div>
+        </div>
+
+        <div class="tabs-scroll" id="serviceCategoryTabs">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="grid-container" id="servicesGrid">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Pagination Controls -->
+        <div class="pagination-bar" id="servicePaginationBar">
+          <div class="pagination-info" id="servicePaginationInfo"></div>
+          <div class="pagination-controls" id="servicePaginationControls"></div>
         </div>
       </div>
 
-      <!-- Category Filter Pills (Tiêu chí: lọc theo danh mục) -->
-      <div class="category-scroll" id="categoryTabs">
-        <!-- Generated by JS -->
-      </div>
-
-      <!-- Empty State -->
-      <div class="empty-state" id="emptyState">
-        <div class="icon">🔍</div>
-        <h3>Không tìm thấy dịch vụ nào</h3>
-        <p>Thử tìm kiếm với từ khóa khác hoặc đặt lại bộ lọc để xem toàn bộ danh mục dịch vụ.</p>
-        <button class="reset-btn" onclick="resetFilters()">Đặt lại bộ lọc</button>
-      </div>
-
-      <!-- Services 2-Column Grid -->
-      <div class="grid-container" id="servicesGrid">
-        <!-- Generated by JS -->
-      </div>
-
-      <!-- Pagination (Tiêu chí: Phân trang) -->
-      <div class="pagination-bar" id="paginationBar">
-        <div class="pagination-info" id="paginationInfo">
-          Hiển thị <span>1 - 8</span> trên tổng số <span>16</span> dịch vụ
+      <!-- ================= SCREEN: DANH SÁCH KIỂU TÓC (Ảnh 2) ================= -->
+      <div id="hairstylesScreen" style="display: none;">
+        <div class="title-section">
+          <h1>Danh sách kiểu tóc</h1>
+          <p>Khám phá xu hướng và thử ngay bằng AI</p>
         </div>
-        <div class="pagination-controls" id="paginationControls">
-          <!-- Generated by JS -->
+
+        <!-- Filter Tabs -->
+        <div class="tabs-scroll" id="hairFilterTabs">
+          <button class="tab-pill active" onclick="setHairFilter('all')">Tất cả</button>
+          <button class="tab-pill" onclick="setHairFilter('female')">Tóc nữ</button>
+          <button class="tab-pill" onclick="setHairFilter('male')">Tóc nam</button>
+          <button class="tab-pill" onclick="setHairFilter('long')">Tóc dài</button>
+          <button class="tab-pill" onclick="setHairFilter('short')">Tóc ngắn</button>
+        </div>
+
+        <!-- 2-Column Hairstyle Grid -->
+        <div class="grid-container" id="hairstylesGrid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- ================= SCREEN: CHI TIẾT KIỂU TÓC (Ảnh 1 Kiểu tóc) ================= -->
+      <div id="hairstyleDetailScreen" class="detail-view">
+        <div class="hero-card" id="detailHero">
+          <!-- Large Avatar SVG -->
+        </div>
+
+        <div class="info-card">
+          <div class="tag-pill" id="detailTag">Tóc nữ · Trung bình</div>
+          <div class="detail-title" id="detailTitle">Layer nữ</div>
+          <div class="detail-desc" id="detailDesc">
+            Kiểu tóc layer tạo độ bồng bềnh, phù hợp khuôn mặt tròn và dài, dễ tạo kiểu hằng ngày.
+          </div>
+
+          <!-- Specs: Khuôn mặt | Độ dài | Giá từ -->
+          <div class="specs-grid">
+            <div class="spec-item">
+              <div class="spec-label">Khuôn mặt</div>
+              <div class="spec-val" id="detailFace">Tròn · Dài</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-label">Độ dài</div>
+              <div class="spec-val" id="detailLength">Ngang vai</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-label">Giá từ</div>
+              <div class="spec-price" id="detailPrice">150.000đ</div>
+            </div>
+          </div>
+
+          <!-- Dịch vụ liên quan -->
+          <div class="detail-subtitle">Dịch vụ liên quan</div>
+          <div class="related-services-row" id="detailRelatedServices">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Nhân viên chuyên môn -->
+          <div class="detail-subtitle">Nhân viên chuyên môn</div>
+          <div class="staff-row" id="detailStaff">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Bottom Action Buttons -->
+          <div class="detail-actions">
+            <button class="btn-book-style" onclick="openBookingFromStyle()">Đặt lịch kiểu này</button>
+            <button class="btn-try-ai-style" onclick="openAITryOnModal()">✨ Thử bằng AI</button>
+          </div>
         </div>
       </div>
 
     </div>
 
     <!-- Floating Action Button -->
-    <button class="fab-button" onclick="openFabBooking()">
+    <button class="fab-button" onclick="handleFab()">
       <span>✂</span>
       <span>Đặt lịch</span>
     </button>
 
+    <!-- Bottom Navigation Bar -->
+    <div class="bottom-tab-bar" id="bottomNav">
+      <div class="tab-item active" id="tabServices" onclick="switchMainTab('services')">
+        <span>✂️</span>
+        <div>Dịch vụ</div>
+      </div>
+      <div class="tab-item" id="tabHairstyles" onclick="switchMainTab('hairstyles')">
+        <span>💇‍♀️</span>
+        <div>Kiểu tóc</div>
+      </div>
+    </div>
+
   </div>
 
-  <!-- Booking Interactive Modal -->
-  <div class="modal-backdrop" id="bookingModal">
+  <!-- AI Try-On Modal -->
+  <div class="modal-backdrop" id="aiModal">
     <div class="modal-card">
-      <div class="modal-header">
-        <div class="modal-service-info">
-          <div class="card-icon" id="modalIcon" style="margin-bottom: 0;">✂</div>
-          <div>
-            <div class="modal-service-name" id="modalName">Tên dịch vụ</div>
-            <div class="modal-cat-tag" id="modalCat">Danh mục</div>
-          </div>
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+        <div>
+          <div style="color: #38BDF8; font-size: 11px; font-weight: 800; letter-spacing: 1px;">✨ AI HAIR SIMULATOR</div>
+          <div style="font-size: 18px; font-weight: 700;">Thử kiểu tóc bằng AI</div>
         </div>
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeAIModal()">✕</button>
       </div>
 
-      <div class="modal-desc" id="modalDesc">Mô tả chi tiết dịch vụ chăm sóc tóc chuyên nghiệp.</div>
+      <div style="background: #0E192D; padding: 6px 12px; border-radius: 12px; margin-bottom: 14px; font-size: 13px;">
+        Kiểu đang thử: <strong id="aiStyleName" style="color: #38BDF8;">Layer nữ</strong>
+      </div>
 
-      <div class="modal-info-box">
-        <div class="modal-info-row">
-          <span class="modal-info-label">⏱ Thời lượng ước tính:</span>
-          <span class="modal-info-val" id="modalDuration">45 phút</span>
+      <div id="aiPreviewBox" style="background: #091224; border-radius: 18px; height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 16px; border: 1px solid #182740;">
+        <div id="aiAvatarSlot" style="height: 120px;"></div>
+        <div id="aiStatusText" style="font-size: 12.5px; color: #8E9CAE; margin-top: 8px;">Tải ảnh chân dung hoặc thử trên mẫu</div>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button id="aiActionBtn" onclick="runAISimulation()" style="flex: 1; background: #3B82F6; border: none; color: #FFFFFF; padding: 12px; border-radius: 14px; font-weight: 700; cursor: pointer;">
+          ✨ Bắt đầu mô phỏng AI
+        </button>
+        <button id="aiBookBtn" onclick="bookFromAI()" style="display: none; flex: 1; background: #10B981; border: none; color: #FFFFFF; padding: 12px; border-radius: 14px; font-weight: 700; cursor: pointer;">
+          Đặt lịch kiểu này ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Service Booking Modal -->
+  <div class="modal-backdrop" id="serviceBookingModal">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px;">
+        <div>
+          <div style="font-size: 18px; font-weight: 700;" id="modalServiceName">Cắt tóc nữ</div>
+          <div style="font-size: 12.5px; color: #38BDF8; font-weight: 600;" id="modalServiceCat">Cắt</div>
+        </div>
+        <button class="modal-close" onclick="closeServiceBookingModal()">✕</button>
+      </div>
+
+      <div style="font-size: 13px; color: #8E9CAE; line-height: 1.45; margin-bottom: 14px;" id="modalServiceDesc">
+        Mô tả dịch vụ chi tiết...
+      </div>
+
+      <div style="background: #0C172A; border-radius: 14px; border: 1px solid #1A2944; padding: 12px 16px; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; font-size: 13px; margin: 4px 0;">
+          <span style="color: #8E9CAE;">⏱ Thời lượng:</span>
+          <span style="font-weight: 700;" id="modalServiceDuration">45 phút</span>
         </div>
         <div style="height: 1px; background: #1A2944; margin: 8px 0;"></div>
-        <div class="modal-info-row">
-          <span class="modal-info-label">💰 Giá dịch vụ:</span>
-          <span class="modal-price-val" id="modalPrice">150.000đ</span>
+        <div style="display: flex; justify-content: space-between; font-size: 13px; margin: 4px 0;">
+          <span style="color: #8E9CAE;">💰 Giá dịch vụ:</span>
+          <span style="color: #38BDF8; font-size: 15px; font-weight: 800;" id="modalServicePrice">150.000đ</span>
         </div>
       </div>
 
-      <div class="modal-actions">
-        <button class="btn-secondary" onclick="closeModal()">Để sau</button>
-        <button class="btn-primary" onclick="confirmBooking()">Đặt lịch ngay ➔</button>
+      <div style="display: flex; gap: 10px;">
+        <button style="flex: 1; background: #1A2942; border: none; color: #94A3B8; padding: 11px; border-radius: 14px; font-weight: 600; cursor: pointer;" onclick="closeServiceBookingModal()">Để sau</button>
+        <button style="flex: 1.5; background: #3B82F6; border: none; color: #FFFFFF; padding: 11px; border-radius: 14px; font-weight: 700; cursor: pointer;" onclick="confirmServiceBooking()">Tiếp tục đặt lịch ➔</button>
       </div>
     </div>
   </div>
 
   <script>
-    // Full Salon Data (16 services for realistic pagination & filtering)
+    // ================= DATA: DỊCH VỤ (16 Dịch vụ khớp ảnh 1 và database) =================
     const ALL_SERVICES = [
-      // Page 1 (Matching screenshot exactly)
+      // Page 1 (Khớp ảnh 1)
       { id: '1', name: 'Cắt tóc nữ', category: 'cut', categoryName: 'Cắt', duration: 45, price: '150.000đ', icon: '✂', iconClass: 'icon-scissors', desc: 'Cắt tỉa tạo form tóc nữ chuẩn phong cách thời thượng, tư vấn form tóc theo dáng mặt.' },
       { id: '2', name: 'Cắt tóc nam', category: 'cut', categoryName: 'Cắt', duration: 30, price: '100.000đ', icon: '💈', iconClass: 'icon-barber', desc: 'Cắt tóc nam hiện đại, cạo viền sắc nét, vuốt sáp tạo kiểu chuẩn salon.' },
-      { id: '3', name: 'Uốn tóc', category: 'curl-straighten', categoryName: 'Uốn - Duỗi', duration: 120, price: '800.000đ', icon: '🌀', iconClass: 'icon-curl', desc: 'Uốn xoăn sóng nước Hàn Quốc mềm mại, công nghệ bảo vệ tủy tóc collagen.' },
-      { id: '4', name: 'Nhuộm tóc', category: 'dye', categoryName: 'Nhuộm', duration: 150, price: '900.000đ', icon: '🎨', iconClass: 'icon-dye', desc: 'Nhuộm màu thời trang chuẩn tone bền màu cao cấp nhập khẩu châu Âu.' },
-      { id: '5', name: 'Phục hồi tóc', category: 'treatment', categoryName: 'Chăm sóc', duration: 60, price: '500.000đ', icon: '💆', iconClass: 'icon-treatment', desc: 'Liệu trình phục hồi Nano Keratin tái sinh tóc khô xơ và hư tổn do hóa chất.' },
-      { id: '6', name: 'Gội đầu dưỡng sinh', category: 'shampoo', categoryName: 'Gội đầu', duration: 40, price: '120.000đ', icon: '🚿', iconClass: 'icon-shower', desc: 'Gội thảo mộc dưỡng tóc kèm massage cổ vai gáy đã thông kinh lạc thư giãn.' },
-      { id: '7', name: 'Duỗi tóc', category: 'curl-straighten', categoryName: 'Uốn - Duỗi', duration: 180, price: '1.200.000đ', icon: '📐', iconClass: 'icon-straighten', desc: 'Duỗi tóc bóng mượt tự nhiên công nghệ phủ bóng lụa tơ tằm không gãy nếp.' },
-      { id: '8', name: 'Tạo kiểu dự tiệc', category: 'styling', categoryName: 'Tạo kiểu', duration: 50, price: '250.000đ', icon: '🎉', iconClass: 'icon-party', desc: 'Tạo kiểu tóc dạ hội, tiệc cưới, sự kiện sang trọng, giữ nếp lâu suốt buổi.' },
+      { id: '3', name: 'Uốn tóc', category: 'curl-straighten', categoryName: 'Uốn - Duỗi', duration: 120, price: '800.000đ', icon: '🌀', iconClass: 'icon-curl', desc: 'Uốn xoăn sóng nước lơi lãng mạn, dưỡng ẩm collagen bảo vệ tủy tóc.' },
+      { id: '4', name: 'Nhuộm tóc', category: 'dye', categoryName: 'Nhuộm', duration: 150, price: '900.000đ', icon: '🎨', iconClass: 'icon-dye', desc: 'Nhuộm màu thời trang chuẩn tone bền màu nhập khẩu châu Âu.' },
+      { id: '5', name: 'Phục hồi tóc', category: 'treatment', categoryName: 'Chăm sóc', duration: 60, price: '500.000đ', icon: '💆', iconClass: 'icon-treatment', desc: 'Liệu trình hấp phục hồi Nano Keratin tái sinh tóc khô xơ hư tổn.' },
+      { id: '6', name: 'Gội đầu dưỡng sinh', category: 'shampoo', categoryName: 'Gội đầu', duration: 40, price: '120.000đ', icon: '🚿', iconClass: 'icon-shower', desc: 'Gội đầu thảo mộc massage cổ vai gáy đã thông kinh lạc thư giãn.' },
+      { id: '7', name: 'Duỗi tóc', category: 'curl-straighten', categoryName: 'Uốn - Duỗi', duration: 180, price: '1.200.000đ', icon: '📐', iconClass: 'icon-straighten', desc: 'Duỗi tóc bóng mượt tự nhiên công nghệ phủ bóng lụa không gãy nếp.' },
+      { id: '8', name: 'Tạo kiểu dự tiệc', category: 'styling', categoryName: 'Tạo kiểu', duration: 50, price: '250.000đ', icon: '🎉', iconClass: 'icon-party', desc: 'Tạo kiểu tóc dạ hội, tiệc cưới sang trọng quyến rũ suốt buổi tiệc.' },
 
-      // Page 2 & extra data for pagination demonstration
-      { id: '9', name: 'Cắt tóc Layer nữ', category: 'cut', categoryName: 'Cắt', duration: 50, price: '180.000đ', icon: '✂', iconClass: 'icon-scissors', desc: 'Cắt layer tầng bồng bềnh ôm trọn đường nét khuôn mặt thanh tú.' },
-      { id: '10', name: 'Cắt tóc Fade nam', category: 'cut', categoryName: 'Cắt', duration: 35, price: '120.000đ', icon: '💈', iconClass: 'icon-barber', desc: 'Kỹ thuật fade sắc nét từ thợ Barbershop chuyên nghiệp.' },
-      { id: '11', name: 'Uốn Hippie cá tính', category: 'curl-straighten', categoryName: 'Uốn - Duỗi', duration: 140, price: '850.000đ', icon: '🌀', iconClass: 'icon-curl', desc: 'Uốn xoăn xù mì phong cách vintage độc đáo và thời thượng.' },
-      { id: '12', name: 'Nhuộm Balayage Ombre', category: 'dye', categoryName: 'Nhuộm', duration: 180, price: '1.600.000đ', icon: '🎨', iconClass: 'icon-dye', desc: 'Nhuộm quét màu nghệ thuật đa chiều, không lộ chân tóc khi mọc dài.' },
-      { id: '13', name: 'Hấp dầu Collagen Bio', category: 'treatment', categoryName: 'Chăm sóc', duration: 45, price: '350.000đ', icon: '💆', iconClass: 'icon-treatment', desc: 'Hấp dưỡng cấp ẩm sâu cho sợi tóc bóng khỏe và bồng bềnh tức thì.' },
-      { id: '14', name: 'Gội thảo dược VIP', category: 'shampoo', categoryName: 'Gội đầu', duration: 70, price: '220.000đ', icon: '🚿', iconClass: 'icon-shower', desc: 'Bao gồm xông đầu thảo mộc, đắp mặt nạ ngọc trai và massage bấm huyệt.' },
-      { id: '15', name: 'Duỗi cúp phồng tự nhiên', category: 'curl-straighten', categoryName: 'Uốn - Duỗi', duration: 150, price: '950.000đ', icon: '📐', iconClass: 'icon-straighten', desc: 'Duỗi thẳng phần thân tóc kết hợp uốn cúp nhẹ đuôi tóc trẻ trung.' },
-      { id: '16', name: 'Tạo kiểu cô dâu cao cấp', category: 'styling', categoryName: 'Tạo kiểu', duration: 90, price: '600.000đ', icon: '🎉', iconClass: 'icon-party', desc: 'Bới tóc cô dâu kết hợp hoa tươi và vương miện lộng lẫy.' }
+      // Page 2
+      { id: '9', name: 'Cắt tóc Layer nữ', category: 'cut', categoryName: 'Cắt', duration: 50, price: '180.000đ', icon: '✂', iconClass: 'icon-scissors', desc: 'Tỉa tầng layer bay bổng ôm trọn đường nét gương mặt.' },
+      { id: '10', name: 'Cắt tóc Fade nam', category: 'cut', categoryName: 'Cắt', duration: 35, price: '120.000đ', icon: '💈', iconClass: 'icon-barber', desc: 'Kỹ thuật skin fade sắc nét phong cách barbershop chuyên nghiệp.' },
+      { id: '11', name: 'Uốn phồng chân tóc', category: 'curl-straighten', categoryName: 'Uốn - Duỗi', duration: 60, price: '350.000đ', icon: '🌀', iconClass: 'icon-curl', desc: 'Uốn lạnh tạo độ bồng bềnh tự nhiên không lộ nếp bấm.' },
+      { id: '12', name: 'Nhuộm Balayage Ombre', category: 'dye', categoryName: 'Nhuộm', duration: 180, price: '1.600.000đ', icon: '🎨', iconClass: 'icon-dye', desc: 'Nhuộm quét màu nghệ thuật đa chiều, không lộ chân tóc.' },
+      { id: '13', name: 'Cấy tế bào mầm tóc', category: 'treatment', categoryName: 'Chăm sóc', duration: 90, price: '850.000đ', icon: '💆', iconClass: 'icon-treatment', desc: 'Liệu trình giảm gãy rụng kích thích mọc nang tóc mới.' },
+      { id: '14', name: 'Gội thảo dược VIP', category: 'shampoo', categoryName: 'Gội đầu', duration: 70, price: '220.000đ', icon: '🚿', iconClass: 'icon-shower', desc: 'Bao gồm xông đầu thảo dược và đắp mặt nạ ngọc trai.' },
+      { id: '15', name: 'Duỗi cúp tự nhiên', category: 'curl-straighten', categoryName: 'Uốn - Duỗi', duration: 150, price: '950.000đ', icon: '📐', iconClass: 'icon-straighten', desc: 'Duỗi thẳng thân tóc kết hợp uốn cúp nhẹ nhàng tự nhiên.' },
+      { id: '16', name: 'Tạo kiểu cô dâu cao cấp', category: 'styling', categoryName: 'Tạo kiểu', duration: 90, price: '600.000đ', icon: '🎉', iconClass: 'icon-party', desc: 'Bới tóc cô dâu kết hợp hoa voan lộng lẫy ngày trọng đại.' }
     ];
 
-    const CATEGORIES = [
+    const SERVICE_CATEGORIES = [
       { id: 'all', title: 'Tất cả' },
       { id: 'cut', title: 'Cắt' },
       { id: 'curl-straighten', title: 'Uốn - Duỗi' },
@@ -776,13 +1041,182 @@
       { id: 'styling', title: 'Tạo kiểu' }
     ];
 
-    const ITEMS_PER_PAGE = 8;
-    let currentCategory = 'all';
-    let searchQuery = '';
-    let currentPage = 1;
-    let selectedService = null;
+    let currentServiceCategory = 'all';
+    let serviceSearchQuery = '';
+    let currentServicePage = 1;
+    const SERVICES_PER_PAGE = 8;
+    let selectedServiceBooking = null;
 
-    // Normalize Vietnamese diacritics
+    // ================= DATA: KIỂU TÓC (Khớp ảnh 2 và ảnh 1 Kiểu tóc) =================
+    const HAIRSTYLES = [
+      {
+        id: 'hs1',
+        name: 'Layer nữ',
+        gender: 'female',
+        length: 'medium',
+        subtitle: 'Nữ · Trung bình',
+        tag: 'Tóc nữ · Trung bình',
+        face: 'Tròn · Dài',
+        lengthDetail: 'Ngang vai',
+        price: '150.000đ',
+        desc: 'Kiểu tóc layer tạo độ bồng bềnh, phù hợp khuôn mặt tròn và dài, dễ tạo kiểu hằng ngày.',
+        color: '#3E2723',
+        skin: '#F8C7A0',
+        type: 'layer',
+        related: ['Cắt tóc nữ', 'Gội dưỡng sinh', 'Tạo kiểu'],
+        staff: [
+          { name: 'Nguyễn Minh Anh', icon: '👩' },
+          { name: 'Vũ Ngọc Lan', icon: '👱‍♀️' },
+          { name: 'Phạm Hoàng Nam', icon: '👨' }
+        ]
+      },
+      {
+        id: 'hs2',
+        name: 'Bob ngắn',
+        gender: 'female',
+        length: 'short',
+        subtitle: 'Nữ · Ngắn',
+        tag: 'Tóc nữ · Ngắn',
+        face: 'Trái xoan · Thon',
+        lengthDetail: 'Chạm cằm',
+        price: '180.000đ',
+        desc: 'Kiểu tóc bob ngắn cá tính tôn đường nét gương mặt thanh tú, trẻ trung năng động.',
+        color: '#A06E35',
+        skin: '#F8C7A0',
+        type: 'bob',
+        related: ['Cắt tóc nữ', 'Uốn cụp đuôi', 'Nhuộm thời trang'],
+        staff: [
+          { name: 'Nguyễn Minh Anh', icon: '👩' },
+          { name: 'Vũ Ngọc Lan', icon: '👱‍♀️' }
+        ]
+      },
+      {
+        id: 'hs3',
+        name: 'Pixie',
+        gender: 'female',
+        length: 'short',
+        subtitle: 'Nữ · Ngắn',
+        tag: 'Tóc nữ · Ngắn',
+        face: 'V-line · Góc cạnh',
+        lengthDetail: 'Trên tai',
+        price: '200.000đ',
+        desc: 'Phong cách tóc ngắn tomboy thời thượng, phóng khoáng và tạo ấn tượng cá tính mạnh mẽ.',
+        color: '#881337',
+        skin: '#E8A77E',
+        type: 'pixie',
+        related: ['Cắt tóc nữ', 'Nhuộm tẩy', 'Tẩy highlight'],
+        staff: [
+          { name: 'Vũ Ngọc Lan', icon: '👱‍♀️' },
+          { name: 'Phạm Hoàng Nam', icon: '👨' }
+        ]
+      },
+      {
+        id: 'hs4',
+        name: 'Uốn xoăn sóng',
+        gender: 'female',
+        length: 'long',
+        subtitle: 'Nữ · Dài',
+        tag: 'Tóc nữ · Dài',
+        face: 'Tròn · Vuông',
+        lengthDetail: 'Qua vai',
+        price: '800.000đ',
+        desc: 'Sóng tóc lượn bồng bềnh lãng mạn, che khuyết điểm gò má và tạo vẻ đẹp đài các nữ tính.',
+        color: '#5C3317',
+        skin: '#FAD4B2',
+        type: 'curly',
+        related: ['Uốn tóc', 'Hấp collagen', 'Gội dưỡng sinh'],
+        staff: [
+          { name: 'Nguyễn Minh Anh', icon: '👩' },
+          { name: 'Phạm Hoàng Nam', icon: '👨' }
+        ]
+      },
+      {
+        id: 'hs5',
+        name: 'Undercut',
+        gender: 'male',
+        length: 'short',
+        subtitle: 'Nam · Ngắn',
+        tag: 'Tóc nam · Ngắn',
+        face: 'Tròn · Vuông',
+        lengthDetail: 'Sát 2 bên',
+        price: '100.000đ',
+        desc: 'Cắt sát hai bên và gáy, phần đỉnh vuốt sáp tạo vẻ nam tính, lịch lãm chuẩn soái ca.',
+        color: '#B45309',
+        skin: '#FCD5B5',
+        type: 'undercut',
+        related: ['Cắt tóc nam', 'Gội massage', 'Vuốt sáp'],
+        staff: [
+          { name: 'Vũ Ngọc Lan', icon: '👱‍♀️' },
+          { name: 'Phạm Hoàng Nam', icon: '👨' }
+        ]
+      },
+      {
+        id: 'hs6',
+        name: 'Búi cao',
+        gender: 'female',
+        length: 'long',
+        subtitle: 'Nữ · Dài',
+        tag: 'Tóc nữ · Dài',
+        face: 'Trái xoan · Dài',
+        lengthDetail: 'Ngang lưng',
+        price: '250.000đ',
+        desc: 'Kiểu tóc búi củ tỏi đỉnh đầu thanh lịch, sang trọng tôn trọn đường cổ thon gọn.',
+        color: '#6B21A8',
+        skin: '#F8C7A0',
+        type: 'bun',
+        related: ['Tạo kiểu dự tiệc', 'Gội dưỡng sinh'],
+        staff: [
+          { name: 'Nguyễn Minh Anh', icon: '👩' },
+          { name: 'Vũ Ngọc Lan', icon: '👱‍♀️' }
+        ]
+      },
+      {
+        id: 'hs7',
+        name: 'Tóc dài gợn sóng',
+        gender: 'female',
+        length: 'long',
+        subtitle: 'Nữ · Dài',
+        tag: 'Tóc nữ · Dài',
+        face: 'Mọi khuôn mặt',
+        lengthDetail: 'Ngang lưng',
+        price: '700.000đ',
+        desc: 'Tóc dài buông xõa uốn lơi nhẹ nhàng chuẩn phong cách nàng thơ Hàn Quốc cuốn hút.',
+        color: '#171717',
+        skin: '#DCA57C',
+        type: 'long_wavy',
+        related: ['Uốn tóc', 'Nhuộm nâu tây', 'Phục hồi Keratin'],
+        staff: [
+          { name: 'Nguyễn Minh Anh', icon: '👩' },
+          { name: 'Phạm Hoàng Nam', icon: '👨' }
+        ]
+      },
+      {
+        id: 'hs8',
+        name: 'Fade nam',
+        gender: 'male',
+        length: 'short',
+        subtitle: 'Nam · Ngắn',
+        tag: 'Tóc nam · Ngắn',
+        face: 'Góc cạnh · Vuông',
+        lengthDetail: 'Skin Fade',
+        price: '120.000đ',
+        desc: 'Kỹ thuật fade chuyển đổi độ mờ sắc nét, mang lại nét khỏe khoắn, hiện đại.',
+        color: '#CA8A04',
+        skin: '#FBE0C8',
+        type: 'fade',
+        related: ['Cắt tóc nam', 'Cạo viền', 'Gội sảng khoái'],
+        staff: [
+          { name: 'Vũ Ngọc Lan', icon: '👱‍♀️' },
+          { name: 'Phạm Hoàng Nam', icon: '👨' }
+        ]
+      }
+    ];
+
+    let activeMainTab = 'services';
+    let currentHairFilter = 'all';
+    let selectedHairstyle = null;
+
+    // Helper: Normalize Vietnamese strings
     function normalizeStr(str) {
       return str.toLowerCase()
         .normalize('NFD')
@@ -790,24 +1224,44 @@
         .replace(/đ/g, 'd');
     }
 
-    // Render category buttons
-    function renderCategories() {
-      const tabs = document.getElementById('categoryTabs');
-      tabs.innerHTML = CATEGORIES.map(cat => `
+    // ================= DỊCH VỤ FUNCTIONS =================
+    function renderServiceCategories() {
+      const tabs = document.getElementById('serviceCategoryTabs');
+      tabs.innerHTML = SERVICE_CATEGORIES.map(cat => `
         <button
-          class="category-pill ${cat.id === currentCategory ? 'active' : ''}"
-          onclick="selectCategory('${cat.id}')"
+          class="tab-pill ${cat.id === currentServiceCategory ? 'active' : ''}"
+          onclick="selectServiceCategory('${cat.id}')"
         >
           ${cat.title}
         </button>
       `).join('');
     }
 
-    // Filter services logic
+    function selectServiceCategory(catId) {
+      currentServiceCategory = catId;
+      currentServicePage = 1;
+      renderServiceCategories();
+      renderServices();
+    }
+
+    function handleServiceSearch(val) {
+      serviceSearchQuery = val;
+      currentServicePage = 1;
+      document.getElementById('clearServiceSearchBtn').style.display = val.length > 0 ? 'flex' : 'none';
+      renderServices();
+    }
+
+    function clearServiceSearch() {
+      const input = document.getElementById('serviceSearch');
+      input.value = '';
+      handleServiceSearch('');
+      input.focus();
+    }
+
     function getFilteredServices() {
       return ALL_SERVICES.filter(service => {
-        const matchesCategory = currentCategory === 'all' || service.category === currentCategory;
-        const q = searchQuery.trim();
+        const matchesCategory = currentServiceCategory === 'all' || service.category === currentServiceCategory;
+        const q = serviceSearchQuery.trim();
         let matchesSearch = true;
         if (q) {
           const normName = normalizeStr(service.name);
@@ -818,37 +1272,38 @@
       });
     }
 
-    // Render Service Cards
     function renderServices() {
       const filtered = getFilteredServices();
       const total = filtered.length;
-      const totalPages = Math.max(1, Math.ceil(total / ITEMS_PER_PAGE));
+      const totalPages = Math.max(1, Math.ceil(total / SERVICES_PER_PAGE));
 
-      if (currentPage > totalPages) {
-        currentPage = 1;
+      if (currentServicePage > totalPages) {
+        currentServicePage = 1;
       }
 
-      const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-      const endIndex = startIndex + ITEMS_PER_PAGE;
+      const startIndex = (currentServicePage - 1) * SERVICES_PER_PAGE;
+      const endIndex = startIndex + SERVICES_PER_PAGE;
       const pageItems = filtered.slice(startIndex, endIndex);
 
       const grid = document.getElementById('servicesGrid');
-      const empty = document.getElementById('emptyState');
-      const paginationBar = document.getElementById('paginationBar');
+      const paginationBar = document.getElementById('servicePaginationBar');
 
       if (total === 0) {
-        grid.style.display = 'none';
-        empty.style.display = 'block';
+        grid.innerHTML = `
+          <div style="grid-column: 1 / -1; padding: 40px 10px; text-align: center;">
+            <div style="font-size: 40px; margin-bottom: 10px;">🔍</div>
+            <div style="font-size: 16px; font-weight: 700; color: #FFF; margin-bottom: 6px;">Không tìm thấy dịch vụ</div>
+            <div style="font-size: 13px; color: #8E9CAE;">Thử tìm kiếm với từ khóa khác hoặc bấm đặt lại bộ lọc.</div>
+          </div>
+        `;
         paginationBar.style.display = 'none';
         return;
       }
 
-      grid.style.display = 'grid';
-      empty.style.display = 'none';
       paginationBar.style.display = 'flex';
 
       grid.innerHTML = pageItems.map(item => `
-        <div class="service-card" onclick="openBooking('${item.id}')">
+        <div class="service-card" onclick="openServiceBooking('${item.id}')">
           <div>
             <div class="card-icon ${item.iconClass}">${item.icon}</div>
             <div class="card-title">${item.name}</div>
@@ -856,41 +1311,40 @@
           </div>
           <div class="card-bottom">
             <div class="card-price">${item.price}</div>
-            <button class="book-btn" onclick="event.stopPropagation(); openBooking('${item.id}')">Đặt lịch</button>
+            <button class="book-btn" onclick="event.stopPropagation(); openServiceBooking('${item.id}')">Đặt lịch</button>
           </div>
         </div>
       `).join('');
 
-      renderPagination(total, totalPages, startIndex, endIndex);
+      renderServicePagination(total, totalPages, startIndex, endIndex);
     }
 
-    // Render Pagination Controls
-    function renderPagination(total, totalPages, startIndex, endIndex) {
-      const info = document.getElementById('paginationInfo');
+    function renderServicePagination(total, totalPages, startIndex, endIndex) {
+      const info = document.getElementById('servicePaginationInfo');
       info.innerHTML = `Hiển thị <span>${startIndex + 1} - ${Math.min(endIndex, total)}</span> trên tổng số <span>${total}</span> dịch vụ`;
 
-      const controls = document.getElementById('paginationControls');
+      const controls = document.getElementById('servicePaginationControls');
       if (totalPages <= 1) {
         controls.innerHTML = '';
         return;
       }
 
       let html = `
-        <button class="page-nav-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})">
+        <button class="page-nav-btn" ${currentServicePage === 1 ? 'disabled' : ''} onclick="changeServicePage(${currentServicePage - 1})">
           ‹ Trước
         </button>
       `;
 
       for (let i = 1; i <= totalPages; i++) {
         html += `
-          <button class="page-num ${i === currentPage ? 'active' : ''}" onclick="changePage(${i})">
+          <button class="page-num ${i === currentServicePage ? 'active' : ''}" onclick="changeServicePage(${i})">
             ${i}
           </button>
         `;
       }
 
       html += `
-        <button class="page-nav-btn" ${currentPage === totalPages ? 'disabled' : ''} onclick="changePage(${currentPage + 1})">
+        <button class="page-nav-btn" ${currentServicePage === totalPages ? 'disabled' : ''} onclick="changeServicePage(${currentServicePage + 1})">
           Sau ›
         </button>
       `;
@@ -898,78 +1352,258 @@
       controls.innerHTML = html;
     }
 
-    function selectCategory(catId) {
-      currentCategory = catId;
-      currentPage = 1;
-      renderCategories();
-      renderServices();
-    }
-
-    function handleSearch(val) {
-      searchQuery = val;
-      currentPage = 1;
-      const clearBtn = document.getElementById('clearSearchBtn');
-      clearBtn.style.display = val.length > 0 ? 'flex' : 'none';
-      renderServices();
-    }
-
-    function clearSearch() {
-      const input = document.getElementById('searchInput');
-      input.value = '';
-      handleSearch('');
-      input.focus();
-    }
-
-    function resetFilters() {
-      searchQuery = '';
-      currentCategory = 'all';
-      currentPage = 1;
-      document.getElementById('searchInput').value = '';
-      document.getElementById('clearSearchBtn').style.display = 'none';
-      renderCategories();
-      renderServices();
-    }
-
-    function changePage(page) {
-      currentPage = page;
+    function changeServicePage(page) {
+      currentServicePage = page;
       renderServices();
       document.getElementById('contentScroll').scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function openBooking(serviceId) {
-      selectedService = ALL_SERVICES.find(s => s.id === serviceId);
-      if (!selectedService) return;
+    function openServiceBooking(id) {
+      selectedServiceBooking = ALL_SERVICES.find(s => s.id === id);
+      if (!selectedServiceBooking) return;
 
-      document.getElementById('modalName').innerText = selectedService.name;
-      document.getElementById('modalCat').innerText = selectedService.categoryName;
-      document.getElementById('modalDesc').innerText = selectedService.desc;
-      document.getElementById('modalDuration').innerText = selectedService.duration + ' phút';
-      document.getElementById('modalPrice').innerText = selectedService.price;
-      const iconEl = document.getElementById('modalIcon');
-      iconEl.className = 'card-icon ' + selectedService.iconClass;
-      iconEl.innerText = selectedService.icon;
-
-      document.getElementById('bookingModal').classList.add('open');
+      document.getElementById('modalServiceName').innerText = selectedServiceBooking.name;
+      document.getElementById('modalServiceCat').innerText = selectedServiceBooking.categoryName;
+      document.getElementById('modalServiceDesc').innerText = selectedServiceBooking.desc;
+      document.getElementById('modalServiceDuration').innerText = selectedServiceBooking.duration + ' phút';
+      document.getElementById('modalServicePrice').innerText = selectedServiceBooking.price;
+      document.getElementById('serviceBookingModal').classList.add('open');
     }
 
-    function openFabBooking() {
-      if (ALL_SERVICES.length > 0) {
-        openBooking(ALL_SERVICES[0].id);
+    function closeServiceBookingModal() {
+      document.getElementById('serviceBookingModal').classList.remove('open');
+    }
+
+    function confirmServiceBooking() {
+      closeServiceBookingModal();
+      alert('🎉 Đã chọn dịch vụ "' + selectedServiceBooking.name + '". Chuyển sang bước chọn Stylist và ngày giờ!');
+    }
+
+    // ================= KIỂU TÓC FUNCTIONS =================
+    function getAvatarSVG(item, size = 120) {
+      const hColor = item.color;
+      const sColor = item.skin;
+
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Hair Back -->
+          ${item.type === 'layer' || item.type === 'long_wavy' ? `
+            <rect x="20" y="24" width="80" height="90" rx="36" fill="${hColor}" />
+          ` : item.type === 'bob' ? `
+            <rect x="22" y="22" width="76" height="74" rx="34" fill="${hColor}" />
+          ` : item.type === 'curly' ? `
+            <circle cx="26" cy="46" r="16" fill="${hColor}" />
+            <circle cx="94" cy="46" r="16" fill="${hColor}" />
+            <circle cx="24" cy="68" r="17" fill="${hColor}" />
+            <circle cx="96" cy="68" r="17" fill="${hColor}" />
+            <circle cx="30" cy="90" r="16" fill="${hColor}" />
+            <circle cx="90" cy="90" r="16" fill="${hColor}" />
+            <circle cx="60" cy="24" r="28" fill="${hColor}" />
+          ` : item.type === 'bun' ? `
+            <circle cx="60" cy="18" r="14" fill="${hColor}" />
+          ` : ''}
+
+          <!-- Blue Shirt -->
+          <path d="M22 120C22 96 36 94 60 94C84 94 98 96 98 120H22Z" fill="#3B82F6" />
+
+          <!-- Neck -->
+          <rect x="49" y="78" width="22" height="18" rx="6" fill="${sColor}" />
+
+          <!-- Face -->
+          <circle cx="60" cy="56" r="30" fill="${sColor}" />
+
+          <!-- Eyes -->
+          <circle cx="48" cy="54" r="3.6" fill="#2B1810" />
+          <circle cx="72" cy="54" r="3.6" fill="#2B1810" />
+
+          <!-- Smile -->
+          <path d="M51 64C54 69 66 69 69 64" stroke="#8D4C2B" stroke-width="2.6" stroke-linecap="round" fill="none" />
+
+          <!-- Hair Front -->
+          ${item.type === 'layer' || item.type === 'long_wavy' ? `
+            <path d="M30 50C30 30 42 20 60 20C78 20 90 30 90 50C84 40 74 34 60 34C46 34 36 40 30 50Z" fill="${hColor}" />
+            <path d="M30 46C29 65 31 82 36 94C38 84 37 66 36 46H30Z" fill="${hColor}" />
+            <path d="M90 46C91 65 89 82 84 94C82 84 83 66 84 46H90Z" fill="${hColor}" />
+          ` : item.type === 'bob' ? `
+            <path d="M30 50C30 30 42 20 60 20C78 20 90 30 90 50C84 40 74 34 60 34C46 34 36 40 30 50Z" fill="${hColor}" />
+            <rect x="27" y="44" width="10" height="38" rx="5" fill="${hColor}" />
+            <rect x="83" y="44" width="10" height="38" rx="5" fill="${hColor}" />
+          ` : item.type === 'pixie' ? `
+            <path d="M30 54C30 32 40 22 60 22C80 22 90 32 90 54C84 42 74 34 60 34C46 34 36 42 30 54Z" fill="${hColor}" />
+          ` : item.type === 'undercut' ? `
+            <path d="M34 46C34 32 44 26 60 26C76 26 86 32 86 46C78 38 70 34 60 34C50 34 42 38 34 46Z" fill="${hColor}" />
+          ` : item.type === 'fade' ? `
+            <path d="M32 50C32 30 44 26 60 26C76 26 88 30 88 50C80 40 70 34 60 34C50 34 40 40 32 50Z" fill="${hColor}" />
+          ` : item.type === 'bun' ? `
+            <path d="M32 50C32 32 44 24 60 24C76 24 88 32 88 50C80 40 70 34 60 34C50 34 40 40 32 50Z" fill="${hColor}" />
+          ` : ''}
+        </svg>
+      `;
+    }
+
+    function renderHairstyles() {
+      const grid = document.getElementById('hairstylesGrid');
+      const filtered = HAIRSTYLES.filter(item => {
+        if (currentHairFilter === 'female') return item.gender === 'female';
+        if (currentHairFilter === 'male') return item.gender === 'male';
+        if (currentHairFilter === 'long') return item.length === 'long';
+        if (currentHairFilter === 'short') return item.length === 'short';
+        return true;
+      });
+
+      grid.innerHTML = filtered.map(item => `
+        <div class="hair-card" onclick="viewHairstyleDetail('${item.id}')">
+          <div class="hair-image-box">
+            ${getAvatarSVG(item, 110)}
+          </div>
+          <div>
+            <div class="hair-card-name">${item.name}</div>
+            <div class="hair-card-subtitle">${item.subtitle}</div>
+          </div>
+          <div class="hair-card-actions">
+            <button class="btn-detail" onclick="event.stopPropagation(); viewHairstyleDetail('${item.id}')">Chi tiết</button>
+            <button class="btn-try-ai" onclick="event.stopPropagation(); triggerTryAI('${item.id}')">✨ Thử AI</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setHairFilter(filter) {
+      currentHairFilter = filter;
+      document.querySelectorAll('#hairFilterTabs .tab-pill').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+      renderHairstyles();
+    }
+
+    function viewHairstyleDetail(id) {
+      selectedHairstyle = HAIRSTYLES.find(h => h.id === id);
+      if (!selectedHairstyle) return;
+
+      document.getElementById('hairstylesScreen').style.display = 'none';
+      document.getElementById('servicesScreen').style.display = 'none';
+      document.getElementById('hairstyleDetailScreen').style.display = 'block';
+      document.getElementById('bottomNav').style.display = 'none';
+
+      // Header update
+      document.getElementById('hamburgerIcon').style.display = 'none';
+      document.getElementById('backArrowIcon').style.display = 'block';
+      document.getElementById('topNavTitle').innerText = 'Kiểu tóc';
+
+      // Detail fields
+      document.getElementById('detailHero').innerHTML = getAvatarSVG(selectedHairstyle, 190);
+      document.getElementById('detailTag').innerText = selectedHairstyle.tag;
+      document.getElementById('detailTitle').innerText = selectedHairstyle.name;
+      document.getElementById('detailDesc').innerText = selectedHairstyle.desc;
+      document.getElementById('detailFace').innerText = selectedHairstyle.face;
+      document.getElementById('detailLength').innerText = selectedHairstyle.lengthDetail;
+      document.getElementById('detailPrice').innerText = selectedHairstyle.price;
+
+      // Related Services
+      const relContainer = document.getElementById('detailRelatedServices');
+      relContainer.innerHTML = selectedHairstyle.related.map(svc => `
+        <div class="related-pill" onclick="this.classList.toggle('active')">${svc}</div>
+      `).join('');
+
+      // Experienced Staff
+      const staffContainer = document.getElementById('detailStaff');
+      staffContainer.innerHTML = selectedHairstyle.staff.map(st => `
+        <div class="staff-chip" onclick="this.classList.toggle('active')">
+          <div class="staff-avatar-mini">${st.icon}</div>
+          <div class="staff-name">${st.name}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('contentScroll').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function backToHairstyleList() {
+      document.getElementById('hairstyleDetailScreen').style.display = 'none';
+      document.getElementById('hairstylesScreen').style.display = 'block';
+      document.getElementById('bottomNav').style.display = 'flex';
+
+      document.getElementById('hamburgerIcon').style.display = 'flex';
+      document.getElementById('backArrowIcon').style.display = 'none';
+    }
+
+    function handleNavLeft() {
+      if (document.getElementById('hairstyleDetailScreen').style.display === 'block') {
+        backToHairstyleList();
+      } else {
+        alert('Menu điều hướng Salon Hair AI');
       }
     }
 
-    function closeModal() {
-      document.getElementById('bookingModal').classList.remove('open');
+    // Switch between Dịch vụ and Kiểu tóc
+    function switchMainTab(tab) {
+      activeMainTab = tab;
+      document.getElementById('tabServices').classList.toggle('active', tab === 'services');
+      document.getElementById('tabHairstyles').classList.toggle('active', tab === 'hairstyles');
+
+      if (tab === 'services') {
+        document.getElementById('hairstylesScreen').style.display = 'none';
+        document.getElementById('hairstyleDetailScreen').style.display = 'none';
+        document.getElementById('servicesScreen').style.display = 'block';
+        document.getElementById('topNavTitle').innerText = 'Dịch vụ';
+        renderServiceCategories();
+        renderServices();
+      } else {
+        document.getElementById('servicesScreen').style.display = 'none';
+        document.getElementById('hairstyleDetailScreen').style.display = 'none';
+        document.getElementById('hairstylesScreen').style.display = 'block';
+        document.getElementById('topNavTitle').innerText = 'Kiểu tóc';
+        renderHairstyles();
+      }
     }
 
-    function confirmBooking() {
-      closeModal();
-      alert(`🎉 Đã chọn dịch vụ "${selectedService.name}". Chuyển sang bước chọn Stylist và ngày giờ!`);
+    // AI Try-On Simulation Modal
+    function triggerTryAI(id) {
+      selectedHairstyle = HAIRSTYLES.find(h => h.id === id);
+      openAITryOnModal();
     }
 
-    // Init
-    renderCategories();
-    renderServices();
+    function openAITryOnModal() {
+      if (!selectedHairstyle) selectedHairstyle = HAIRSTYLES[0];
+      document.getElementById('aiStyleName').innerText = selectedHairstyle.name + ' (' + selectedHairstyle.subtitle + ')';
+      document.getElementById('aiAvatarSlot').innerHTML = getAvatarSVG(selectedHairstyle, 120);
+      document.getElementById('aiStatusText').innerText = 'Tải ảnh chân dung hoặc thử ngay với mẫu tóc';
+      document.getElementById('aiActionBtn').style.display = 'block';
+      document.getElementById('aiBookBtn').style.display = 'none';
+      document.getElementById('aiModal').classList.add('open');
+    }
+
+    function closeAIModal() {
+      document.getElementById('aiModal').classList.remove('open');
+    }
+
+    function runAISimulation() {
+      document.getElementById('aiStatusText').innerText = '⏳ AI đang phân tích khuôn mặt và ghép tóc...';
+      document.getElementById('aiActionBtn').innerText = 'Đang xử lý mô phỏng...';
+      setTimeout(() => {
+        document.getElementById('aiStatusText').innerHTML = '✅ <strong style="color: #34D399;">Thành công! Khớp 95% khuôn mặt ' + selectedHairstyle.face + '</strong>';
+        document.getElementById('aiActionBtn').style.display = 'none';
+        document.getElementById('aiBookBtn').style.display = 'block';
+      }, 1500);
+    }
+
+    function bookFromAI() {
+      closeAIModal();
+      alert('🎉 Đã chọn kiểu tóc "' + selectedHairstyle.name + '". Chuyển sang bước chọn Stylist và ngày giờ!');
+    }
+
+    function openBookingFromStyle() {
+      alert('🎉 Tiếp tục đặt lịch kiểu tóc "' + (selectedHairstyle ? selectedHairstyle.name : 'Layer nữ') + '" cùng chuyên gia salon!');
+    }
+
+    function handleFab() {
+      if (activeMainTab === 'services') {
+        openServiceBooking('1');
+      } else {
+        alert('✂ Đặt lịch nhanh: Vui lòng chọn kiểu tóc hoặc dịch vụ yêu thích!');
+      }
+    }
+
+    // Initial load: Default to Services tab
+    switchMainTab('services');
   </script>
 </body>
 </html>

@@ -30,7 +30,7 @@ const HairAvatar: React.FC<{ variant: number; size?: number }> = ({ variant, siz
 
       {/* HAIRSTYLE 1: Wavy Curly Brown with Headband (Matching screenshot) */}
       {variant === 1 && (
-        <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
           {/* Hair curls left */}
           <View style={[styles.curlLobe, { top: 30, left: 24, width: 34, height: 34 }]} />
           <View style={[styles.curlLobe, { top: 52, left: 14, width: 36, height: 36 }]} />
@@ -52,7 +52,7 @@ const HairAvatar: React.FC<{ variant: number; size?: number }> = ({ variant, siz
 
       {/* HAIRSTYLE 2: Long Straight Black */}
       {variant === 2 && (
-        <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <View style={styles.hairLongBlackL} />
           <View style={styles.hairLongBlackR} />
           <View style={styles.hairCrown2} />
@@ -61,7 +61,7 @@ const HairAvatar: React.FC<{ variant: number; size?: number }> = ({ variant, siz
 
       {/* HAIRSTYLE 3: Shoulder-Length Straight Brown */}
       {variant === 3 && (
-        <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <View style={styles.hairMedBrownL} />
           <View style={styles.hairMedBrownR} />
           <View style={styles.hairCrown3} />
@@ -70,7 +70,7 @@ const HairAvatar: React.FC<{ variant: number; size?: number }> = ({ variant, siz
 
       {/* HAIRSTYLE 4: Bun with Purple Scrunchie */}
       {variant === 4 && (
-        <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <View style={styles.hairBunTop} />
           <View style={styles.hairBunScrunchie} />
           <View style={styles.hairCrown4} />
