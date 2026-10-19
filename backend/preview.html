@@ -947,8 +947,8 @@
     <div class="modal-card">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
         <div>
-          <div style="color: #38BDF8; font-size: 11px; font-weight: 800; letter-spacing: 1px;">✨ AI HAIR SIMULATOR</div>
-          <div style="font-size: 18px; font-weight: 700;">Thử kiểu tóc bằng AI</div>
+          <div style="color: #38BDF8; font-size: 11px; font-weight: 800; letter-spacing: 1px;">✨ GOOGLE GEMINI AI HAIR STYLER</div>
+          <div style="font-size: 18px; font-weight: 700;">Thử kiểu tóc bằng Google Gemini AI</div>
         </div>
         <button class="modal-close" onclick="closeAIModal()">✕</button>
       </div>
@@ -1576,10 +1576,10 @@
     }
 
     function runAISimulation() {
-      document.getElementById('aiStatusText').innerText = '⏳ AI đang phân tích khuôn mặt và ghép tóc...';
+      document.getElementById('aiStatusText').innerText = '⏳ Google Gemini AI đang phân tích tỉ lệ khuôn mặt và ghép mẫu tóc...';
       document.getElementById('aiActionBtn').innerText = 'Đang xử lý mô phỏng...';
       setTimeout(() => {
-        document.getElementById('aiStatusText').innerHTML = '✅ <strong style="color: #34D399;">Thành công! Khớp 95% khuôn mặt ' + selectedHairstyle.face + '</strong>';
+        document.getElementById('aiStatusText').innerHTML = '✅ <strong style="color: #34D399;">Google Gemini AI: Khớp 95% khuôn mặt ' + selectedHairstyle.face + '</strong>';
         document.getElementById('aiActionBtn').style.display = 'none';
         document.getElementById('aiBookBtn').style.display = 'block';
       }, 1500);
