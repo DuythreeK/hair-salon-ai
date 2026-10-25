@@ -11,6 +11,9 @@ export class Service {
   @Column({ type: 'varchar', length: 150, nullable: false })
   name: string;
 
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  category: string | null;
+
   @Column({ type: 'varchar', length: 255, nullable: true })
   description: string | null;
 

@@ -20,6 +20,7 @@ import { ReviewsModule } from './reviews/reviews.module';
 import { ChatMessagesModule } from './chat-messages/chat-messages.module';
 import { AdminModule } from './admin/admin.module';
 import { CommonModule } from './common/common.module';
+import { GeminiModule } from './gemini/gemini.module';
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { CommonModule } from './common/common.module';
     ChatMessagesModule,
     AdminModule,
     CommonModule,
+    GeminiModule,
   ],
   controllers: [AppController],
   providers: [AppService],
