@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AITryOnResult } from './entities/ai-try-on-result.entity';
@@ -18,6 +18,8 @@ export interface TryOnSimulationResponse {
 
 @Injectable()
 export class AITryOnResultsService {
+  private readonly logger = new Logger(AITryOnResultsService.name);
+
   constructor(
     @InjectRepository(AITryOnResult)
     private readonly aiTryOnResultRepository: Repository<AITryOnResult>,
@@ -59,7 +61,7 @@ export class AITryOnResultsService {
         });
         savedResult = await this.aiTryOnResultRepository.save(newRecord);
       } catch (e) {
-        // Log fallback if customerId not in DB or simulated
+        this.logger.warn('Failed to save AI try-on result to DB (customerId may not exist):', e);
       }
     }
 

@@ -1,11 +1,7 @@
-import { Controller, Post, Body, Get, Param } from '@nestjs/common';
+import { Controller, Post, Body, Get, Param, BadRequestException } from '@nestjs/common';
 import { ChatMessagesService } from './chat-messages.service';
-
-export class SendChatMessageDto {
-  customerId: string;
-  sessionId: string;
-  content: string;
-}
+import { SendChatMessageDto } from './dto/send-chat-message.dto';
+import { v4 as uuidv4 } from 'uuid';
 
 @Controller('chat-messages')
 export class ChatMessagesController {
@@ -17,11 +13,15 @@ export class ChatMessagesController {
    */
   @Post('send')
   async sendMessage(@Body() dto: SendChatMessageDto) {
-    return this.chatMessagesService.sendMessage(
-      dto.customerId || '1',
-      dto.sessionId || 'default-session',
-      dto.content,
-    );
+    if (!dto.content?.trim()) {
+      throw new BadRequestException('Nội dung tin nhắn không được để trống.');
+    }
+
+    const customerId = dto.customerId;
+    // Tự động sinh sessionId nếu client không cung cấp
+    const sessionId = dto.sessionId ?? uuidv4();
+
+    return this.chatMessagesService.sendMessage(customerId, sessionId, dto.content.trim());
   }
 
   /**

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Service } from './entities/service.entity';
@@ -26,7 +26,7 @@ export class ServicesService {
 
     const queryBuilder = this.serviceRepository
       .createQueryBuilder('service')
-      .where('service.isAvailable = :isAvailable', { isAvailable: 1 });
+      .where('service.isAvailable = :isAvailable', { isAvailable: true });
 
     if (query.category && query.category !== 'all') {
       queryBuilder.andWhere('service.category = :category', {
@@ -57,6 +57,12 @@ export class ServicesService {
   }
 
   async findOne(id: string): Promise<Service> {
+    // Validate UUID format trước khi query DB
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(id)) {
+      throw new BadRequestException(`ID "${id}" không hợp lệ.`);
+    }
+
     const service = await this.serviceRepository.findOne({
       where: { id },
     });

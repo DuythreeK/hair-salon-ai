@@ -57,11 +57,13 @@ Vui lòng trả về kết quả dưới định dạng JSON duy nhất (không 
 
       const contents: any[] = [];
       if (faceImageBase64) {
-        // Remove data URL prefix if present
-        const cleanBase64 = faceImageBase64.replace(/^data:image\/\w+;base64,/, '');
+        // Detect MIME type từ data URL prefix, fallback về image/jpeg
+        const mimeMatch = faceImageBase64.match(/^data:(image\/[\w+]+);base64,/);
+        const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+        const cleanBase64 = faceImageBase64.replace(/^data:image\/[\w+]+;base64,/, '');
         contents.push({
           inlineData: {
-            mimeType: 'image/jpeg',
+            mimeType,
             data: cleanBase64,
           },
         });
@@ -75,7 +77,20 @@ Vui lòng trả về kết quả dưới định dạng JSON duy nhất (không 
 
       const text = response.text || '';
       const cleanJson = text.replace(/```json/g, '').replace(/```/g, '').trim();
-      return JSON.parse(cleanJson);
+      const parsed = JSON.parse(cleanJson) as HairStyleAnalysisResult;
+
+      // Validate cấu trúc JSON trả về từ Gemini
+      if (
+        typeof parsed.faceShape !== 'string' ||
+        typeof parsed.suitabilityScore !== 'number' ||
+        typeof parsed.recommendation !== 'string' ||
+        !Array.isArray(parsed.stylingTips)
+      ) {
+        this.logger.warn('Gemini returned unexpected JSON structure, using fallback');
+        return this.getFallbackAnalysis(hairStyleName);
+      }
+
+      return parsed;
     } catch (error) {
       this.logger.error('Error calling Google Gemini API:', error);
       return this.getFallbackAnalysis(hairStyleName);
