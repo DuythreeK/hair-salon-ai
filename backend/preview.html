@@ -732,8 +732,256 @@
       background: rgba(56, 189, 248, 0.12);
     }
 
-    .tab-item span {
-      font-size: 17px;
+    /* Staff Screens Styles */
+    .staff-list-container {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-bottom: 30px;
+    }
+
+    .staff-card {
+      background: #0E1B2E;
+      border: 1px solid #192C4A;
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    .staff-avatar-box {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: #1E3A66;
+      border: 1.5px solid #294B7E;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .staff-card-name {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 3px;
+    }
+
+    .staff-card-title {
+      font-size: 13px;
+      color: #8E9CAE;
+      margin-bottom: 6px;
+    }
+
+    .staff-card-rating {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .staff-card-stars {
+      color: #F59E0B;
+      font-size: 13px;
+      letter-spacing: 2px;
+    }
+
+    .staff-card-rating-num {
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .staff-skills-tags {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .staff-skill-tag {
+      background: #162744;
+      border: 1px solid #203960;
+      border-radius: 14px;
+      padding: 5px 12px;
+      color: #93A8C7;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .btn-view-staff-profile {
+      width: 100%;
+      background: #3B82F6;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 0;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-view-staff-profile:hover {
+      background: #2563EB;
+    }
+
+    /* Staff Detail Styles */
+    .staff-detail-profile-card {
+      background: #0E1B2E;
+      border: 1px solid #192C4A;
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .staff-detail-avatar {
+      width: 105px;
+      height: 105px;
+      border-radius: 50%;
+      background: #1E3A66;
+      border: 2px solid #294B7E;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .staff-detail-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-bottom: 4px;
+    }
+
+    .staff-detail-title {
+      font-size: 13.5px;
+      color: #8E9CAE;
+      margin-bottom: 8px;
+    }
+
+    .staff-detail-stats {
+      display: flex;
+      width: 100%;
+      background: #0A1322;
+      border: 1px solid #15253F;
+      border-radius: 16px;
+      padding: 12px 0;
+      margin: 16px 0;
+    }
+
+    .staff-detail-stat-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .staff-detail-stat-divider {
+      width: 1px;
+      background: #1E3254;
+    }
+
+    .staff-detail-stat-label {
+      font-size: 12px;
+      color: #8E9CAE;
+      margin-bottom: 4px;
+    }
+
+    .staff-detail-stat-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .btn-book-with-staff {
+      width: 100%;
+      background: #3B82F6;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 0;
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .staff-detail-section {
+      background: #0E1B2E;
+      border: 1px solid #192C4A;
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .staff-detail-section-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 8px;
+    }
+
+    .staff-detail-bio {
+      font-size: 13px;
+      color: #8E9CAE;
+      line-height: 20px;
+    }
+
+    .staff-specialty-card {
+      background: #091222;
+      border: 1px solid #162846;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 0;
+      margin-top: 12px;
+    }
+
+    .staff-specialty-banner {
+      height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .staff-specialty-name {
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+
+    .staff-review-row {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #162846;
+    }
+
+    .staff-review-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #1E3A66;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #38BDF8;
+      font-weight: 700;
+      font-size: 14px;
     }
 
     /* Modals */
@@ -918,6 +1166,71 @@
             <button class="btn-try-ai-style" onclick="openAITryOnModal()">✨ Thử bằng AI</button>
           </div>
         </div>
+      </div><!-- END hairstyleDetailScreen -->
+
+      <!-- 3. MÀN HÌNH DANH SÁCH NHÂN VIÊN (Image 1) -->
+      <div id="staffsScreen" style="display: none;">
+        <div class="screen-header">
+          <div class="screen-title">Đội ngũ nhân viên</div>
+          <div class="screen-desc">Stylist giàu kinh nghiệm, tận tâm</div>
+        </div>
+
+        <div class="staff-list-container" id="staffsListGrid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- 4. MÀN HÌNH CHI TIẾT NHÂN VIÊN (Image 2) -->
+      <div id="staffDetailScreen" style="display: none;">
+        <!-- Profile Card -->
+        <div class="staff-detail-profile-card">
+          <div class="staff-detail-avatar" id="detailStaffAvatar">
+            <!-- Populated by JS -->
+          </div>
+          <div class="staff-detail-name" id="detailStaffName">Nguyễn Minh Anh</div>
+          <div class="staff-detail-title" id="detailStaffTitle">Stylist cao cấp</div>
+          <div class="staff-card-rating">
+            <span class="staff-card-stars">★★★★★</span>
+            <span class="staff-card-rating-num" id="detailStaffRating">4.9 <span style="color: #64748B; font-weight: 400;">(214)</span></span>
+          </div>
+
+          <div class="staff-detail-stats">
+            <div class="staff-detail-stat-col">
+              <span class="staff-detail-stat-label">Kinh nghiệm</span>
+              <span class="staff-detail-stat-val" id="detailStaffExp">8 năm</span>
+            </div>
+            <div class="staff-detail-stat-divider"></div>
+            <div class="staff-detail-stat-col">
+              <span class="staff-detail-stat-label">Lịch hẹn</span>
+              <span class="staff-detail-stat-val" id="detailStaffAppointments">1.8K</span>
+            </div>
+          </div>
+
+          <button class="btn-book-with-staff" id="btnBookWithStaff" onclick="handleBookWithStaff()">
+            Đặt lịch với Anh
+          </button>
+        </div>
+
+        <!-- Giới thiệu -->
+        <div class="staff-detail-section">
+          <div class="staff-detail-section-title">Giới thiệu</div>
+          <div class="staff-detail-bio" id="detailStaffBio">
+            Chuyên cắt layer, uốn sóng và tạo kiểu hiện đại. Từng đạt giải Stylist của năm 2024.
+          </div>
+
+          <div class="staff-detail-section-title" style="margin-top: 20px;">Kiểu tóc chuyên môn</div>
+          <div id="detailStaffSpecialties">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Đánh giá gần đây -->
+        <div class="staff-detail-section">
+          <div class="staff-detail-section-title">Đánh giá gần đây</div>
+          <div id="detailStaffReviews">
+            <!-- Populated by JS -->
+          </div>
+        </div>
       </div>
 
     </div>
@@ -937,6 +1250,10 @@
       <div class="tab-item" id="tabHairstyles" onclick="switchMainTab('hairstyles')">
         <span>💇‍♀️</span>
         <div>Kiểu tóc</div>
+      </div>
+      <div class="tab-item" id="tabStaffs" onclick="switchMainTab('staffs')">
+        <span>💈</span>
+        <div>Nhân viên</div>
       </div>
     </div>
 
@@ -1523,35 +1840,356 @@
 
       document.getElementById('hamburgerIcon').style.display = 'flex';
       document.getElementById('backArrowIcon').style.display = 'none';
+      document.getElementById('topNavTitle').innerText = 'Kiểu tóc';
+    }
+
+    function backToStaffList() {
+      document.getElementById('staffDetailScreen').style.display = 'none';
+      document.getElementById('staffsScreen').style.display = 'block';
+      document.getElementById('bottomNav').style.display = 'flex';
+
+      document.getElementById('hamburgerIcon').style.display = 'flex';
+      document.getElementById('backArrowIcon').style.display = 'none';
+      document.getElementById('topNavTitle').innerText = 'Nhân viên';
     }
 
     function handleNavLeft() {
       if (document.getElementById('hairstyleDetailScreen').style.display === 'block') {
         backToHairstyleList();
+      } else if (document.getElementById('staffDetailScreen').style.display === 'block') {
+        backToStaffList();
       } else {
         alert('Menu điều hướng Salon Hair AI');
       }
     }
 
-    // Switch between Dịch vụ and Kiểu tóc
+    // Switch between Dịch vụ, Kiểu tóc, and Nhân viên
     function switchMainTab(tab) {
       activeMainTab = tab;
+      try {
+        if (window.location.hash !== '#' + tab) {
+          history.replaceState(null, '', '#' + tab);
+        }
+      } catch (e) {}
+
       document.getElementById('tabServices').classList.toggle('active', tab === 'services');
       document.getElementById('tabHairstyles').classList.toggle('active', tab === 'hairstyles');
+      document.getElementById('tabStaffs').classList.toggle('active', tab === 'staffs');
+
+      // Hide all detail screens
+      document.getElementById('hairstyleDetailScreen').style.display = 'none';
+      document.getElementById('staffDetailScreen').style.display = 'none';
 
       if (tab === 'services') {
         document.getElementById('hairstylesScreen').style.display = 'none';
-        document.getElementById('hairstyleDetailScreen').style.display = 'none';
+        document.getElementById('staffsScreen').style.display = 'none';
         document.getElementById('servicesScreen').style.display = 'block';
         document.getElementById('topNavTitle').innerText = 'Dịch vụ';
         renderServiceCategories();
         renderServices();
-      } else {
+      } else if (tab === 'hairstyles') {
         document.getElementById('servicesScreen').style.display = 'none';
-        document.getElementById('hairstyleDetailScreen').style.display = 'none';
+        document.getElementById('staffsScreen').style.display = 'none';
         document.getElementById('hairstylesScreen').style.display = 'block';
         document.getElementById('topNavTitle').innerText = 'Kiểu tóc';
         renderHairstyles();
+      } else if (tab === 'staffs') {
+        document.getElementById('servicesScreen').style.display = 'none';
+        document.getElementById('hairstylesScreen').style.display = 'none';
+        document.getElementById('staffsScreen').style.display = 'block';
+        document.getElementById('topNavTitle').innerText = 'Nhân viên';
+        renderStaffs();
+        fetchLiveStaffsFromAPI();
+      }
+    }
+
+    // Staffs Logic matching Image 1 & 2
+    let selectedStaffObj = null;
+
+    function getStaffAvatarSVG(staff, size = 74) {
+      const hairColors = {
+        minhanh: '#4A2E18',
+        quocbao: '#5C381E',
+        thuha: '#261F1D',
+        hoangnam: '#936138',
+        ngoclan: '#B8652D',
+        tuankiet: '#E8A317'
+      };
+      const hair = hairColors[staff.avatarKey] || '#4A3B32';
+      const isLong = staff.avatarKey === 'minhanh' || staff.avatarKey === 'thuha' || staff.avatarKey === 'ngoclan';
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 100 100" style="border-radius: 50%; background: #1E3A66;">
+          ${isLong ? `<rect x="20" y="24" width="60" height="58" rx="20" fill="${hair}" />` : ''}
+          <circle cx="50" cy="48" r="23" fill="#FAD0A8" />
+          <circle cx="43" cy="46" r="3" fill="#1C2534" />
+          <circle cx="57" cy="46" r="3" fill="#1C2534" />
+          <path d="M 44 54 Q 50 60 56 54" stroke="#6B4125" stroke-width="2.5" fill="none" stroke-linecap="round" />
+          <path d="M 27 44 Q 50 20 73 44 Z" fill="${hair}" />
+          <path d="M 20 100 Q 50 72 80 100 Z" fill="#3B82F6" />
+        </svg>
+      `;
+    }
+
+    const STAFFS = [
+      {
+        id: '3',
+        name: 'Nguyễn Minh Anh',
+        title: 'Stylist cao cấp · 8 năm',
+        detailTitle: 'Stylist cao cấp',
+        rating: 4.9,
+        reviewsCount: 214,
+        experience: '8 năm',
+        appointments: '1.8K',
+        avatarKey: 'minhanh',
+        bio: 'Chuyên cắt layer, uốn sóng và tạo kiểu hiện đại. Từng đạt giải Stylist của năm 2024.',
+        skills: ['Layer nữ', 'Tóc dài gợn sóng'],
+        specialties: [
+          { name: 'Layer nữ', avatarType: 'layer' },
+          { name: 'Tóc dài gợn sóng', avatarType: 'wavy' },
+          { name: 'Uốn xoăn sóng', avatarType: 'curly' }
+        ],
+        reviews: [
+          { name: 'Nguyễn Thị Mai', comment: 'Chị làm tóc rất tỉ mỉ, kiểu tóc đúng ý mình. Sẽ quay lại!' },
+          { name: 'Trần Văn Hùng', comment: 'Chị làm tóc rất tỉ mỉ, kiểu tóc đúng ý mình. Sẽ quay lại!' }
+        ]
+      },
+      {
+        id: '4',
+        name: 'Trần Quốc Bảo',
+        title: 'Barber · 6 năm',
+        detailTitle: 'Barber',
+        rating: 4.8,
+        reviewsCount: 142,
+        experience: '6 năm',
+        appointments: '1.2K',
+        avatarKey: 'quocbao',
+        bio: 'Barber chuyên nghiệp với kỹ thuật cắt Fade và Undercut chuẩn nét châu Âu.',
+        skills: ['Undercut', 'Fade nam'],
+        specialties: [
+          { name: 'Undercut', avatarType: 'short' },
+          { name: 'Fade nam', avatarType: 'short' }
+        ],
+        reviews: [
+          { name: 'Lê Hoàng Long', comment: 'Cắt Fade cực chuẩn và sắc nét. Cảm giác rất ưng ý!' }
+        ]
+      },
+      {
+        id: '5',
+        name: 'Lê Thu Hà',
+        title: 'Chuyên gia nhuộm · 7 năm',
+        detailTitle: 'Chuyên gia nhuộm',
+        rating: 4.7,
+        reviewsCount: 98,
+        experience: '7 năm',
+        appointments: '950',
+        avatarKey: 'thuha',
+        bio: 'Chuyên gia nhuộm tóc và uốn xoăn sóng, phối màu thời thượng nâng tông da.',
+        skills: ['Tóc dài gợn sóng', 'Uốn xoăn sóng'],
+        specialties: [
+          { name: 'Tóc dài gợn sóng', avatarType: 'wavy' },
+          { name: 'Uốn xoăn sóng', avatarType: 'curly' }
+        ],
+        reviews: [
+          { name: 'Đặng Thanh Tâm', comment: 'Màu nhuộm lên đều đẹp, tóc không hề bị khô xơ!' }
+        ]
+      },
+      {
+        id: '6',
+        name: 'Phạm Hoàng Nam',
+        title: 'Stylist · 4 năm',
+        detailTitle: 'Stylist',
+        rating: 4.6,
+        reviewsCount: 75,
+        experience: '4 năm',
+        appointments: '620',
+        avatarKey: 'hoangnam',
+        bio: 'Tạo mẫu tóc nam trẻ trung dẫn đầu xu hướng Hàn Quốc: Side part, Mullet.',
+        skills: ['Side part', 'Mullet'],
+        specialties: [
+          { name: 'Side part', avatarType: 'short' },
+          { name: 'Mullet', avatarType: 'short' }
+        ],
+        reviews: [
+          { name: 'Vũ Đức Thịnh', comment: 'Tư vấn nhiệt tình, cắt Side part rất vào nếp tự nhiên.' }
+        ]
+      },
+      {
+        id: '7',
+        name: 'Vũ Ngọc Lan',
+        title: 'Chuyên gia uốn · 9 năm',
+        detailTitle: 'Chuyên gia uốn',
+        rating: 4.9,
+        reviewsCount: 186,
+        experience: '9 năm',
+        appointments: '1.5K',
+        avatarKey: 'ngoclan',
+        bio: 'Kinh nghiệm 9 năm uốn sóng bồng bềnh, giữ nếp lâu và phục hồi hư tổn.',
+        skills: ['Uốn xoăn sóng', 'Tóc dài gợn sóng'],
+        specialties: [
+          { name: 'Uốn xoăn sóng', avatarType: 'curly' },
+          { name: 'Tóc dài gợn sóng', avatarType: 'wavy' }
+        ],
+        reviews: [
+          { name: 'Hoàng Kim Dung', comment: 'Chị Lan uốn tóc siêu đẹp, lọn sóng giữ nếp cả nửa năm!' }
+        ]
+      },
+      {
+        id: '8',
+        name: 'Đặng Tuấn Kiệt',
+        title: 'Barber · 5 năm',
+        detailTitle: 'Barber',
+        rating: 4.5,
+        reviewsCount: 62,
+        experience: '5 năm',
+        appointments: '510',
+        avatarKey: 'tuankiet',
+        bio: 'Kỹ thuật cạo Fade mượt mà và Undercut góc cạnh đầy nam tính.',
+        skills: ['Fade nam', 'Undercut'],
+        specialties: [
+          { name: 'Fade nam', avatarType: 'short' },
+          { name: 'Undercut', avatarType: 'short' }
+        ],
+        reviews: [
+          { name: 'Bùi Gia Huy', comment: 'Barber trẻ nhưng tay nghề cạo tỉ mỉ và rất kỹ.' }
+        ]
+      }
+    ];
+
+    function renderStaffs() {
+      const container = document.getElementById('staffsListGrid');
+      if (!container) return;
+      container.innerHTML = STAFFS.map(staff => `
+        <div class="staff-card">
+          <div class="staff-avatar-box">
+            ${getStaffAvatarSVG(staff, 74)}
+          </div>
+          <div class="staff-card-name">${staff.name}</div>
+          <div class="staff-card-title">${staff.title}</div>
+          <div class="staff-card-rating">
+            <span class="staff-card-stars">★★★★★</span>
+            <span class="staff-card-rating-num">${staff.rating.toFixed(1)}</span>
+          </div>
+          <div class="staff-skills-tags">
+            ${staff.skills.map(sk => `<span class="staff-skill-tag">${sk}</span>`).join('')}
+          </div>
+          <button class="btn-view-staff-profile" onclick="openStaffDetail('${staff.id}')">
+            Xem hồ sơ
+          </button>
+        </div>
+      `).join('');
+    }
+
+    let isFetchingStaffs = false;
+    async function fetchLiveStaffsFromAPI() {
+      if (isFetchingStaffs) return;
+      isFetchingStaffs = true;
+      try {
+        const res = await fetch('/staffs');
+        if (res.ok) {
+          const result = await res.json();
+          if (result && Array.isArray(result.data) && result.data.length > 0) {
+            let updated = false;
+            result.data.forEach(apiStaff => {
+              const matched = STAFFS.find(s => s.id == apiStaff.id || s.name === apiStaff.fullName);
+              if (matched) {
+                if (apiStaff.ratingAvg) matched.rating = Number(apiStaff.ratingAvg);
+                if (apiStaff.experienceYears) matched.experience = `${apiStaff.experienceYears} năm`;
+                if (Array.isArray(apiStaff.specializedHairStyles) && apiStaff.specializedHairStyles.length > 0) {
+                  matched.skills = apiStaff.specializedHairStyles.map(h => typeof h === 'string' ? h : h.name);
+                }
+                updated = true;
+              }
+            });
+            if (updated && activeMainTab === 'staffs') {
+              const container = document.getElementById('staffsListGrid');
+              if (container) {
+                container.innerHTML = STAFFS.map(staff => `
+                  <div class="staff-card">
+                    <div class="staff-avatar-box">
+                      ${getStaffAvatarSVG(staff, 74)}
+                    </div>
+                    <div class="staff-card-name">${staff.name}</div>
+                    <div class="staff-card-title">${staff.title}</div>
+                    <div class="staff-card-rating">
+                      <span class="staff-card-stars">★★★★★</span>
+                      <span class="staff-card-rating-num">${staff.rating.toFixed(1)}</span>
+                    </div>
+                    <div class="staff-skills-tags">
+                      ${staff.skills.map(sk => `<span class="staff-skill-tag">${sk}</span>`).join('')}
+                    </div>
+                    <button class="btn-view-staff-profile" onclick="openStaffDetail('${staff.id}')">
+                      Xem hồ sơ
+                    </button>
+                  </div>
+                `).join('');
+              }
+            }
+          }
+        }
+      } catch (e) {
+        // Fallback to pre-configured rich mock data
+      } finally {
+        isFetchingStaffs = false;
+      }
+    }
+
+    function openStaffDetail(id) {
+      selectedStaffObj = STAFFS.find(s => s.id === id) || STAFFS[0];
+
+      document.getElementById('staffsScreen').style.display = 'none';
+      document.getElementById('staffDetailScreen').style.display = 'block';
+      document.getElementById('bottomNav').style.display = 'none';
+
+      document.getElementById('hamburgerIcon').style.display = 'none';
+      document.getElementById('backArrowIcon').style.display = 'block';
+      document.getElementById('topNavTitle').innerText = 'Nhân viên';
+
+      // Populate Detail
+      document.getElementById('detailStaffAvatar').innerHTML = getStaffAvatarSVG(selectedStaffObj, 105);
+      document.getElementById('detailStaffName').innerText = selectedStaffObj.name;
+      document.getElementById('detailStaffTitle').innerText = selectedStaffObj.detailTitle;
+      document.getElementById('detailStaffRating').innerHTML = `${selectedStaffObj.rating.toFixed(1)} <span style="color: #64748B; font-weight: 400;">(${selectedStaffObj.reviewsCount})</span>`;
+      document.getElementById('detailStaffExp').innerText = selectedStaffObj.experience;
+      document.getElementById('detailStaffAppointments').innerText = selectedStaffObj.appointments;
+
+      // First name for button
+      const firstName = selectedStaffObj.name.trim().split(' ').pop();
+      document.getElementById('btnBookWithStaff').innerText = `Đặt lịch với ${firstName}`;
+
+      document.getElementById('detailStaffBio').innerText = selectedStaffObj.bio;
+
+      // Specialties Banners
+      const specContainer = document.getElementById('detailStaffSpecialties');
+      specContainer.innerHTML = selectedStaffObj.specialties.map(spec => `
+        <div class="staff-specialty-card">
+          <div class="staff-specialty-banner">
+            ${getAvatarSVG({ avatarType: spec.avatarType }, 105)}
+          </div>
+          <div class="staff-specialty-name">${spec.name}</div>
+        </div>
+      `).join('');
+
+      // Reviews
+      const revContainer = document.getElementById('detailStaffReviews');
+      revContainer.innerHTML = selectedStaffObj.reviews.map(r => `
+        <div class="staff-review-row">
+          <div class="staff-review-avatar">${r.name.charAt(0)}</div>
+          <div style="flex: 1;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="color: #FFFFFF; font-size: 13.5px; font-weight: 700;">${r.name}</span>
+              <span style="color: #F59E0B; font-size: 11px; letter-spacing: 1px;">★★★★★</span>
+            </div>
+            <div style="color: #8E9CAE; font-size: 12.5px; line-height: 18px;">${r.comment}</div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('contentScroll').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleBookWithStaff() {
+      if (selectedStaffObj) {
+        alert(`🎉 Tiếp tục đặt lịch cùng Stylist ${selectedStaffObj.name} (${selectedStaffObj.detailTitle})!`);
       }
     }
 
@@ -1602,8 +2240,13 @@
       }
     }
 
-    // Initial load: Default to Services tab
-    switchMainTab('services');
+    // Initial load: Default to 'staffs' tab so user immediately sees staff screen (or use URL hash)
+    const initialHash = (window.location.hash || '').replace('#', '').trim();
+    if (initialHash === 'services' || initialHash === 'hairstyles' || initialHash === 'staffs') {
+      switchMainTab(initialHash);
+    } else {
+      switchMainTab('staffs');
+    }
   </script>
 </body>
 </html>

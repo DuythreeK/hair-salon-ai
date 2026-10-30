@@ -23,7 +23,8 @@
     "migration:revert": "npm run typeorm -- migration:revert",
     "migration:show": "npm run typeorm -- migration:show",
     "migration:create": "typeorm-ts-node-commonjs migration:create",
-    "seed": "ts-node src/database/seeds/seed.ts"
+    "seed": "ts-node src/database/seeds/seed.ts && ts-node src/database/seeds/seed-staffs.ts",
+    "seed:staffs": "ts-node src/database/seeds/seed-staffs.ts"
   },
   "dependencies": {
     "@google/genai": "^2.30.0",
