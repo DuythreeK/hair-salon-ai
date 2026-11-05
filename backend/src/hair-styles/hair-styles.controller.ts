@@ -1,7 +1,7 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { HairStylesService } from './hair-styles.service';
 
-@Controller('hair-styles')
+@Controller(['hair-styles', 'hairstyles', 'api/v1/hair-styles', 'api/v1/hairstyles'])
 export class HairStylesController {
   constructor(private readonly hairStylesService: HairStylesService) {}
 

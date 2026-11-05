@@ -1,7 +1,99 @@
-import { Controller } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Param,
+  Body,
+  Query,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { AppointmentsService } from './appointments.service';
+import { CreateAppointmentDto } from './dto/create-appointment.dto';
+import { GetAvailableSlotsQueryDto } from './dto/get-available-slots.dto';
+import { UpdateAppointmentStatusDto } from './dto/update-appointment-status.dto';
 
-@Controller('appointments')
+@Controller(['appointments', 'api/v1/appointments'])
 export class AppointmentsController {
   constructor(private readonly appointmentsService: AppointmentsService) {}
+
+  /**
+   * GET /appointments/available-slots?staffId=1&date=2026-11-06&durationMinutes=95
+   * Lấy danh sách khung giờ trống theo nhân viên (hoặc 'any') + ngày + tổng thời lượng dịch vụ
+   */
+  @Get('available-slots')
+  async getAvailableSlots(@Query() query: GetAvailableSlotsQueryDto) {
+    return this.appointmentsService.getAvailableSlots(query);
+  }
+
+  /**
+   * POST /appointments
+   * Tạo lịch hẹn mới (chặn trùng lịch, chặn giờ quá khứ)
+   */
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  async create(@Body() dto: CreateAppointmentDto) {
+    return this.appointmentsService.createAppointment(dto);
+  }
+
+  /**
+   * GET /appointments/my-history?customerId=1
+   * Lấy lịch sử và trạng thái các lịch hẹn của khách hàng
+   */
+  @Get('my-history')
+  async getMyHistory(@Query('customerId') customerId?: string) {
+    return this.appointmentsService.findMyHistory(customerId);
+  }
+
+  /**
+   * GET /appointments?customerId=1
+   * Lấy danh sách lịch hẹn
+   */
+  @Get()
+  async findAll(@Query('customerId') customerId?: string) {
+    return this.appointmentsService.findMyHistory(customerId);
+  }
+
+  /**
+   * GET /appointments/:id
+   * Xem chi tiết một lịch hẹn
+   */
+  @Get(':id')
+  async findOne(@Param('id') id: string) {
+    return this.appointmentsService.findOne(id);
+  }
+
+  /**
+   * PATCH /appointments/:id/cancel
+   * Khách hàng hủy lịch hẹn
+   */
+  @Patch(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  async cancelPatch(@Param('id') id: string) {
+    return this.appointmentsService.cancelAppointment(id);
+  }
+
+  /**
+   * POST /appointments/:id/cancel
+   * Hỗ trợ cả phương thức POST để hủy lịch hẹn
+   */
+  @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  async cancelPost(@Param('id') id: string) {
+    return this.appointmentsService.cancelAppointment(id);
+  }
+
+  /**
+   * PATCH /appointments/:id/status
+   * Nhân viên/Admin cập nhật trạng thái lịch hẹn
+   */
+  @Patch(':id/status')
+  @HttpCode(HttpStatus.OK)
+  async updateStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateAppointmentStatusDto,
+  ) {
+    return this.appointmentsService.updateStatus(id, dto.status);
+  }
 }

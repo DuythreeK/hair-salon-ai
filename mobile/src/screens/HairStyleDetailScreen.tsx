@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { HairStyleItem } from '../types/hairstyle';
+import { useToast } from '../components/Toast';
 import { HairstyleAvatar } from '../components/HairstyleAvatar';
 import { FloatingBookingButton } from '../components/FloatingBookingButton';
 
@@ -26,6 +27,7 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
   onBookPress,
   onTryAIPress,
 }) => {
+  const toast = useToast();
   const [selectedService, setSelectedService] = useState<string | null>(null);
   const [selectedStaff, setSelectedStaff] = useState<string | null>(null);
 
@@ -38,7 +40,7 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <StatusBar barStyle="light-content" />
 
       {/* Top Navigation */}
@@ -55,7 +57,7 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
 
         <TouchableOpacity
           style={styles.iconButton}
-          onPress={() => Alert.alert('Thông báo', 'Bạn có 1 thông báo mới!')}
+          onPress={() => toast.info('Bạn có 1 thông báo mới từ salon!', 'Thông báo')}
           activeOpacity={0.7}
         >
           <Text style={styles.bellIcon}>🔔</Text>
@@ -197,7 +199,7 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
       <FloatingBookingButton
         onPress={() => onBookPress(hairStyle, selectedService || undefined)}
       />
-    </SafeAreaView>
+    </View>
   );
 };
 

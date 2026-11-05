@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { ServiceIconType } from '../types/service';
+import { AppIcon, IconName } from './AppIcon';
 
 interface ServiceIconProps {
   type: ServiceIconType;
@@ -8,30 +9,30 @@ interface ServiceIconProps {
 }
 
 export const ServiceIcon: React.FC<ServiceIconProps> = ({ type, size = 38 }) => {
-  const getIconContent = () => {
+  const getIconContent = (): { iconName: IconName; color: string; bg: string } => {
     switch (type) {
       case 'scissors':
-        return { symbol: '✂', color: '#60A5FA', bg: 'rgba(59, 130, 246, 0.16)' };
+        return { iconName: 'scissors', color: '#60A5FA', bg: 'rgba(59, 130, 246, 0.14)' };
       case 'barber':
-        return { symbol: '💈', color: '#F87171', bg: 'rgba(239, 68, 68, 0.16)' };
+        return { iconName: 'scissors', color: '#F87171', bg: 'rgba(239, 68, 68, 0.14)' };
       case 'curl':
-        return { symbol: '🌀', color: '#38BDF8', bg: 'rgba(56, 189, 248, 0.16)' };
+        return { iconName: 'sparkle', color: '#38BDF8', bg: 'rgba(56, 189, 248, 0.14)' };
       case 'dye':
-        return { symbol: '🎨', color: '#FBBF24', bg: 'rgba(245, 158, 11, 0.16)' };
+        return { iconName: 'services', color: '#FBBF24', bg: 'rgba(245, 158, 11, 0.14)' };
       case 'treatment':
-        return { symbol: '💆', color: '#F472B6', bg: 'rgba(236, 72, 153, 0.16)' };
+        return { iconName: 'sparkle', color: '#F472B6', bg: 'rgba(236, 72, 153, 0.14)' };
       case 'shower':
-        return { symbol: '🚿', color: '#67E8F9', bg: 'rgba(6, 182, 212, 0.16)' };
+        return { iconName: 'services', color: '#67E8F9', bg: 'rgba(6, 182, 212, 0.14)' };
       case 'straighten':
-        return { symbol: '📐', color: '#A78BFA', bg: 'rgba(139, 92, 246, 0.16)' };
+        return { iconName: 'services', color: '#A78BFA', bg: 'rgba(139, 92, 246, 0.14)' };
       case 'party':
-        return { symbol: '🎉', color: '#FCD34D', bg: 'rgba(251, 191, 36, 0.16)' };
+        return { iconName: 'sparkle', color: '#FCD34D', bg: 'rgba(251, 191, 36, 0.14)' };
       default:
-        return { symbol: '✂', color: '#60A5FA', bg: 'rgba(59, 130, 246, 0.16)' };
+        return { iconName: 'scissors', color: '#60A5FA', bg: 'rgba(59, 130, 246, 0.14)' };
     }
   };
 
-  const { symbol, bg } = getIconContent();
+  const { iconName, color, bg } = getIconContent();
 
   return (
     <View
@@ -40,12 +41,12 @@ export const ServiceIcon: React.FC<ServiceIconProps> = ({ type, size = 38 }) => 
         {
           width: size,
           height: size,
-          borderRadius: size / 2,
+          borderRadius: 12,
           backgroundColor: bg,
         },
       ]}
     >
-      <Text style={[styles.symbol, { fontSize: size * 0.48 }]}>{symbol}</Text>
+      <AppIcon name={iconName} size={size * 0.52} color={color} />
     </View>
   );
 };
@@ -54,8 +55,5 @@ const styles = StyleSheet.create({
   iconContainer: {
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  symbol: {
-    textAlign: 'center',
   },
 });

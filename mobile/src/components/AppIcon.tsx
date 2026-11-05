@@ -1,0 +1,575 @@
+import React from 'react';
+import { View, StyleSheet } from 'react-native';
+
+export type IconName =
+  | 'home'
+  | 'calendar'
+  | 'scissors'
+  | 'services'
+  | 'sparkle'
+  | 'user'
+  | 'logout'
+  | 'bell'
+  | 'clock'
+  | 'arrow-right'
+  | 'check'
+  | 'alert'
+  | 'trash'
+  | 'close';
+
+interface AppIconProps {
+  name: IconName;
+  size?: number;
+  color?: string;
+  focused?: boolean;
+}
+
+export const AppIcon: React.FC<AppIconProps> = ({
+  name,
+  size = 20,
+  color = '#94A3B8',
+  focused = false,
+}) => {
+  const activeColor = focused ? '#38BDF8' : color;
+  const strokeWidth = 1.75;
+
+  const renderIcon = () => {
+    switch (name) {
+      case 'home':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Roof chevron */}
+            <View
+              style={{
+                width: size * 0.72,
+                height: size * 0.72,
+                borderTopWidth: strokeWidth,
+                borderLeftWidth: strokeWidth,
+                borderColor: activeColor,
+                transform: [{ rotate: '45deg' }],
+                position: 'absolute',
+                top: size * 0.1,
+                borderTopLeftRadius: 3,
+              }}
+            />
+            {/* House body */}
+            <View
+              style={{
+                width: size * 0.65,
+                height: size * 0.48,
+                borderLeftWidth: strokeWidth,
+                borderRightWidth: strokeWidth,
+                borderBottomWidth: strokeWidth,
+                borderColor: activeColor,
+                position: 'absolute',
+                bottom: size * 0.1,
+                borderBottomLeftRadius: 3,
+                borderBottomRightRadius: 3,
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+              }}
+            >
+              {/* Door */}
+              <View
+                style={{
+                  width: size * 0.22,
+                  height: size * 0.26,
+                  borderTopWidth: strokeWidth,
+                  borderLeftWidth: strokeWidth,
+                  borderRightWidth: strokeWidth,
+                  borderColor: activeColor,
+                  borderTopLeftRadius: 2,
+                  borderTopRightRadius: 2,
+                }}
+              />
+            </View>
+          </View>
+        );
+
+      case 'calendar':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Top hooks */}
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                width: size * 0.5,
+                position: 'absolute',
+                top: size * 0.08,
+                zIndex: 2,
+              }}
+            >
+              <View
+                style={{
+                  width: strokeWidth + 0.5,
+                  height: size * 0.18,
+                  backgroundColor: activeColor,
+                  borderRadius: 1,
+                }}
+              />
+              <View
+                style={{
+                  width: strokeWidth + 0.5,
+                  height: size * 0.18,
+                  backgroundColor: activeColor,
+                  borderRadius: 1,
+                }}
+              />
+            </View>
+            {/* Calendar Box */}
+            <View
+              style={{
+                width: size * 0.82,
+                height: size * 0.76,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+                borderRadius: 5,
+                position: 'absolute',
+                bottom: size * 0.08,
+                overflow: 'hidden',
+              }}
+            >
+              {/* Header stripe */}
+              <View
+                style={{
+                  width: '100%',
+                  height: size * 0.22,
+                  borderBottomWidth: strokeWidth,
+                  borderColor: activeColor,
+                  backgroundColor: focused ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
+                }}
+              />
+              {/* Grid dots */}
+              <View
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  justifyContent: 'space-around',
+                  alignItems: 'center',
+                  paddingHorizontal: 2,
+                }}
+              >
+                <View style={{ width: 2.5, height: 2.5, borderRadius: 1.5, backgroundColor: activeColor }} />
+                <View style={{ width: 2.5, height: 2.5, borderRadius: 1.5, backgroundColor: activeColor }} />
+                <View style={{ width: 2.5, height: 2.5, borderRadius: 1.5, backgroundColor: activeColor }} />
+              </View>
+            </View>
+          </View>
+        );
+
+      case 'scissors':
+      case 'services':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Left loop */}
+            <View
+              style={{
+                position: 'absolute',
+                bottom: size * 0.12,
+                left: size * 0.12,
+                width: size * 0.35,
+                height: size * 0.35,
+                borderRadius: size * 0.18,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+              }}
+            />
+            {/* Right loop */}
+            <View
+              style={{
+                position: 'absolute',
+                bottom: size * 0.12,
+                right: size * 0.12,
+                width: size * 0.35,
+                height: size * 0.35,
+                borderRadius: size * 0.18,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+              }}
+            />
+            {/* Blade 1 */}
+            <View
+              style={{
+                position: 'absolute',
+                width: strokeWidth,
+                height: size * 0.65,
+                backgroundColor: activeColor,
+                top: size * 0.1,
+                left: size * 0.48,
+                transform: [{ rotate: '25deg' }],
+                borderRadius: 1,
+              }}
+            />
+            {/* Blade 2 */}
+            <View
+              style={{
+                position: 'absolute',
+                width: strokeWidth,
+                height: size * 0.65,
+                backgroundColor: activeColor,
+                top: size * 0.1,
+                left: size * 0.48,
+                transform: [{ rotate: '-25deg' }],
+                borderRadius: 1,
+              }}
+            />
+          </View>
+        );
+
+      case 'sparkle':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Diamond vertical */}
+            <View
+              style={{
+                position: 'absolute',
+                width: strokeWidth + 0.5,
+                height: size * 0.82,
+                backgroundColor: activeColor,
+                borderRadius: 1,
+              }}
+            />
+            {/* Diamond horizontal */}
+            <View
+              style={{
+                position: 'absolute',
+                width: size * 0.82,
+                height: strokeWidth + 0.5,
+                backgroundColor: activeColor,
+                borderRadius: 1,
+              }}
+            />
+            {/* Core glow */}
+            <View
+              style={{
+                width: size * 0.32,
+                height: size * 0.32,
+                backgroundColor: activeColor,
+                transform: [{ rotate: '45deg' }],
+                borderRadius: 1,
+              }}
+            />
+          </View>
+        );
+
+      case 'user':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Head */}
+            <View
+              style={{
+                width: size * 0.38,
+                height: size * 0.38,
+                borderRadius: (size * 0.38) / 2,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+                position: 'absolute',
+                top: size * 0.1,
+              }}
+            />
+            {/* Shoulders */}
+            <View
+              style={{
+                width: size * 0.72,
+                height: size * 0.38,
+                borderTopLeftRadius: size * 0.36,
+                borderTopRightRadius: size * 0.36,
+                borderWidth: strokeWidth,
+                borderBottomWidth: 0,
+                borderColor: activeColor,
+                position: 'absolute',
+                bottom: size * 0.12,
+              }}
+            />
+          </View>
+        );
+
+      case 'logout':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Door Frame */}
+            <View
+              style={{
+                position: 'absolute',
+                left: size * 0.12,
+                width: size * 0.45,
+                height: size * 0.78,
+                borderTopWidth: strokeWidth,
+                borderBottomWidth: strokeWidth,
+                borderLeftWidth: strokeWidth,
+                borderColor: activeColor,
+                borderTopLeftRadius: 4,
+                borderBottomLeftRadius: 4,
+              }}
+            />
+            {/* Exit Arrow Shaft */}
+            <View
+              style={{
+                position: 'absolute',
+                right: size * 0.15,
+                width: size * 0.45,
+                height: strokeWidth,
+                backgroundColor: activeColor,
+                borderRadius: 1,
+              }}
+            />
+            {/* Exit Arrow Head */}
+            <View
+              style={{
+                position: 'absolute',
+                right: size * 0.15,
+                width: size * 0.22,
+                height: size * 0.22,
+                borderTopWidth: strokeWidth,
+                borderRightWidth: strokeWidth,
+                borderColor: activeColor,
+                transform: [{ rotate: '45deg' }],
+              }}
+            />
+          </View>
+        );
+
+      case 'bell':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Dome */}
+            <View
+              style={{
+                width: size * 0.65,
+                height: size * 0.65,
+                borderTopLeftRadius: size * 0.35,
+                borderTopRightRadius: size * 0.35,
+                borderWidth: strokeWidth,
+                borderBottomWidth: 0,
+                borderColor: activeColor,
+                position: 'absolute',
+                top: size * 0.12,
+              }}
+            />
+            {/* Bottom Rim */}
+            <View
+              style={{
+                width: size * 0.85,
+                height: strokeWidth,
+                backgroundColor: activeColor,
+                position: 'absolute',
+                bottom: size * 0.22,
+                borderRadius: 1,
+              }}
+            />
+            {/* Clapper */}
+            <View
+              style={{
+                width: size * 0.2,
+                height: size * 0.15,
+                backgroundColor: activeColor,
+                borderBottomLeftRadius: size * 0.1,
+                borderBottomRightRadius: size * 0.1,
+                position: 'absolute',
+                bottom: size * 0.08,
+              }}
+            />
+          </View>
+        );
+
+      case 'clock':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            <View
+              style={{
+                width: size * 0.85,
+                height: size * 0.85,
+                borderRadius: (size * 0.85) / 2,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {/* Hour hand */}
+              <View
+                style={{
+                  position: 'absolute',
+                  width: strokeWidth,
+                  height: size * 0.26,
+                  backgroundColor: activeColor,
+                  top: size * 0.16,
+                  borderRadius: 1,
+                }}
+              />
+              {/* Minute hand */}
+              <View
+                style={{
+                  position: 'absolute',
+                  width: size * 0.22,
+                  height: strokeWidth,
+                  backgroundColor: activeColor,
+                  right: size * 0.18,
+                  borderRadius: 1,
+                }}
+              />
+            </View>
+          </View>
+        );
+
+      case 'arrow-right':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            <View
+              style={{
+                width: size * 0.35,
+                height: size * 0.35,
+                borderTopWidth: strokeWidth + 0.25,
+                borderRightWidth: strokeWidth + 0.25,
+                borderColor: activeColor,
+                transform: [{ rotate: '45deg' }],
+              }}
+            />
+          </View>
+        );
+
+      case 'check':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            <View
+              style={{
+                width: size * 0.42,
+                height: size * 0.24,
+                borderLeftWidth: strokeWidth + 0.5,
+                borderBottomWidth: strokeWidth + 0.5,
+                borderColor: activeColor,
+                transform: [{ rotate: '-45deg' }],
+                marginBottom: size * 0.1,
+              }}
+            />
+          </View>
+        );
+
+      case 'alert':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Triangular outline */}
+            <View
+              style={{
+                width: size * 0.8,
+                height: size * 0.72,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+                borderRadius: 4,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {/* Exclamation vertical bar */}
+              <View
+                style={{
+                  width: strokeWidth + 0.5,
+                  height: size * 0.24,
+                  backgroundColor: activeColor,
+                  borderRadius: 1,
+                  marginBottom: 3,
+                }}
+              />
+              {/* Exclamation dot */}
+              <View
+                style={{
+                  width: strokeWidth + 0.5,
+                  height: strokeWidth + 0.5,
+                  backgroundColor: activeColor,
+                  borderRadius: 2,
+                }}
+              />
+            </View>
+          </View>
+        );
+
+      case 'trash':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Lid */}
+            <View
+              style={{
+                width: size * 0.65,
+                height: strokeWidth,
+                backgroundColor: activeColor,
+                position: 'absolute',
+                top: size * 0.2,
+              }}
+            />
+            {/* Handle */}
+            <View
+              style={{
+                width: size * 0.28,
+                height: size * 0.12,
+                borderTopWidth: strokeWidth,
+                borderLeftWidth: strokeWidth,
+                borderRightWidth: strokeWidth,
+                borderColor: activeColor,
+                position: 'absolute',
+                top: size * 0.1,
+                borderTopLeftRadius: 2,
+                borderTopRightRadius: 2,
+              }}
+            />
+            {/* Bin Body */}
+            <View
+              style={{
+                width: size * 0.48,
+                height: size * 0.5,
+                borderLeftWidth: strokeWidth,
+                borderRightWidth: strokeWidth,
+                borderBottomWidth: strokeWidth,
+                borderColor: activeColor,
+                position: 'absolute',
+                top: size * 0.25,
+                borderBottomLeftRadius: 3,
+                borderBottomRightRadius: 3,
+              }}
+            />
+          </View>
+        );
+
+      case 'close':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            <View
+              style={{
+                position: 'absolute',
+                width: size * 0.6,
+                height: strokeWidth,
+                backgroundColor: activeColor,
+                transform: [{ rotate: '45deg' }],
+              }}
+            />
+            <View
+              style={{
+                position: 'absolute',
+                width: size * 0.6,
+                height: strokeWidth,
+                backgroundColor: activeColor,
+                transform: [{ rotate: '-45deg' }],
+              }}
+            />
+          </View>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return <View style={[styles.iconWrapper, { width: size, height: size }]}>{renderIcon()}</View>;
+};
+
+const styles = StyleSheet.create({
+  iconWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  center: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
+

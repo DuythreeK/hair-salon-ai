@@ -15,6 +15,7 @@ import { HairstyleAvatar } from '../components/HairstyleAvatar';
 import { FloatingBookingButton } from '../components/FloatingBookingButton';
 import { loginApi } from '../services/authApi';
 import { AuthUser } from '../types/auth';
+import { useToast } from '../components/Toast';
 
 interface LoginScreenProps {
   onSuccess: (user: AuthUser) => void;
@@ -29,6 +30,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   onBookingPress,
   onMenuPress,
 }) => {
+  const toast = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
@@ -81,7 +83,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         <TouchableOpacity
           style={styles.iconButton}
           activeOpacity={0.7}
-          onPress={() => Alert.alert('Thông báo', 'Không có thông báo mới.')}
+          onPress={() => toast.info('Không có thông báo mới.', 'Thông báo')}
         >
           <Text style={styles.bellIcon}>🔔</Text>
         </TouchableOpacity>
@@ -157,9 +159,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={() =>
-                Alert.alert(
-                  'Quên mật khẩu',
+                toast.info(
                   'Vui lòng liên hệ quản trị viên hoặc sử dụng số điện thoại để khôi phục.',
+                  'Quên mật khẩu',
                 )
               }
             >
