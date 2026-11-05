@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
 import { StaffSkill } from '../../staff-skills/entities/staff-skill.entity';
 import { AppointmentDetail } from '../../appointment-details/entities/appointment-detail.entity';
+import { Review } from '../../reviews/entities/review.entity';
 import { ColumnNumericTransformer } from '../../common/transformers/column-numeric.transformer';
 
 @Entity('services')
@@ -40,4 +41,7 @@ export class Service {
 
   @OneToMany(() => AppointmentDetail, (detail) => detail.service)
   appointmentDetails: AppointmentDetail[];
+
+  @OneToMany(() => Review, (review) => review.service)
+  reviews: Review[];
 }

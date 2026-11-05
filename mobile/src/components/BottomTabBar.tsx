@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 
-export type MainTabType = 'services' | 'hairstyles';
+export type MainTabType = 'services' | 'hairstyles' | 'profile';
 
 interface BottomTabBarProps {
   currentTab: MainTabType;
@@ -51,6 +51,25 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
           Kiểu tóc
         </Text>
       </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[
+          styles.tabItem,
+          currentTab === 'profile' && styles.tabItemActive,
+        ]}
+        onPress={() => onTabChange('profile')}
+        activeOpacity={0.7}
+      >
+        <Text style={styles.tabIcon}>👤</Text>
+        <Text
+          style={[
+            styles.tabTitle,
+            currentTab === 'profile' && styles.tabTitleActive,
+          ]}
+        >
+          Tài khoản
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 };
@@ -71,7 +90,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 4,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     borderRadius: 16,
   },
   tabItemActive: {

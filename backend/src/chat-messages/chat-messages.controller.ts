@@ -1,7 +1,7 @@
 import { Controller, Post, Body, Get, Param, BadRequestException } from '@nestjs/common';
 import { ChatMessagesService } from './chat-messages.service';
 import { SendChatMessageDto } from './dto/send-chat-message.dto';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 
 @Controller('chat-messages')
 export class ChatMessagesController {
@@ -19,7 +19,7 @@ export class ChatMessagesController {
 
     const customerId = dto.customerId;
     // Tự động sinh sessionId nếu client không cung cấp
-    const sessionId = dto.sessionId ?? uuidv4();
+    const sessionId = dto.sessionId ?? randomUUID();
 
     return this.chatMessagesService.sendMessage(customerId, sessionId, dto.content.trim());
   }

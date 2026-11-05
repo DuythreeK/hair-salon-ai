@@ -11,6 +11,7 @@ import {
 import { Appointment } from '../../appointments/entities/appointment.entity';
 import { Customer } from '../../customers/entities/customer.entity';
 import { Staff } from '../../staffs/entities/staff.entity';
+import { Service } from '../../services/entities/service.entity';
 
 @Entity('reviews')
 @Check('CHK_reviews_rating', '`rating` BETWEEN 1 AND 5')
@@ -26,6 +27,9 @@ export class Review {
 
   @Column({ type: 'bigint', unsigned: true, nullable: false })
   staffId: string;
+
+  @Column({ type: 'bigint', unsigned: true, nullable: false })
+  serviceId: string;
 
   @Column({ type: 'int', nullable: false })
   rating: number;
@@ -68,4 +72,15 @@ export class Review {
     foreignKeyConstraintName: 'FK_reviews_staffId',
   })
   staff: Staff;
+
+  @ManyToOne(() => Service, (service) => service.reviews, {
+    onDelete: 'RESTRICT',
+    onUpdate: 'CASCADE',
+    nullable: false,
+  })
+  @JoinColumn({
+    name: 'serviceId',
+    foreignKeyConstraintName: 'FK_reviews_serviceId',
+  })
+  service: Service;
 }
