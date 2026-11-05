@@ -21,6 +21,7 @@ import { ChatMessagesModule } from './chat-messages/chat-messages.module';
 import { AdminModule } from './admin/admin.module';
 import { CommonModule } from './common/common.module';
 import { GeminiModule } from './gemini/gemini.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -62,6 +63,7 @@ import { GeminiModule } from './gemini/gemini.module';
     AdminModule,
     CommonModule,
     GeminiModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],
