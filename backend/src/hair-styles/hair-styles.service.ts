@@ -31,9 +31,10 @@ export class HairStylesService {
   }
 
   async findOne(id: string): Promise<HairStyle> {
-    // Validate UUID format trước khi query DB
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!uuidRegex.test(id)) {
+    const isValidId =
+      /^\d+$/.test(id) ||
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (!isValidId) {
       throw new BadRequestException(`ID "${id}" không hợp lệ.`);
     }
 
