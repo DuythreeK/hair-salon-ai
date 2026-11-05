@@ -10,6 +10,8 @@ import {
   Alert,
 } from 'react-native';
 import { ServiceItem } from '../types/service';
+import { useToast } from '../components/Toast';
+import { useDialog } from '../components/CustomDialog';
 
 interface ServiceDetailScreenProps {
   service?: ServiceItem | null;
@@ -112,6 +114,8 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
   onBack,
   onBookPress,
 }) => {
+  const toast = useToast();
+  const dialog = useDialog();
   const [selectedVariant, setSelectedVariant] = useState<number>(1);
 
   // Default values matching the mockup if none passed
@@ -135,24 +139,24 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
     if (onBookPress && service) {
       onBookPress(service);
     } else {
-      Alert.alert(
+      toast.success(
         'Đặt lịch thành công',
         `Bạn đã đặt dịch vụ "${serviceName}". Salon sẽ liên hệ xác nhận trong ít phút!`,
-        [{ text: 'Đồng ý' }],
+
       );
     }
   };
 
   const handleViewStaff = () => {
-    Alert.alert(
+    dialog.alert(
       'Stylist phù hợp',
       'Đội ngũ Stylist chuyên nghiệp:\n\n• Alex Tuấn - Master Uốn sóng (8 năm KN)\n• Linh Thảo - Chuyên gia phục hồi Keratin\n• Ken Hoàng - Senior Stylist tạo kiểu',
-      [{ text: 'Đã hiểu' }],
+
     );
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <StatusBar barStyle="light-content" />
 
       {/* Top Header */}
@@ -165,7 +169,7 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
 
         <TouchableOpacity
           style={styles.iconButton}
-          onPress={() => Alert.alert('Thông báo', 'Bạn có ưu đãi 20% cho dịch vụ uốn & nhuộm!')}
+          onPress={() => toast.info('Bạn có ưu đãi 20% cho dịch vụ uốn & nhuộm!', 'Ưu đãi salon')}
           activeOpacity={0.7}
         >
           <Text style={styles.bellIcon}>🔔</Text>
@@ -257,7 +261,7 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
         <Text style={styles.fabIcon}>✂</Text>
         <Text style={styles.fabText}>Đặt lịch</Text>
       </TouchableOpacity>
-    </SafeAreaView>
+    </View>
   );
 };
 

@@ -19,6 +19,8 @@ import {
   logoutApi,
 } from '../services/authApi';
 import { AuthUser } from '../types/auth';
+import { useToast } from '../components/Toast';
+import { useDialog } from '../components/CustomDialog';
 
 interface ProfileScreenProps {
   user: AuthUser;
@@ -35,6 +37,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onBookingPress,
   onMenuPress,
 }) => {
+  const toast = useToast();
+  const dialog = useDialog();
   const [fullName, setFullName] = useState(user.fullName || 'Nguyễn Thị Mai');
   const [phoneNumber, setPhoneNumber] = useState(
     user.phoneNumber || '0901 234 567',
@@ -87,29 +91,31 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         text: 'Cập nhật thông tin thành công!',
         isError: false,
       });
-      Alert.alert('Thành công', 'Thông tin cá nhân đã được lưu.');
+      toast.success('Thông tin cá nhân đã được lưu thành công.', 'Cập nhật thông tin');
     } catch (err: any) {
       setStatusMessage({
         text: err.message || 'Cập nhật thất bại',
         isError: true,
       });
+      toast.error(err.message || 'Cập nhật thất bại', 'Lỗi');
     } finally {
       setSaving(false);
     }
   };
 
   const handleLogout = () => {
-    Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Đăng xuất',
-        style: 'destructive',
-        onPress: async () => {
-          await logoutApi();
-          onLogout();
-        },
+    dialog.confirm({
+      title: 'Đăng xuất tài khoản',
+      message: 'Bạn có chắc chắn muốn đăng xuất khỏi ứng dụng Salon?',
+      type: 'danger',
+      confirmText: 'Đăng xuất',
+      cancelText: 'Hủy',
+      onConfirm: async () => {
+        await logoutApi();
+        onLogout();
+        toast.info('Bạn đã đăng xuất thành công.');
       },
-    ]);
+    });
   };
 
   const membershipDisplay = user.membershipLevel || 'Vàng';
@@ -138,7 +144,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         <TouchableOpacity
           style={styles.iconButton}
           activeOpacity={0.7}
-          onPress={() => Alert.alert('Thông báo', 'Không có thông báo mới.')}
+          onPress={() => toast.info('Bạn không có thông báo mới.', 'Thông báo')}
         >
           <Text style={styles.bellIcon}>🔔</Text>
         </TouchableOpacity>
@@ -191,9 +197,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <TouchableOpacity
             style={styles.changeAvatarBtn}
             onPress={() =>
-              Alert.alert(
+              toast.info(
+                'Tính năng tải ảnh đại diện từ thiết bị đang được cập nhật.',
                 'Đổi ảnh đại diện',
-                'Chọn ảnh mới từ thư viện thiết bị hoặc camera.',
               )
             }
             activeOpacity={0.7}

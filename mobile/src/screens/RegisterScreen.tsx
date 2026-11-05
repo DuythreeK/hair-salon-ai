@@ -15,6 +15,7 @@ import { HairstyleAvatar } from '../components/HairstyleAvatar';
 import { FloatingBookingButton } from '../components/FloatingBookingButton';
 import { registerApi } from '../services/authApi';
 import { AuthUser } from '../types/auth';
+import { useToast } from '../components/Toast';
 
 interface RegisterScreenProps {
   onSuccess: (user: AuthUser) => void;
@@ -29,6 +30,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   onBookingPress,
   onMenuPress,
 }) => {
+  const toast = useToast();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -69,9 +71,9 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         phoneNumber: phoneNumber.trim(),
         password: password.trim(),
       });
-      Alert.alert(
+      toast.success(
+        `Chào mừng ${res.user.fullName} đến với Salon!`,
         'Đăng ký thành công',
-        `Chào mừng ${res.user.fullName} đến với Hair Salon!`,
       );
       onSuccess(res.user);
     } catch (err: any) {
@@ -105,7 +107,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         <TouchableOpacity
           style={styles.iconButton}
           activeOpacity={0.7}
-          onPress={() => Alert.alert('Thông báo', 'Không có thông báo mới.')}
+          onPress={() => toast.info('Không có thông báo mới.', 'Thông báo')}
         >
           <Text style={styles.bellIcon}>🔔</Text>
         </TouchableOpacity>

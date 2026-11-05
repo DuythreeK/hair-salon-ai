@@ -14,18 +14,22 @@ import { HairStyleCard } from '../components/HairStyleCard';
 import { FloatingBookingButton } from '../components/FloatingBookingButton';
 import { HAIR_FILTER_TABS, MOCK_HAIRSTYLES } from '../services/mockHairstyles';
 import { HairStyleFilter, HairStyleItem } from '../types/hairstyle';
+import { useToast } from '../components/Toast';
 
 interface HairStylesScreenProps {
   onSelectHairStyle: (item: HairStyleItem) => void;
   onTryAI: (item: HairStyleItem) => void;
   onBookPress?: () => void;
+  onMenuPress?: () => void;
 }
 
 export const HairStylesScreen: React.FC<HairStylesScreenProps> = ({
   onSelectHairStyle,
   onTryAI,
   onBookPress,
+  onMenuPress,
 }) => {
+  const toast = useToast();
   const [selectedFilter, setSelectedFilter] = useState<HairStyleFilter>('all');
 
   const filteredHairStyles = useMemo(() => {
@@ -52,7 +56,7 @@ export const HairStylesScreen: React.FC<HairStylesScreenProps> = ({
       <View style={styles.navBar}>
         <TouchableOpacity
           style={styles.iconButton}
-          onPress={() => Alert.alert('Menu', 'Mở thanh điều hướng Salon')}
+          onPress={onMenuPress || (() => toast.info('Mở thanh điều hướng Salon', 'Menu'))}
           activeOpacity={0.7}
         >
           <View style={styles.hamburger}>
@@ -66,7 +70,7 @@ export const HairStylesScreen: React.FC<HairStylesScreenProps> = ({
 
         <TouchableOpacity
           style={styles.iconButton}
-          onPress={() => Alert.alert('Thông báo', 'Bạn có 1 thông báo mới!')}
+          onPress={() => toast.info('Bạn có 1 thông báo mới từ salon!', 'Thông báo')}
           activeOpacity={0.7}
         >
           <Text style={styles.bellIcon}>🔔</Text>
@@ -92,7 +96,7 @@ export const HairStylesScreen: React.FC<HairStylesScreenProps> = ({
   );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <StatusBar barStyle="light-content" />
 
       <View style={styles.container}>
@@ -118,14 +122,14 @@ export const HairStylesScreen: React.FC<HairStylesScreenProps> = ({
           onPress={
             onBookPress ||
             (() =>
-              Alert.alert(
+              toast.info(
                 'Đặt lịch hẹn nhanh',
-                'Chọn kiểu tóc yêu thích để tiếp tục đặt lịch cùng stylist!',
+                'Đặt lịch hẹn nhanh',
               ))
           }
         />
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
