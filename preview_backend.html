@@ -1,0 +1,3280 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Salon Hair AI - Đặt lịch & Chăm sóc tóc</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #050B17;
+      color: #FFFFFF;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px 10px;
+    }
+
+    /* Khi mở trực tiếp trên màn hình điện thoại iOS/Android thì full màn hình */
+    @media (max-width: 480px) {
+      body {
+        padding: 0;
+      }
+      .phone-container {
+        max-width: 100% !important;
+        height: 100vh !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+    }
+
+    /* Device Mockup Wrapper */
+    .phone-container {
+      width: 100%;
+      max-width: 410px;
+      height: 870px;
+      background-color: #0A1325;
+      border-radius: 40px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 0 10px #182235, 0 0 0 12px #263852;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      height: 44px;
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: #FFFFFF;
+      background: #0A1325;
+      z-index: 10;
+    }
+
+    .status-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .signal-dots {
+      display: flex;
+      gap: 2.5px;
+      align-items: flex-end;
+    }
+
+    .signal-dot {
+      width: 3.5px;
+      height: 3.5px;
+      background: #FFFFFF;
+      border-radius: 50%;
+    }
+
+    /* DB Connection Status Banner */
+    .db-status-bar {
+      padding: 4px 18px;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0D1930;
+      border-bottom: 1px solid #162644;
+    }
+
+    .db-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    /* Header Nav */
+    .nav-bar {
+      padding: 8px 18px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #16243E;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #13223A;
+      border: 1px solid #1C3050;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s;
+      color: #FFFFFF;
+    }
+
+    .icon-btn:hover {
+      background: #1B2F50;
+    }
+
+    .hamburger {
+      width: 17px;
+      height: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hamburger-line {
+      height: 2px;
+      background: #E2E8F0;
+      border-radius: 2px;
+      width: 100%;
+    }
+
+    .hamburger-line.short {
+      width: 13px;
+    }
+
+    .nav-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: 0.2px;
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: 8px;
+      right: 9px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #EF4444;
+      border: 1.5px solid #13223A;
+    }
+
+    /* Scrollable Content */
+    .content-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 78px;
+      scrollbar-width: thin;
+      scrollbar-color: #1A2E4C transparent;
+    }
+
+    .content-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .content-scroll::-webkit-scrollbar-thumb {
+      background: #1A2E4C;
+      border-radius: 4px;
+    }
+
+    /* Title Block */
+    .title-section {
+      padding: 14px 18px 14px;
+    }
+
+    .title-section h1 {
+      font-size: 23px;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-bottom: 4px;
+      letter-spacing: -0.3px;
+    }
+
+    .title-section p {
+      font-size: 13px;
+      color: #8E9CAE;
+    }
+
+    /* Search Box */
+    .search-container {
+      padding: 0 18px 12px;
+    }
+
+    .search-box {
+      background: #122038;
+      border: 1px solid #1C2E4C;
+      border-radius: 14px;
+      height: 42px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .search-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #FFFFFF;
+      font-size: 13.5px;
+    }
+
+    .search-input::placeholder {
+      color: #64748B;
+    }
+
+    .clear-btn {
+      background: #223450;
+      color: #94A3B8;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Filter Tabs Bar */
+    .tabs-scroll {
+      display: flex;
+      gap: 8px;
+      padding: 0 18px 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tabs-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-pill {
+      white-space: nowrap;
+      padding: 8px 17px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #122038;
+      border: 1px solid #1D304E;
+      color: #8E9CAE;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .tab-pill.active {
+      background: #5591FF;
+      border-color: #5591FF;
+      color: #FFFFFF;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(85, 145, 255, 0.35);
+    }
+
+    /* Cards Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 18px 16px;
+    }
+
+    /* ================= SERVICE CARD STYLES ================= */
+    .service-card {
+      background: #122038;
+      border: 1px solid #1C2E4C;
+      border-radius: 18px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 168px;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .service-card:hover {
+      transform: translateY(-2px);
+      border-color: #2D4876;
+    }
+
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      margin-bottom: 10px;
+    }
+
+    .icon-scissors { background: rgba(59, 130, 246, 0.16); }
+    .icon-barber { background: rgba(239, 68, 68, 0.16); }
+    .icon-curl { background: rgba(56, 189, 248, 0.16); }
+    .icon-dye { background: rgba(245, 158, 11, 0.16); }
+    .icon-treatment { background: rgba(236, 72, 153, 0.16); }
+    .icon-shower { background: rgba(6, 182, 212, 0.16); }
+    .icon-straighten { background: rgba(139, 92, 246, 0.16); }
+    .icon-party { background: rgba(251, 191, 36, 0.16); }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .card-duration {
+      font-size: 12px;
+      color: #8E9CAE;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .card-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: auto;
+      gap: 4px;
+    }
+
+    .card-price {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #5591FF;
+      white-space: nowrap;
+    }
+
+    .book-btn {
+      background: #5591FF;
+      border: none;
+      border-radius: 16px;
+      padding: 6px 11px;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(85, 145, 255, 0.4);
+      white-space: nowrap;
+    }
+
+    /* Pagination */
+    .pagination-bar {
+      padding: 12px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pagination-info {
+      font-size: 12.5px;
+      color: #8E9CAE;
+    }
+
+    .pagination-info span {
+      color: #5591FF;
+      font-weight: 700;
+    }
+
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .page-nav-btn {
+      background: #122038;
+      border: 1px solid #1C2E4C;
+      color: #E2E8F0;
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .page-nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .page-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #122038;
+      border: 1px solid #1C2E4C;
+      color: #8E9CAE;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .page-num.active {
+      background: #5591FF;
+      border-color: #5591FF;
+      color: #FFFFFF;
+      font-weight: 800;
+    }
+
+    /* ================= HAIRSTYLE CARD STYLES ================= */
+    .hair-card {
+      background: #122038;
+      border: 1px solid #1D2F4E;
+      border-radius: 18px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .hair-image-box {
+      background: #162542;
+      border-radius: 14px;
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .hair-card-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 2px;
+    }
+
+    .hair-card-subtitle {
+      font-size: 12px;
+      color: #8E9CAE;
+      margin-bottom: 10px;
+    }
+
+    .hair-card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .btn-detail {
+      background: #5591FF;
+      border: none;
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 7px 0;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-try-ai {
+      background: #0F1A2E;
+      border: 1px solid #2563EB;
+      color: #60A5FA;
+      border-radius: 14px;
+      padding: 6px 0;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    /* ================= HAIRSTYLE DETAIL VIEW ================= */
+    .detail-view {
+      display: none;
+      padding: 14px 18px 24px;
+    }
+
+    .hero-card {
+      background: #152542;
+      border-radius: 22px;
+      height: 230px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      border: 1px solid #1E3254;
+    }
+
+    .info-card {
+      background: #122038;
+      border: 1px solid #1D2F4E;
+      border-radius: 22px;
+      padding: 18px;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      background: #5591FF;
+      color: #FFFFFF;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .detail-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-bottom: 6px;
+    }
+
+    .detail-desc {
+      font-size: 13px;
+      color: #8E9CAE;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .specs-grid {
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid #1A2944;
+      border-bottom: 1px solid #1A2944;
+      padding: 12px 0;
+      margin-bottom: 16px;
+    }
+
+    .spec-item { flex: 1; }
+    .spec-label { font-size: 12px; color: #8E9CAE; margin-bottom: 4px; }
+    .spec-val { font-size: 14px; font-weight: 700; color: #FFFFFF; }
+    .spec-price { font-size: 14px; font-weight: 800; color: #5591FF; }
+    .detail-subtitle { font-size: 14.5px; font-weight: 700; color: #FFFFFF; margin-bottom: 10px; }
+    .related-services-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .related-pill {
+      background: #0E192D;
+      border: 1px solid #1D2F4E;
+      border-radius: 16px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      color: #94A3B8;
+      cursor: pointer;
+    }
+    .related-pill.active { background: #5591FF; color: #FFFFFF; font-weight: 700; }
+    .staff-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+    .staff-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: #0E192D; border: 1px solid #1A2B46;
+      border-radius: 16px; padding: 6px 12px; cursor: pointer;
+    }
+    .staff-avatar-mini {
+      font-size: 15px; background: rgba(85,145,255,0.2);
+      width: 26px; height: 26px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .staff-name { font-size: 12.5px; font-weight: 600; color: #FFFFFF; }
+    .detail-actions { display: flex; gap: 10px; }
+    .btn-book-style {
+      flex: 1.25; background: #5591FF; border: none; color: #FFFFFF;
+      padding: 12px; border-radius: 16px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-try-ai-style {
+      flex: 1; background: #0E192D; border: 1.2px solid #5591FF; color: #60A5FA;
+      padding: 12px; border-radius: 16px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+
+    /* ================= BOOKING WIZARD STYLES (Ảnh 11 -> 17) ================= */
+    .booking-wrapper {
+      padding: 14px 18px 28px;
+    }
+
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .step-pill-active {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #132242;
+      border: 1.2px solid #5591FF;
+      border-radius: 24px;
+      padding: 5px 12px 5px 8px;
+      cursor: pointer;
+    }
+
+    .step-circle-active {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #5591FF;
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-label-active {
+      font-size: 13px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .step-circle-inactive {
+      width: 33px;
+      height: 33px;
+      border-radius: 50%;
+      background: #131F3A;
+      border: 1px solid #23365E;
+      color: #8C9BB5;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .step-circle-completed {
+      background: #193260;
+      border-color: #5591FF;
+      color: #FFFFFF;
+    }
+
+    .bk-service-item {
+      background: #131F3A;
+      border: 1.2px solid #1E2F52;
+      border-radius: 16px;
+      padding: 13px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .bk-service-item.selected {
+      border-color: #5591FF;
+      background: #162647;
+    }
+
+    .bk-check-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1.5px solid #364F7D;
+      background: #0D162B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .bk-service-item.selected .bk-check-circle {
+      background: #5591FF;
+      border-color: #5591FF;
+    }
+
+    .bk-card {
+      background: #131F3A;
+      border: 1px solid #1E2F52;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .bk-staff-card {
+      background: #131F3A;
+      border: 1.2px solid #1E2F52;
+      border-radius: 18px;
+      padding: 15px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .bk-staff-card.selected {
+      border-color: #5591FF;
+      background: #162647;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+
+    .cal-day-btn {
+      height: 36px;
+      border-radius: 10px;
+      background: #0D162B;
+      border: 1px solid #1E2F52;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cal-day-btn.disabled {
+      opacity: 0.35;
+      color: #64748B;
+      cursor: not-allowed;
+    }
+
+    .cal-day-btn.selected {
+      background: #5591FF;
+      border-color: #5591FF;
+      font-weight: 800;
+    }
+
+    .slots-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+
+    .slot-btn {
+      padding: 10px 0;
+      border-radius: 12px;
+      background: #0D162B;
+      border: 1px solid #23365E;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .slot-btn.disabled {
+      opacity: 0.38;
+      color: #64748B;
+      text-decoration: line-through;
+      cursor: not-allowed;
+    }
+
+    .slot-btn.selected {
+      background: #5591FF;
+      border-color: #5591FF;
+      font-weight: 800;
+    }
+
+    .btn-primary-pill {
+      width: 100%;
+      background: #5591FF;
+      border: none;
+      color: #FFFFFF;
+      padding: 13px;
+      border-radius: 24px;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(85, 145, 255, 0.35);
+    }
+
+    .btn-outline-pill {
+      background: #101C34;
+      border: 1.2px solid #3B66B8;
+      color: #60A5FA;
+      padding: 11px 20px;
+      border-radius: 22px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Floating Action Button (FAB) */
+    .fab-button {
+      position: absolute;
+      bottom: 74px;
+      right: 18px;
+      background: #5591FF;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 30px;
+      padding: 10px 17px;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(85, 145, 255, 0.5);
+      z-index: 40;
+    }
+
+    /* Bottom App Tab Bar */
+    .bottom-tab-bar {
+      height: 60px;
+      background: #0C172A;
+      border-top: 1px solid #1A2944;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 0 10px;
+      z-index: 50;
+    }
+
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 14px;
+      border-radius: 14px;
+      cursor: pointer;
+      color: #64748B;
+      font-size: 11px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .tab-item.active {
+      color: #38BDF8;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .tab-item span {
+      font-size: 17px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 90%;
+      max-width: 360px;
+      background: #122038;
+      border: 1px solid #1E3254;
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-close {
+      background: #1C2E4C;
+      border: none;
+      color: #94A3B8;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    /* ================= SIDEBAR DRAWER STYLES ================= */
+    .sidebar-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .sidebar-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sidebar-drawer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 82%;
+      max-width: 320px;
+      background: #0B1528;
+      border-right: 1px solid #1E3358;
+      z-index: 95;
+      transform: translateX(-100%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 10px 0 30px rgba(0, 0, 0, 0.65);
+    }
+    .sidebar-drawer.open {
+      transform: translateX(0);
+    }
+
+    .sidebar-header {
+      padding: 44px 18px 18px;
+      background: linear-gradient(180deg, #13223E 0%, #0B1528 100%);
+      border-bottom: 1px solid #1A2E50;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sidebar-user-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sidebar-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #182C4E;
+      border: 2px solid #5591FF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .sidebar-user-name {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-bottom: 2px;
+    }
+
+    .sidebar-user-level {
+      font-size: 11.5px;
+      color: #FBBF24;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .sidebar-user-email {
+      font-size: 11px;
+      color: #8C9BB5;
+    }
+
+    .sidebar-close-btn {
+      background: #15243E;
+      border: 1px solid #233A62;
+      color: #94A3B8;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-menu {
+      flex: 1;
+      padding: 14px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      color: #CBD5E1;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .sidebar-item:hover, .sidebar-item:active {
+      background: #14233F;
+      color: #FFFFFF;
+    }
+    .sidebar-item.active {
+      background: #192F56;
+      color: #60A5FA;
+      font-weight: 700;
+      border: 1px solid #2B549A;
+    }
+    .sidebar-item.highlighted {
+      background: rgba(85, 145, 255, 0.12);
+      border: 1px solid rgba(85, 145, 255, 0.35);
+      color: #93C5FD;
+    }
+
+    .side-icon {
+      font-size: 18px;
+      width: 24px;
+      text-align: center;
+    }
+    .side-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .side-label {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .side-sub {
+      font-size: 11px;
+      color: #8C9BB5;
+      margin-top: 1px;
+    }
+    .side-arrow {
+      color: #64748B;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .side-badge {
+      background: #3B82F6;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+
+    .sidebar-footer {
+      padding: 14px 16px;
+      border-top: 1px solid #1A2E50;
+      background: #081120;
+    }
+    .sidebar-db-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #34D399;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .sidebar-db-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10B981;
+      box-shadow: 0 0 6px #10B981;
+    }
+    .sidebar-action-btn {
+      width: 100%;
+      background: #5591FF;
+      border: none;
+      color: #FFFFFF;
+      padding: 10px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ================= HOME SCREEN STYLES (01_trang_chu.png) ================= */
+    .home-hero-card {
+      background: linear-gradient(170deg, #122340 0%, #0E1A30 100%);
+      border: 1px solid #1E3358;
+      border-radius: 24px;
+      padding: 20px 18px 16px;
+      margin-bottom: 22px;
+      position: relative;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #2563EB;
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+
+    .hero-title {
+      font-size: 25px;
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1.25;
+      margin-bottom: 10px;
+      letter-spacing: -0.3px;
+    }
+
+    .hero-desc {
+      font-size: 13px;
+      color: #8C9BB5;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .btn-hero-book {
+      flex: 1.2;
+      background: #5591FF;
+      border: none;
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 800;
+      padding: 11px 16px;
+      border-radius: 24px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(85, 145, 255, 0.4);
+      text-align: center;
+    }
+
+    .btn-hero-ai {
+      flex: 1.3;
+      background: rgba(15, 27, 49, 0.8);
+      border: 1.2px solid #3B66B8;
+      color: #60A5FA;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 11px 14px;
+      border-radius: 24px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .hero-stats-row {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background: rgba(10, 18, 34, 0.7);
+      border: 1px solid #1A2E50;
+      border-radius: 16px;
+      padding: 12px 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat-col {
+      text-align: center;
+      flex: 1;
+    }
+    .stat-val {
+      font-size: 17px;
+      font-weight: 800;
+      color: #60A5FA;
+      margin-bottom: 2px;
+    }
+    .stat-lbl {
+      font-size: 11px;
+      color: #8C9BB5;
+      font-weight: 600;
+    }
+
+    .hero-avatar-box {
+      background: #101D35;
+      border: 1px solid #1C3154;
+      border-radius: 20px;
+      height: 155px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .home-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .home-section-header h2 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+    .home-section-header .see-all-link {
+      font-size: 13px;
+      color: #5591FF;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .home-services-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .home-svc-card {
+      background: #111E36;
+      border: 1px solid #1D3256;
+      border-radius: 18px;
+      padding: 14px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .home-svc-card:hover {
+      transform: translateY(-2px);
+      border-color: #3B66B8;
+    }
+
+    .home-svc-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 12px;
+    }
+    .home-svc-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-bottom: 4px;
+    }
+    .home-svc-dur {
+      font-size: 12px;
+      color: #8C9BB5;
+      margin-bottom: 8px;
+    }
+    .home-svc-price {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #5591FF;
+    }
+
+    .home-hair-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .home-hair-card {
+      background: #111E36;
+      border: 1px solid #1D3256;
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .home-hair-card:hover {
+      transform: translateY(-2px);
+      border-color: #3B66B8;
+    }
+    .home-hair-img {
+      background: #152542;
+      border-radius: 14px;
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .home-hair-name {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #FFFFFF;
+      text-align: center;
+    }
+
+    /* ================= SALON TOAST NOTIFICATION ================= */
+    .salon-toast-container {
+      position: absolute;
+      top: 52px;
+      left: 14px;
+      right: 14px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translateY(-80px);
+      opacity: 0;
+    }
+    .salon-toast-container.show {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .salon-toast-card {
+      width: 100%;
+      background: #0D1A30;
+      border-radius: 16px;
+      border: 1.2px solid rgba(56, 189, 248, 0.4);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      position: relative;
+      overflow: hidden;
+    }
+    .salon-toast-card.success {
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .salon-toast-card.info {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .salon-toast-card.warning {
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .salon-toast-card.error {
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+    .toast-accent {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #38BDF8;
+    }
+    .salon-toast-card.success .toast-accent { background: #10B981; }
+    .salon-toast-card.warning .toast-accent { background: #F59E0B; }
+    .salon-toast-card.error .toast-accent { background: #EF4444; }
+    .toast-icon-bubble {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #38BDF8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .salon-toast-card.success .toast-icon-bubble {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34D399;
+    }
+    .salon-toast-card.warning .toast-icon-bubble {
+      background: rgba(245, 158, 11, 0.16);
+      color: #FBBF24;
+    }
+    .salon-toast-card.error .toast-icon-bubble {
+      background: rgba(239, 68, 68, 0.16);
+      color: #F87171;
+    }
+    .toast-content {
+      flex: 1;
+    }
+    .toast-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-bottom: 2px;
+    }
+    .toast-msg {
+      font-size: 12px;
+      color: #CBD5E1;
+      line-height: 1.4;
+    }
+    .toast-close {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: #94A3B8;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile Frame Container -->
+  <div class="phone-container">
+
+    <!-- Salon Toast Notification Component -->
+    <div class="salon-toast-container" id="salonToastContainer">
+      <div class="salon-toast-card success" id="salonToastCard">
+        <div class="toast-accent" id="toastAccent"></div>
+        <div class="toast-icon-bubble" id="toastIcon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+        </div>
+        <div class="toast-content">
+          <div class="toast-title" id="toastTitle">Thành công</div>
+          <div class="toast-msg" id="toastMsg">Thao tác của bạn đã hoàn tất!</div>
+        </div>
+        <button class="toast-close" onclick="hideSalonToast()">✕</button>
+      </div>
+    </div>
+
+    <!-- Dark Custom Dialog Modal -->
+    <div id="salonDialogModal" style="display: none; position: absolute; inset: 0; z-index: 99999; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 24px;">
+      <div style="background: #0C182B; border: 1px solid #1E3558; border-radius: 22px; width: 100%; max-width: 320px; padding: 24px 20px 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); display: flex; flex-direction: column; align-items: center; text-align: center;">
+        <div id="dialogIconCircle" style="width: 56px; height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; font-size: 24px;"></div>
+        <div id="dialogTitle" style="font-size: 17px; font-weight: 700; color: #FFFFFF; margin-bottom: 8px;">Tiêu đề</div>
+        <div id="dialogMessage" style="font-size: 13.5px; color: #94A3B8; line-height: 1.5; margin-bottom: 20px;">Nội dung</div>
+        <div style="display: flex; gap: 10px; width: 100%;">
+          <button id="dialogCancelBtn" style="flex: 1; padding: 11px; border-radius: 12px; background: #12223D; border: 1px solid #1D3558; color: #94A3B8; font-size: 14px; font-weight: 600; cursor: pointer;">Không</button>
+          <button id="dialogConfirmBtn" style="flex: 1; padding: 11px; border-radius: 12px; border: none; font-size: 14px; font-weight: 700; cursor: pointer;">Xác nhận</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar Backdrop & Drawer (Thanh Sidebar khi click menu) -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+    <div class="sidebar-drawer" id="sidebarDrawer">
+      <div class="sidebar-header">
+        <div class="sidebar-user-avatar">AD</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name">Nguyen Van An</div>
+          <div class="sidebar-user-phone">0912 345 678</div>
+          <div class="sidebar-user-badge">VIP Silver Member</div>
+        </div>
+      </div>
+      <div class="sidebar-menu">
+        <div class="sidebar-item" onclick="navigateToFromSidebar('home')">
+          <span class="sidebar-item-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </span>
+          <span class="sidebar-item-label">Trang chủ</span>
+          <span class="sidebar-item-arrow">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </div>
+        <div class="sidebar-item highlighted" onclick="navigateToFromSidebar('my_appointments')">
+          <span class="sidebar-item-icon" style="background: rgba(56, 189, 248, 0.15); color: #38BDF8;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </span>
+          <span class="sidebar-item-label" style="font-weight: 800; color: #38BDF8;">Lịch hẹn của tôi</span>
+          <span class="sidebar-item-arrow" style="color: #38BDF8;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </div>
+        <div class="sidebar-item" onclick="navigateToFromSidebar('booking')">
+          <span class="sidebar-item-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+          </span>
+          <span class="sidebar-item-label">Đặt lịch cắt tóc</span>
+          <span class="sidebar-item-arrow">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </div>
+        <div class="sidebar-item" onclick="navigateToFromSidebar('services')">
+          <span class="sidebar-item-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </span>
+          <span class="sidebar-item-label">Bảng giá & Dịch vụ</span>
+          <span class="sidebar-item-arrow">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </div>
+        <div class="sidebar-item" onclick="navigateToFromSidebar('hairstyles')">
+          <span class="sidebar-item-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+          </span>
+          <span class="sidebar-item-label">Kiểu tóc xu hướng AI</span>
+          <span class="sidebar-item-arrow">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </div>
+        <div class="sidebar-item" onclick="navigateToFromSidebar('profile')">
+          <span class="sidebar-item-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <span class="sidebar-item-label">Thông tin cá nhân</span>
+          <span class="sidebar-item-arrow">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </div>
+      </div>
+      <div class="sidebar-footer">
+        <div class="sidebar-item" style="color: #EF4444;" onclick="closeSidebar(); showSalonToast('Đã đăng xuất khỏi tài khoản an toàn!', 'info', 'Đăng xuất');">
+          <span class="sidebar-item-icon" style="background: rgba(239, 68, 68, 0.12); color: #EF4444;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </span>
+          <span class="sidebar-item-label" style="color: #EF4444;">Đăng xuất</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status Bar (9:41, 5G) -->
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="status-right">
+        <div class="signal-dots">
+          <div class="signal-dot"></div>
+          <div class="signal-dot"></div>
+          <div class="signal-dot"></div>
+          <div class="signal-dot"></div>
+        </div>
+        <span>5G</span>
+        <span>🔋</span>
+      </div>
+    </div>
+
+    <!-- Thanh trạng thái kết nối MySQL thật -->
+    <div class="db-status-bar">
+      <div>
+        <span class="db-dot" id="dbStatusDot" style="background: #F59E0B;"></span>
+        <span id="dbStatusText" style="color: #94A3B8;">Đang kết nối tới MySQL Backend...</span>
+      </div>
+      <span style="color: #60A5FA; cursor: pointer;" onclick="initRealDatabaseData()">↻ Làm mới</span>
+    </div>
+
+    <!-- Top App Navigation -->
+    <div class="nav-bar">
+      <button class="icon-btn" id="navLeftBtn" onclick="handleNavLeft()">
+        <div class="hamburger" id="hamburgerIcon">
+          <div class="hamburger-line"></div>
+          <div class="hamburger-line short"></div>
+          <div class="hamburger-line"></div>
+        </div>
+        <span id="backArrowIcon" style="display: none; font-size: 24px; margin-top: -2px;">‹</span>
+      </button>
+
+      <span class="nav-title" id="topNavTitle">Trang chủ</span>
+
+      <button class="icon-btn" onclick="navigateToFromSidebar('my_appointments')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #94A3B8;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="badge-dot"></div>
+      </button>
+    </div>
+
+    <!-- Scrollable Content -->
+    <div class="content-scroll" id="contentScroll">
+
+      <!-- ================= SCREEN: TRANG CHỦ ================= -->
+      <div id="homeScreen">
+        <!-- Hero Card -->
+        <div class="home-hero-card">
+          <div class="hero-badge">Ưu đãi mùa hè - Giảm 20%</div>
+          <div class="hero-title">Tìm kiểu tóc hoàn hảo của riêng bạn</div>
+          <div class="hero-desc">Trải nghiệm dịch vụ chăm sóc tóc chuyên nghiệp cùng các nhà tạo mẫu hàng đầu</div>
+          <div class="hero-actions">
+            <button class="hero-btn-primary" onclick="switchMainTab('booking')">Đặt lịch ngay</button>
+            <button class="hero-btn-secondary" onclick="openAIFromHome()" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+              <span>Thử kiểu tóc AI</span>
+            </button>
+          </div>
+          <div class="hero-stats-row">
+            <div class="hero-stat-item">
+              <div class="stat-number">12K+</div>
+              <div class="stat-label">Khách hàng</div>
+            </div>
+            <div class="hero-stat-item">
+              <div class="stat-number" id="homeStylistCount">25</div>
+              <div class="stat-label">Stylist</div>
+            </div>
+            <div class="hero-stat-item">
+              <div class="stat-number">4.9★</div>
+              <div class="stat-label">Đánh giá</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mục xem nhanh: Lịch hẹn của tôi -->
+        <div style="background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(30, 58, 138, 0.25)); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 16px; padding: 14px 16px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; cursor: pointer;" onclick="switchToMyAppointments()">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.35); display: flex; align-items: center; justify-content: center; color: #38BDF8;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <div>
+              <div style="font-size: 14.5px; font-weight: 700; color: #FFFFFF;">Lịch hẹn của tôi</div>
+              <div style="font-size: 12px; color: #94A3B8;">Xem và quản lý các lịch đã đặt từ cơ sở dữ liệu</div>
+            </div>
+          </div>
+          <span style="display: flex; align-items: center; color: #38BDF8;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </div>
+
+        <!-- Dịch vụ nổi bật -->
+        <div class="home-section-header">
+          <div>
+            <div class="home-section-title">Dịch vụ nổi bật</div>
+            <div class="home-section-subtitle">Dịch vụ được yêu thích nhất</div>
+          </div>
+          <button class="home-see-all-btn" onclick="switchMainTab('services')">Xem tất cả ›</button>
+        </div>
+        <div class="home-services-grid" id="homeFeaturedServices"></div>
+
+        <!-- Kiểu tóc được yêu thích -->
+        <div class="home-section-header" style="margin-top: 14px;">
+          <div>
+            <div class="home-section-title">Kiểu tóc được yêu thích</div>
+            <div class="home-section-subtitle">Xu hướng hot nhất tháng này</div>
+          </div>
+          <button class="home-see-all-btn" onclick="switchMainTab('hairstyles')">Xem tất cả ›</button>
+        </div>
+        <div class="home-hair-grid" id="homePopularHairstyles"></div>
+      </div>
+
+      <!-- ================= SCREEN: DỊCH VỤ SALON ================= -->
+      <div id="servicesScreen" style="display: none;">
+        <div class="title-section">
+          <h1>Dịch vụ của salon</h1>
+          <p>Đa dạng dịch vụ chăm sóc tóc chuyên nghiệp</p>
+        </div>
+
+        <div class="search-container">
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="text" class="search-input" id="serviceSearch" placeholder="Tìm kiếm dịch vụ theo tên..." oninput="handleServiceSearch(this.value)">
+            <button id="clearServiceSearchBtn" class="clear-btn" style="display: none;" onclick="clearServiceSearch()">✕</button>
+          </div>
+        </div>
+
+        <div class="tabs-scroll" id="serviceCategoryTabs"></div>
+        <div class="grid-container" id="servicesGrid"></div>
+
+        <div class="pagination-bar" id="servicePaginationBar">
+          <div class="pagination-info" id="servicePaginationInfo"></div>
+          <div class="pagination-controls" id="servicePaginationControls"></div>
+        </div>
+      </div>
+
+      <!-- ================= SCREEN: DANH SÁCH KIỂU TÓC ================= -->
+      <div id="hairstylesScreen" style="display: none;">
+        <div class="title-section">
+          <h1>Danh sách kiểu tóc</h1>
+          <p>Khám phá xu hướng và thử ngay bằng AI</p>
+        </div>
+
+        <div class="tabs-scroll" id="hairFilterTabs">
+          <button class="tab-pill active" onclick="setHairFilter('all', event)">Tất cả</button>
+          <button class="tab-pill" onclick="setHairFilter('female', event)">Tóc nữ</button>
+          <button class="tab-pill" onclick="setHairFilter('male', event)">Tóc nam</button>
+          <button class="tab-pill" onclick="setHairFilter('long', event)">Tóc dài</button>
+          <button class="tab-pill" onclick="setHairFilter('short', event)">Tóc ngắn</button>
+        </div>
+
+        <div class="grid-container" id="hairstylesGrid"></div>
+      </div>
+
+      <!-- ================= SCREEN: CHI TIẾT KIỂU TÓC ================= -->
+      <div id="hairstyleDetailScreen" class="detail-view">
+        <div class="hero-card" id="detailHero"></div>
+
+        <div class="info-card">
+          <div class="tag-pill" id="detailTag">Tóc nữ · Trung bình</div>
+          <div class="detail-title" id="detailTitle">Layer nữ</div>
+          <div class="detail-desc" id="detailDesc"></div>
+
+          <div class="specs-grid">
+            <div class="spec-item">
+              <div class="spec-label">Khuôn mặt</div>
+              <div class="spec-val" id="detailFace">Tròn · Dài</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-label">Độ dài</div>
+              <div class="spec-val" id="detailLength">Ngang vai</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-label">Giá từ</div>
+              <div class="spec-price" id="detailPrice">150.000đ</div>
+            </div>
+          </div>
+
+          <div class="detail-subtitle">Dịch vụ liên quan</div>
+          <div class="related-services-row" id="detailRelatedServices"></div>
+
+          <div class="detail-subtitle">Nhân viên chuyên môn</div>
+          <div class="staff-row" id="detailStaff"></div>
+
+          <div class="detail-actions">
+            <button class="btn-book-style" onclick="openBookingFromStyle()">Đặt lịch kiểu này</button>
+            <button class="btn-try-ai-style" onclick="openAITryOnModal()">✨ Thử bằng AI</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= SCREEN: ĐẶT LỊCH HẸN 4 BƯỚC & LỊCH HẸN CỦA TÔI (Ảnh 11 -> 17) ================= -->
+      <div id="bookingScreen" class="booking-wrapper">
+        <div id="bookingContentArea"></div>
+      </div>
+
+      <!-- ================= SCREEN: ĐÁNH GIÁ DỊCH VỤ (Khớp 100% thiết kế được cung cấp) ================= -->
+      <div id="reviewScreen" class="booking-wrapper" style="display: none; padding: 14px 18px 24px;">
+        <div id="reviewContentArea"></div>
+      </div>
+
+      <!-- ================= SCREEN: THÔNG TIN CÁ NHÂN (Ảnh 04) ================= -->
+      <div id="profileScreen" style="display: none; padding: 14px 18px 24px;">
+        <div class="title-section" style="padding: 0 0 14px 0;">
+          <h1>Thông tin cá nhân</h1>
+          <p>Quản lý hồ sơ và bảo mật tài khoản</p>
+        </div>
+
+        <div style="background: #101C31; border: 1px solid #1C2E4C; border-radius: 22px; padding: 20px; text-align: center; margin-bottom: 16px;">
+          <div style="width: 90px; height: 90px; border-radius: 50%; background: #1B2F50; margin: 0 auto 12px; overflow: hidden; border: 2px solid #2563EB; display: flex; align-items: center; justify-content: center;" id="profileAvatarSlot"></div>
+          <div style="font-size: 19px; font-weight: 800; color: #FFFFFF; margin-bottom: 4px;">Nguyễn Thị Mai</div>
+          <div style="font-size: 13px; color: #8E9CAE; margin-bottom: 14px;">Thành viên Vàng • 12 lần đặt lịch</div>
+          <button style="border: 1.2px solid #2563EB; border-radius: 20px; padding: 8px 20px; background: rgba(37,99,235,0.12); color: #60A5FA; font-size: 13px; font-weight: 700; cursor: pointer;" onclick="alert('Chọn ảnh chân dung mới từ thiết bị')">Đổi ảnh đại diện</button>
+        </div>
+
+        <div style="background: #101C31; border: 1px solid #1C2E4C; border-radius: 22px; padding: 18px;">
+          <div style="margin-bottom: 12px;">
+            <label style="display: block; font-size: 12.5px; font-weight: 600; color: #FFFFFF; margin-bottom: 5px;">Họ và tên</label>
+            <input type="text" id="profileFullName" value="Nguyễn Thị Mai" style="width: 100%; background: #0A1325; border: 1px solid #1C2E4C; border-radius: 12px; height: 42px; padding: 0 12px; color: #FFFFFF; font-size: 13.5px; outline: none;">
+          </div>
+
+          <div style="margin-bottom: 12px;">
+            <label style="display: block; font-size: 12.5px; font-weight: 600; color: #FFFFFF; margin-bottom: 5px;">Số điện thoại</label>
+            <input type="text" id="profilePhone" value="0901 234 567" style="width: 100%; background: #0A1325; border: 1px solid #1C2E4C; border-radius: 12px; height: 42px; padding: 0 12px; color: #FFFFFF; font-size: 13.5px; outline: none;">
+          </div>
+
+          <div style="margin-bottom: 12px;">
+            <label style="display: block; font-size: 12.5px; font-weight: 600; color: #FFFFFF; margin-bottom: 5px;">Email</label>
+            <input type="text" value="mai.nguyen@gmail.com" disabled style="width: 100%; background: #0A1325; border: 1px solid #1C2E4C; border-radius: 12px; height: 42px; padding: 0 12px; color: #8E9CAE; font-size: 13.5px; outline: none; opacity: 0.8;">
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-top: 14px;">
+            <button style="flex: 1.4; background: #5591FF; border: none; color: #FFFFFF; padding: 12px; border-radius: 14px; font-size: 14px; font-weight: 700; cursor: pointer;" onclick="showSalonToast('Đã lưu thay đổi thông tin cá nhân!', 'success', 'Tài khoản')">Lưu thay đổi</button>
+            <button style="flex: 1; border: 1px solid #3B66B8; background: transparent; color: #60A5FA; padding: 12px; border-radius: 14px; font-size: 14px; font-weight: 700; cursor: pointer;" onclick="switchToMyAppointments()">Lịch hẹn</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Floating Action Button -->
+    <button class="fab-button" onclick="handleFab()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+      <span>Đặt lịch</span>
+    </button>
+
+    <!-- Bottom Navigation Bar -->
+    <div class="bottom-tab-bar" id="bottomNav">
+      <div class="tab-item active" id="tabHome" onclick="switchMainTab('home')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <div>Trang chủ</div>
+      </div>
+      <div class="tab-item" id="tabServices" onclick="switchMainTab('services')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+        <div>Dịch vụ</div>
+      </div>
+      <div class="tab-item" id="tabHairstyles" onclick="switchMainTab('hairstyles')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+        <div>Kiểu tóc</div>
+      </div>
+      <div class="tab-item" id="tabBooking" onclick="switchMainTab('booking')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <div>Đặt lịch</div>
+      </div>
+      <div class="tab-item" id="tabProfile" onclick="switchMainTab('profile')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <div>Tài khoản</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- AI Try-On Modal -->
+  <div class="modal-backdrop" id="aiModal">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+        <div>
+          <div style="color: #38BDF8; font-size: 11px; font-weight: 800; letter-spacing: 1px;">✨ GOOGLE GEMINI AI HAIR STYLER</div>
+          <div style="font-size: 18px; font-weight: 700;">Thử kiểu tóc bằng Google Gemini AI</div>
+        </div>
+        <button class="modal-close" onclick="closeAIModal()">✕</button>
+      </div>
+
+      <div style="background: #0E192D; padding: 6px 12px; border-radius: 12px; margin-bottom: 14px; font-size: 13px;">
+        Kiểu đang thử: <strong id="aiStyleName" style="color: #38BDF8;">Layer nữ</strong>
+      </div>
+
+      <div id="aiPreviewBox" style="background: #091224; border-radius: 18px; height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 16px; border: 1px solid #182740;">
+        <div id="aiAvatarSlot" style="height: 120px;"></div>
+        <div id="aiStatusText" style="font-size: 12.5px; color: #8E9CAE; margin-top: 8px;">Tải ảnh chân dung hoặc thử trên mẫu</div>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button id="aiActionBtn" onclick="runAISimulation()" style="flex: 1; background: #5591FF; border: none; color: #FFFFFF; padding: 12px; border-radius: 14px; font-weight: 700; cursor: pointer;">
+          ✨ Bắt đầu mô phỏng AI
+        </button>
+        <button id="aiBookBtn" onclick="bookFromAI()" style="display: none; flex: 1; background: #10B981; border: none; color: #FFFFFF; padding: 12px; border-radius: 14px; font-weight: 700; cursor: pointer;">
+          Đặt lịch kiểu này ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Hỗ trợ gọi API thật cả khi mở từ http://localhost:3000, IP mạng LAN trên iOS, hoặc bấm đúp mở file preview.html trực tiếp
+    const API_BASE = (window.location.protocol === 'file:') ? 'http://localhost:3000' : '';
+
+    const SERVICE_CATEGORIES = [
+      { id: 'all', title: 'Tất cả' },
+      { id: 'cut', title: 'Cắt' },
+      { id: 'curl-straighten', title: 'Uốn - Duỗi' },
+      { id: 'dye', title: 'Nhuộm' },
+      { id: 'treatment', title: 'Chăm sóc' },
+      { id: 'shampoo', title: 'Gội đầu' },
+      { id: 'styling', title: 'Tạo kiểu' }
+    ];
+
+    // Dữ liệu sẽ được đồng bộ trực tiếp từ MySQL Backend
+    let ALL_SERVICES = [];
+    let STAFF_LIST = [];
+    let myAppointmentsList = [];
+    let HAIRSTYLES = [];
+
+    let activeMainTab = 'booking';
+    let currentServiceCategory = 'all';
+    let serviceSearchQuery = '';
+    let currentServicePage = 1;
+    const SERVICES_PER_PAGE = 8;
+    let currentHairFilter = 'all';
+    let selectedHairstyle = null;
+
+    // ================= STATE ĐẶT LỊCH 4 BƯỚC =================
+    const tomorrowObj = new Date();
+    tomorrowObj.setDate(tomorrowObj.getDate() + 1);
+    const defaultDateStr = `${tomorrowObj.getFullYear()}-${String(tomorrowObj.getMonth() + 1).padStart(2, '0')}-${String(tomorrowObj.getDate()).padStart(2, '0')}`;
+
+    let bkMode = 'wizard';
+    let bkStep = 1;
+    let bkSelectedServiceIds = [];
+    let bkSelectedStaffId = 'any';
+    let bkCalYear = tomorrowObj.getFullYear();
+    let bkCalMonth = tomorrowObj.getMonth() + 1;
+    let bkSelectedDate = defaultDateStr;
+    let bkSelectedTime = '14:00';
+    let bkNote = 'Muốn giữ độ dài ngang vai...';
+    let bkSlots = [];
+    let bkLastCreated = null;
+    let bkApptFilter = 'upcoming';
+
+    function formatVND(n) {
+      return Math.round(n || 0).toLocaleString('vi-VN') + 'đ';
+    }
+
+    function formatShortDate(dateStr) {
+      const [y, m, d] = (dateStr || '').split('-');
+      return d && m && y ? `${d}/${m}/${y}` : dateStr;
+    }
+
+    function mapCategoryIcon(category) {
+      switch (category) {
+        case 'cut':
+          return {
+            icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>`,
+            iconClass: 'icon-scissors',
+            categoryName: 'Cắt'
+          };
+        case 'curl-straighten':
+          return {
+            icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>`,
+            iconClass: 'icon-curl',
+            categoryName: 'Uốn - Duỗi'
+          };
+        case 'dye':
+          return {
+            icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/></svg>`,
+            iconClass: 'icon-dye',
+            categoryName: 'Nhuộm'
+          };
+        case 'treatment':
+          return {
+            icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F472B6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
+            iconClass: 'icon-treatment',
+            categoryName: 'Chăm sóc'
+          };
+        case 'shampoo':
+          return {
+            icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#67E8F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/></svg>`,
+            iconClass: 'icon-shower',
+            categoryName: 'Gội đầu'
+          };
+        default:
+          return {
+            icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>`,
+            iconClass: 'icon-party',
+            categoryName: 'Tạo kiểu'
+          };
+      }
+    }
+
+    function mapStaffStyle(name, idx) {
+      const presets = [
+        { color: '#3E2723', skin: '#F8C7A0', type: 'layer' },
+        { color: '#B45309', skin: '#FCD5B5', type: 'undercut' },
+        { color: '#171717', skin: '#DCA57C', type: 'long_wavy' },
+        { color: '#5C3317', skin: '#FAD4B2', type: 'curly' },
+        { color: '#A06E35', skin: '#F8C7A0', type: 'bob' },
+        { color: '#CA8A04', skin: '#FBE0C8', type: 'fade' }
+      ];
+      return presets[idx % presets.length];
+    }
+
+    // ================= TẢI DỮ LIỆU THẬT TỪ MYSQL BACKEND =================
+    async function initRealDatabaseData() {
+      const dot = document.getElementById('dbStatusDot');
+      const txt = document.getElementById('dbStatusText');
+      try {
+        const [svcRes, staffRes, apptRes, hairRes] = await Promise.all([
+          fetch(`${API_BASE}/services?page=1&limit=50`),
+          fetch(`${API_BASE}/staffs`),
+          fetch(`${API_BASE}/appointments/my-history`),
+          fetch(`${API_BASE}/hair-styles`)
+        ]);
+
+        if (!svcRes.ok) throw new Error('Backend error');
+
+        const svcJson = await svcRes.json();
+        const rawServices = Array.isArray(svcJson.data) ? svcJson.data : [];
+        ALL_SERVICES = rawServices.map(s => {
+          const meta = mapCategoryIcon(s.category);
+          return {
+            id: String(s.id),
+            name: s.name,
+            category: s.category,
+            categoryName: meta.categoryName,
+            duration: Number(s.durationMinutes || 45),
+            priceNum: Number(s.price || 0),
+            price: formatVND(s.price),
+            icon: meta.icon,
+            iconClass: meta.iconClass,
+            desc: s.description || ''
+          };
+        });
+
+        if (ALL_SERVICES.length > 0 && bkSelectedServiceIds.length === 0) {
+          bkSelectedServiceIds = [ALL_SERVICES[0].id];
+        }
+
+        if (staffRes.ok) {
+          const rawStaffs = await staffRes.json();
+          if (Array.isArray(rawStaffs)) {
+            STAFF_LIST = rawStaffs.map((st, idx) => ({
+              ...st,
+              id: String(st.id),
+              fullName: st.fullName,
+              roleTitle: st.roleTitle || st.bio || 'Stylist',
+              bio: st.bio || '',
+              experienceYears: Number(st.experienceYears || 0),
+              email: st.email || '',
+              phoneNumber: st.phoneNumber || '',
+              ratingAvg: Number(st.ratingAvg || 4.8),
+              matchPercentage: Number(st.matchPercentage || 90),
+              ...mapStaffStyle(st.fullName, idx)
+            }));
+            if (STAFF_LIST.length > 0 && bkSelectedStaffId === 'any') {
+              bkSelectedStaffId = STAFF_LIST[0].id;
+            }
+          }
+        }
+
+        if (hairRes.ok) {
+          const rawHair = await hairRes.json();
+          if (Array.isArray(rawHair)) {
+            HAIRSTYLES = rawHair.map((h, idx) => {
+              const isMale = h.genderCategory === 'MALE';
+              const genderLabel = isMale ? 'Nam' : (h.genderCategory === 'FEMALE' ? 'Nữ' : 'Unisex');
+              const styleMeta = mapStaffStyle(h.name, idx);
+              return {
+                id: String(h.id),
+                name: h.name,
+                gender: isMale ? 'male' : 'female',
+                length: idx % 2 === 0 ? 'short' : 'long',
+                subtitle: `${genderLabel} · MySQL ID #${h.id}`,
+                tag: `Kiểu tóc ${genderLabel}`,
+                face: 'Mọi khuôn mặt',
+                lengthDetail: isMale ? 'Gọn gàng' : 'Tự nhiên',
+                price: ALL_SERVICES[0] ? ALL_SERVICES[0].price : '150.000đ',
+                desc: h.description || '',
+                color: styleMeta.color,
+                skin: styleMeta.skin,
+                type: styleMeta.type,
+                related: ALL_SERVICES.slice(0, 3).map(s => s.name),
+                staff: STAFF_LIST.map(st => ({ name: st.fullName, icon: '💇' }))
+              };
+            });
+          }
+        }
+
+        if (apptRes.ok) {
+          const rawAppts = await apptRes.json();
+          if (Array.isArray(rawAppts)) {
+            myAppointmentsList = rawAppts;
+          }
+        }
+
+        dot.style.background = '#10B981';
+        txt.style.color = '#34D399';
+        txt.innerText = `Đã kết nối MySQL thật (${ALL_SERVICES.length} dịch vụ, ${STAFF_LIST.length} nhân viên: ${STAFF_LIST.map(s => s.fullName).join(', ')})`;
+
+        await loadRecommendedStaffsForBooking(true);
+        renderHomeScreen();
+        renderServices();
+        renderHairstyles();
+        renderBookingScreen();
+      } catch (err) {
+        dot.style.background = '#EF4444';
+        txt.style.color = '#F87171';
+        txt.innerText = 'Chưa kết nối được Backend localhost:3000 (Hãy bật npm start trong backend)';
+        renderHomeScreen();
+        renderBookingScreen();
+      }
+    }
+
+    function getAvatarSVG(item, size = 120) {
+      const hColor = item.color || '#3E2723';
+      const sColor = item.skin || '#F8C7A0';
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          ${item.type === 'layer' || item.type === 'long_wavy' ? `<rect x="20" y="24" width="80" height="90" rx="36" fill="${hColor}" />` : item.type === 'bob' ? `<rect x="22" y="22" width="76" height="74" rx="34" fill="${hColor}" />` : item.type === 'curly' ? `<circle cx="26" cy="46" r="16" fill="${hColor}" /><circle cx="94" cy="46" r="16" fill="${hColor}" /><circle cx="24" cy="68" r="17" fill="${hColor}" /><circle cx="96" cy="68" r="17" fill="${hColor}" /><circle cx="60" cy="24" r="28" fill="${hColor}" />` : item.type === 'bun' ? `<circle cx="60" cy="18" r="14" fill="${hColor}" />` : ''}
+          <path d="M22 120C22 96 36 94 60 94C84 94 98 96 98 120H22Z" fill="#3B82F6" />
+          <rect x="49" y="78" width="22" height="18" rx="6" fill="${sColor}" />
+          <circle cx="60" cy="56" r="30" fill="${sColor}" />
+          <circle cx="48" cy="54" r="3.6" fill="#2B1810" />
+          <circle cx="72" cy="54" r="3.6" fill="#2B1810" />
+          <path d="M51 64C54 69 66 69 69 64" stroke="#8D4C2B" stroke-width="2.6" stroke-linecap="round" fill="none" />
+          <path d="M30 50C30 30 42 20 60 20C78 20 90 30 90 50C84 40 74 34 60 34C46 34 36 40 30 50Z" fill="${hColor}" />
+        </svg>
+      `;
+    }
+
+    // ================= LOGIC KIỂM TRA KHUNG GIỜ TRỐNG & ĐẶT LỊCH TRỰC TIẾP MYSQL =================
+    async function loadSlotsForBooking() {
+      const selectedSvcs = ALL_SERVICES.filter(s => bkSelectedServiceIds.includes(s.id));
+      const totalDuration = selectedSvcs.reduce((sum, s) => sum + s.duration, 0) || 45;
+
+      try {
+        const res = await fetch(`${API_BASE}/appointments/available-slots?staffId=${bkSelectedStaffId}&date=${bkSelectedDate}&durationMinutes=${totalDuration}&serviceIds=${bkSelectedServiceIds.join(',')}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.slots)) {
+            bkSlots = data.slots;
+            ensureValidSelectedTime();
+            renderBookingScreen();
+            return;
+          }
+        }
+      } catch (e) {
+        alert('Không thể kiểm tra khung giờ trống. Vui lòng kiểm tra server Backend (localhost:3000)!');
+      }
+    }
+
+    function ensureValidSelectedTime() {
+      const curr = bkSlots.find(s => s.time === bkSelectedTime);
+      if (!curr || !curr.available) {
+        const firstFree = bkSlots.find(s => s.available);
+        bkSelectedTime = firstFree ? firstFree.time : '';
+      }
+    }
+
+    function renderStepperHTML() {
+      const steps = [
+        { num: 1, label: 'Dịch vụ' },
+        { num: 2, label: 'Nhân viên' },
+        { num: 3, label: 'Ngày & giờ' },
+        { num: 4, label: 'Xác nhận' }
+      ];
+      return `
+        <div class="stepper-row">
+          ${steps.map(st => {
+            if (st.num === bkStep) {
+              return `
+                <div class="step-pill-active" onclick="goBookingStep(${st.num})">
+                  <div class="step-circle-active">${st.num}</div>
+                  <div class="step-label-active">${st.label}</div>
+                </div>
+              `;
+            }
+            const done = bkStep > st.num;
+            return `
+              <div class="step-circle-inactive ${done ? 'step-circle-completed' : ''}" onclick="goBookingStep(${st.num})">
+                ${st.num}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    async function loadRecommendedStaffsForBooking(autoSelectTop = false) {
+      try {
+        const res = await fetch(
+          `${API_BASE}/staffs?serviceIds=${bkSelectedServiceIds.join(',')}&date=${bkSelectedDate}`
+        );
+        if (res.ok) {
+          const rawStaffs = await res.json();
+          if (Array.isArray(rawStaffs)) {
+            STAFF_LIST = rawStaffs.map((st, idx) => ({
+              ...st,
+              id: String(st.id),
+              fullName: st.fullName,
+              roleTitle: st.roleTitle || st.bio || 'Stylist',
+              bio: st.bio || '',
+              experienceYears: Number(st.experienceYears || 0),
+              email: st.email || '',
+              phoneNumber: st.phoneNumber || '',
+              ratingAvg: Number(st.ratingAvg || 4.8),
+              matchPercentage: Number(st.matchPercentage || 90),
+              ...mapStaffStyle(st.fullName, idx)
+            }));
+            if (autoSelectTop && STAFF_LIST.length > 0 && bkSelectedStaffId !== 'any') {
+              bkSelectedStaffId = STAFF_LIST[0].id;
+            }
+          }
+        }
+      } catch (e) {}
+      renderBookingScreen();
+    }
+
+    function validateBeforeStep(targetStep) {
+      if (targetStep <= bkStep) return true;
+      if (targetStep >= 2 && bkSelectedServiceIds.length === 0) {
+        showSalonToast('Vui lòng chọn ít nhất 1 dịch vụ trước khi tiếp tục!', 'warning', 'Chưa chọn dịch vụ');
+        return false;
+      }
+      if (targetStep >= 3 && !bkSelectedStaffId) {
+        showSalonToast('Vui lòng chọn nhân viên thực hiện trước khi tiếp tục!', 'warning', 'Chưa chọn nhân viên');
+        return false;
+      }
+      if (targetStep >= 4) {
+        if (bkStep < 3) {
+          showSalonToast('Vui lòng chọn ngày và khung giờ trước khi sang Bước 4 (Xác nhận)!', 'warning', 'Chưa chọn thời gian');
+          return false;
+        }
+        const validSlot = bkSlots.find(s => s.time === bkSelectedTime && s.available);
+        if (!bkSelectedDate || !bkSelectedTime || !validSlot) {
+          showSalonToast('Vui lòng chọn một khung giờ còn trống trước khi tiếp tục!', 'warning', 'Chưa chọn khung giờ');
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function goBookingStep(s) {
+      if (!validateBeforeStep(s)) {
+        return;
+      }
+      if (s === 2) {
+        bkStep = 2;
+        loadRecommendedStaffsForBooking(true);
+        document.getElementById('contentScroll').scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (s === 3) {
+        bkStep = 3;
+        loadSlotsForBooking();
+        return;
+      }
+      bkStep = s;
+      renderBookingScreen();
+      document.getElementById('contentScroll').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleBookingService(id) {
+      if (bkSelectedServiceIds.includes(id)) {
+        bkSelectedServiceIds = bkSelectedServiceIds.filter(x => x !== id);
+      } else {
+        bkSelectedServiceIds.push(id);
+      }
+      renderBookingScreen();
+    }
+
+    function selectBookingStaff(id) {
+      bkSelectedStaffId = id;
+      renderBookingScreen();
+    }
+
+    function changeBookingMonth(delta) {
+      bkCalMonth += delta;
+      if (bkCalMonth < 1) { bkCalMonth = 12; bkCalYear--; }
+      if (bkCalMonth > 12) { bkCalMonth = 1; bkCalYear++; }
+      renderBookingScreen();
+    }
+
+    function selectBookingDate(dateStr) {
+      bkSelectedDate = dateStr;
+      loadSlotsForBooking();
+    }
+
+    function selectBookingTime(timeStr) {
+      const slotObj = bkSlots.find(s => s.time === timeStr);
+      if (!slotObj || !slotObj.available) {
+        return;
+      }
+      bkSelectedTime = timeStr;
+      renderBookingScreen();
+    }
+
+    async function submitConfirmBooking() {
+      if (!bkSelectedTime) {
+        alert('Vui lòng chọn khung giờ còn trống!');
+        return;
+      }
+      const selectedSvcs = ALL_SERVICES.filter(s => bkSelectedServiceIds.includes(s.id));
+      const subtotal = selectedSvcs.reduce((sum, s) => sum + s.priceNum, 0);
+      const discount = Math.round(subtotal * 0.1);
+
+      try {
+        const res = await fetch(`${API_BASE}/appointments`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customerId: '1',
+            serviceIds: bkSelectedServiceIds,
+            staffId: bkSelectedStaffId,
+            appointmentDate: bkSelectedDate,
+            startTime: bkSelectedTime,
+            discountAmount: discount,
+            note: bkNote
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const msg = Array.isArray(data.message) ? data.message.join(', ') : (data.message || 'Không thể đặt lịch hẹn.');
+          alert('⚠️ Đặt lịch thất bại: ' + msg);
+          loadSlotsForBooking();
+          return;
+        }
+        bkLastCreated = data;
+        await reloadMyAppointmentsFromDB();
+        bkMode = 'success';
+        renderBookingScreen();
+      } catch (e) {
+        alert('❌ Lỗi kết nối tới Backend MySQL (localhost:3000). Vui lòng đảm bảo server Backend đang chạy!');
+      }
+    }
+
+    async function reloadMyAppointmentsFromDB() {
+      try {
+        const res = await fetch(`${API_BASE}/appointments/my-history`);
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list)) {
+            myAppointmentsList = list;
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function cancelBookingById(id) {
+      const appt = myAppointmentsList.find(a => a.id == id);
+      const code = appt ? (appt.bookingCode || `#HS-${appt.id}`) : `#HS-${id}`;
+      showSalonConfirm({
+        title: 'Xác nhận hủy lịch hẹn',
+        message: `Bạn có chắc chắn muốn hủy lịch hẹn ${code} không?`,
+        type: 'danger',
+        confirmText: 'Hủy lịch hẹn',
+        cancelText: 'Không',
+        onConfirm: async () => {
+          try {
+            const res = await fetch(`${API_BASE}/appointments/${id}/cancel`, { method: 'PATCH' });
+            const data = await res.json();
+            if (!res.ok) {
+              showSalonToast(data.message || 'Không thể hủy lịch hẹn.', 'error', 'Lỗi hủy lịch');
+              return;
+            }
+            await reloadMyAppointmentsFromDB();
+            renderBookingScreen();
+            showSalonToast(`Lịch hẹn ${code} đã được hủy thành công.`, 'success', 'Đã hủy lịch hẹn');
+          } catch (e) {
+            showSalonToast('Không thể kết nối tới Backend để hủy lịch hẹn.', 'error', 'Lỗi kết nối');
+          }
+        }
+      });
+    }
+
+    async function switchToMyAppointments() {
+      await reloadMyAppointmentsFromDB();
+      switchMainTab('booking');
+      bkMode = 'my_appointments';
+      renderBookingScreen();
+    }
+
+    function renderBookingScreen() {
+      const container = document.getElementById('bookingContentArea');
+      if (!container) return;
+
+      const selectedSvcs = ALL_SERVICES.filter(s => bkSelectedServiceIds.includes(s.id));
+      const subtotal = selectedSvcs.reduce((sum, s) => sum + s.priceNum, 0);
+      const discount = Math.round(subtotal * 0.1);
+      const finalTotal = subtotal - discount;
+      const totalDuration = selectedSvcs.reduce((sum, s) => sum + s.duration, 0);
+      const staffObj = bkSelectedStaffId === 'any' ? null : (STAFF_LIST.find(s => s.id === bkSelectedStaffId) || STAFF_LIST[0]);
+
+      if (bkMode === 'success') {
+        const appt = bkLastCreated || myAppointmentsList[0] || {};
+        container.innerHTML = `
+          <div class="bk-card" style="text-align: center; padding: 26px 20px; margin-top: 10px;">
+            <div style="width: 66px; height: 66px; border-radius: 50%; background: #5591FF; color: #FFF; font-size: 32px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; box-shadow: 0 6px 16px rgba(85,145,255,0.45);">✓</div>
+            <div style="font-size: 22px; font-weight: 800; margin-bottom: 8px;">Đặt lịch thành công!</div>
+            <div style="margin-bottom: 12px;">
+              <span style="background:#352815;border:1px solid #6B4E1E;color:#FBBF24;padding:4px 12px;border-radius:14px;font-size:12px;font-weight:700;">⏳ Trạng thái: ${appt.statusLabel || 'Chờ xác nhận'}</span>
+            </div>
+            <div style="font-size: 13.5px; color: #8C9BB5; line-height: 1.5; margin-bottom: 22px;">
+              Mã lịch hẹn <strong style="color: #FFF;">${appt.bookingCode || '#HS-' + appt.id}</strong> đã được lưu vào MySQL Database.
+            </div>
+            <div style="display: flex; justify-content: space-around; margin-bottom: 24px;">
+              <div>
+                <div style="font-size: 12px; color: #8C9BB5; margin-bottom: 4px;">Ngày</div>
+                <div style="font-size: 14px; font-weight: 800;">${formatShortDate(appt.appointmentDate)}</div>
+              </div>
+              <div>
+                <div style="font-size: 12px; color: #8C9BB5; margin-bottom: 4px;">Giờ</div>
+                <div style="font-size: 14px; font-weight: 800;">${appt.startTime}</div>
+              </div>
+              <div>
+                <div style="font-size: 12px; color: #8C9BB5; margin-bottom: 4px;">Nhân viên</div>
+                <div style="font-size: 14px; font-weight: 800;">${appt.staffName}</div>
+              </div>
+            </div>
+            <div style="display: flex; gap: 10px;">
+              <button class="btn-primary-pill" style="flex: 1.2;" onclick="switchToMyAppointments()">Xem lịch hẹn của tôi</button>
+              <button class="btn-outline-pill" style="flex: 1;" onclick="bkMode='wizard'; bkStep=1; switchMainTab('services');">Về trang chủ</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (bkMode === 'my_appointments') {
+        const filtered = myAppointmentsList.filter(a => {
+          if (bkApptFilter === 'upcoming') return a.status === 'PENDING' || a.status === 'CONFIRMED';
+          if (bkApptFilter === 'completed') return a.status === 'COMPLETED';
+          if (bkApptFilter === 'cancelled') return a.status === 'CANCELLED';
+          return true;
+        });
+
+        container.innerHTML = `
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <div>
+              <h1 style="font-size: 22px; font-weight: 800;">Lịch hẹn của tôi</h1>
+              <p style="font-size: 13px; color: #8C9BB5;">Dữ liệu lịch hẹn thực tế từ MySQL (${myAppointmentsList.length} bản ghi)</p>
+            </div>
+            <button class="btn-outline-pill" style="padding: 7px 13px; font-size: 12px;" onclick="bkMode='wizard'; bkStep=1; renderBookingScreen();">+ Đặt mới</button>
+          </div>
+
+          <div style="display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto;">
+            <button class="tab-pill ${bkApptFilter === 'upcoming' ? 'active' : ''}" onclick="bkApptFilter='upcoming'; renderBookingScreen();">Sắp tới</button>
+            <button class="tab-pill ${bkApptFilter === 'completed' ? 'active' : ''}" onclick="bkApptFilter='completed'; renderBookingScreen();">Hoàn thành</button>
+            <button class="tab-pill ${bkApptFilter === 'cancelled' ? 'active' : ''}" onclick="bkApptFilter='cancelled'; renderBookingScreen();">Đã hủy</button>
+          </div>
+
+          ${filtered.length === 0 ? `
+            <div class="bk-card" style="text-align: center; color: #8C9BB5; padding: 28px;">
+              Chưa có lịch hẹn nào trong mục này.
+            </div>
+          ` : filtered.map(a => {
+            const isConfirmed = a.status === 'CONFIRMED';
+            const isCompleted = a.status === 'COMPLETED';
+            const isCancelled = a.status === 'CANCELLED';
+            const badgeStyle = isConfirmed
+              ? 'background:#142A4F;border:1px solid #2B549A;color:#60A5FA;'
+              : isCompleted
+                ? 'background:#0E312D;border:1px solid #1A5C4E;color:#34D399;'
+                : isCancelled
+                  ? 'background:#3A1A23;border:1px solid #6E2A38;color:#F87171;'
+                  : 'background:#352815;border:1px solid #6B4E1E;color:#FBBF24;';
+            const badgeLabel = isConfirmed ? 'Đã xác nhận' : isCompleted ? 'Hoàn thành' : isCancelled ? 'Đã hủy' : 'Chờ xác nhận';
+
+            return `
+              <div class="bk-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                  <div style="font-size: 16px; font-weight: 800;">${(a.services || []).map(s => s.name).join(' + ') || 'Dịch vụ Salon'}</div>
+                  <span style="font-size: 12px; color: #60A5FA; font-weight: 700;">${a.bookingCode || '#' + a.id}</span>
+                </div>
+                <div style="font-size: 13px; color: #8C9BB5; margin-bottom: 8px;">${a.staffName} · ${formatShortDate(a.appointmentDate)} · ${a.startTime} – ${a.endTime}</div>
+                <div style="font-size: 13.5px; font-weight: 800; color: #5591FF; margin-bottom: 12px;">Tổng tiền: ${formatVND(a.totalPrice)}</div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span style="${badgeStyle} padding: 4px 11px; border-radius: 14px; font-size: 12px; font-weight: 700;">${badgeLabel}</span>
+                  ${(a.status === 'PENDING' || a.status === 'CONFIRMED') ? `<button class="btn-outline-pill" style="padding: 5px 13px; font-size: 12px;" onclick="cancelBookingById('${a.id}')">Hủy lịch</button>` : ''}
+                  ${(a.status === 'COMPLETED') ? `<button class="btn-primary-pill" style="padding: 5px 13px; font-size: 12px; background: #2563EB;" onclick="openReviewScreen('${a.id}')">★ Đánh giá</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        `;
+        return;
+      }
+
+      // ================= WIZARD BƯỚC 1 =================
+      if (bkStep === 1) {
+        container.innerHTML = `
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+            <div>
+              <h1 style="font-size: 23px; font-weight: 800; margin-bottom: 3px;">Đặt lịch hẹn</h1>
+              <p style="font-size: 13px; color: #8C9BB5;">Chọn dịch vụ bạn muốn sử dụng</p>
+            </div>
+            <button class="btn-outline-pill" style="padding: 6px 12px; font-size: 12px;" onclick="switchToMyAppointments()">📋 Lịch hẹn</button>
+          </div>
+          ${renderStepperHTML()}
+          <div>
+            ${ALL_SERVICES.length === 0 ? `
+              <div class="bk-card" style="text-align: center; color: #8C9BB5;">
+                Đang tải danh sách dịch vụ từ MySQL...
+              </div>
+            ` : ALL_SERVICES.slice(0, 8).map(svc => {
+              const sel = bkSelectedServiceIds.includes(svc.id);
+              return `
+                <div class="bk-service-item ${sel ? 'selected' : ''}" onclick="toggleBookingService('${svc.id}')">
+                  <div>
+                    <div style="font-size: 15.5px; font-weight: 700; margin-bottom: 2px;">${svc.name}</div>
+                    <div style="font-size: 12px; color: #8C9BB5; margin-bottom: 3px;">⏱ ${svc.duration} phút</div>
+                    <div style="font-size: 14.5px; font-weight: 800; color: #5591FF;">${svc.price}</div>
+                  </div>
+                  <div class="bk-check-circle">${sel ? '✓' : ''}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="bk-card" style="margin-top: 14px;">
+            <div style="font-size: 17px; font-weight: 800; margin-bottom: 10px;">Tóm tắt</div>
+            ${selectedSvcs.length === 0 ? `
+              <div style="font-size: 13px; color: #FBBF24; margin-bottom: 8px;">⚠️ Chưa chọn dịch vụ nào. Vui lòng chọn ít nhất 1 dịch vụ!</div>
+            ` : selectedSvcs.map(s => `
+              <div style="display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 6px;">
+                <span style="color: #94A3B8;">${s.name}</span>
+                <span style="font-weight: 700;">${s.price}</span>
+              </div>
+            `).join('')}
+            <div style="height: 1px; background: #22355B; margin: 10px 0;"></div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-size: 15px; font-weight: 800;">Tổng cộng</span>
+              <span style="font-size: 19px; font-weight: 800; color: #5591FF;">${formatVND(subtotal)}</span>
+            </div>
+            <div style="font-size: 12px; color: #8C9BB5; margin-bottom: 14px;">⏱ Khoảng ${totalDuration} phút</div>
+            <button class="btn-primary-pill" style="${selectedSvcs.length === 0 ? 'opacity: 0.45; cursor: not-allowed;' : ''}" onclick="goBookingStep(2)">Tiếp tục →</button>
+          </div>
+        `;
+        return;
+      }
+
+      // ================= WIZARD BƯỚC 2 =================
+      if (bkStep === 2) {
+        container.innerHTML = `
+          <div style="margin-bottom: 12px;">
+            <h1 style="font-size: 23px; font-weight: 800; margin-bottom: 3px;">Đặt lịch hẹn</h1>
+            <p style="font-size: 13px; color: #8C9BB5;">Hệ thống đề xuất nhân viên phù hợp nhất cho bạn</p>
+          </div>
+          ${renderStepperHTML()}
+
+          <div class="bk-card" style="padding: 13px 15px; font-size: 13px; color: #94A3B8;">
+            ✨ <strong style="color: #FFF;">Đề xuất thông minh</strong> — dựa trên chuyên môn, kinh nghiệm, đánh giá và lịch trống.
+          </div>
+
+          <div class="bk-staff-card ${bkSelectedStaffId === 'any' ? 'selected' : ''}" onclick="selectBookingStaff('any')">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 48px; height: 48px; border-radius: 50%; background: #1B3156; display: flex; align-items: center; justify-content: center; font-size: 22px;">🎲</div>
+                <div>
+                  <div style="font-size: 15.5px; font-weight: 800;">Bất kỳ nhân viên nào</div>
+                  <div style="font-size: 12px; color: #8C9BB5;">Tự động chọn Stylist trống lịch</div>
+                </div>
+              </div>
+              <span style="background: #1A3464; border: 1px solid #2E569E; color: #60A5FA; padding: 4px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 700;">Linh hoạt</span>
+            </div>
+            <div style="font-size: 12px; color: #8C9BB5;">✓ Chuyên môn phù hợp · ✓ Nhiều khung giờ trống nhất</div>
+          </div>
+
+          ${STAFF_LIST.map((st, idx) => {
+            const specColor = st.isSpecialtyMatched === false ? '#FBBF24' : '#34D399';
+            const availColor = st.hasAvailableSlotToday === false ? '#F87171' : '#60A5FA';
+            const barColor = st.isSpecialtyMatched === false ? '#F59E0B' : '#5591FF';
+            const specText = st.specialtyStatusText || '✓ Chuyên môn phù hợp';
+            const availText = st.availabilityStatusText || '✓ Còn lịch trống hôm nay';
+            return `
+            <div class="bk-staff-card ${bkSelectedStaffId === st.id ? 'selected' : ''}" onclick="selectBookingStaff('${st.id}')">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <div style="width: 50px; height: 50px; border-radius: 50%; background: #1B3156; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                    ${getAvatarSVG(st, 48)}
+                  </div>
+                  <div>
+                    <div style="font-size: 15.5px; font-weight: 800; display: flex; align-items: center; gap: 6px;">
+                      <span>${st.fullName}</span>
+                      ${idx === 0 && st.isSpecialtyMatched !== false ? `<span style="background:#0E3A2F;border:1px solid #10B981;color:#34D399;font-size:10px;padding:1px 7px;border-radius:8px;font-weight:700;">Đề xuất #1</span>` : ''}
+                    </div>
+                    <div style="font-size: 12px; color: #8C9BB5;">${st.roleTitle}</div>
+                    <div style="font-size: 12.5px; color: #FBBF24;">★★★★★ <strong style="color:#FFF;">${st.ratingAvg}</strong> <span style="color:#8C9BB5;font-size:11px;">(${st.experienceYears || 0} năm KN)</span></div>
+                  </div>
+                </div>
+                <span style="background: #1A3464; border: 1px solid #2E569E; color: #60A5FA; padding: 4px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 700;">Phù hợp ${st.matchPercentage}%</span>
+              </div>
+              <div style="height: 6px; background: #0D162B; border-radius: 3px; overflow: hidden; margin-bottom: 8px;">
+                <div style="height: 100%; width: ${st.matchPercentage}%; background: ${barColor};"></div>
+              </div>
+              <div style="font-size: 12px; line-height: 1.55;">
+                <div style="color: ${specColor}; font-weight: 600;">${specText}</div>
+                <div style="color: ${availColor}; font-weight: 600;">${availText}</div>
+              </div>
+            </div>
+          `}).join('')}
+
+          <div style="display: flex; justify-content: space-between; margin-top: 10px;">
+            <button class="btn-outline-pill" onclick="goBookingStep(1)">← Quay lại</button>
+            <button class="btn-primary-pill" style="width: auto; padding: 11px 24px;" onclick="goBookingStep(3)">Tiếp tục →</button>
+          </div>
+        `;
+        return;
+      }
+
+      // ================= WIZARD BƯỚC 3 =================
+      if (bkStep === 3) {
+        const daysInMonth = new Date(bkCalYear, bkCalMonth, 0).getDate();
+        const now = new Date();
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        let daysHTML = '';
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dStr = `${bkCalYear}-${String(bkCalMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const isPast = dStr < todayStr;
+          const isSel = dStr === bkSelectedDate;
+          daysHTML += `
+            <button class="cal-day-btn ${isPast ? 'disabled' : ''} ${isSel ? 'selected' : ''}" ${isPast ? 'disabled' : ''} onclick="selectBookingDate('${dStr}')">${d}</button>
+          `;
+        }
+
+        const [, mPart, dPart] = bkSelectedDate.split('-');
+
+        container.innerHTML = `
+          <div style="margin-bottom: 12px;">
+            <h1 style="font-size: 23px; font-weight: 800; margin-bottom: 3px;">Đặt lịch hẹn</h1>
+            <p style="font-size: 13px; color: #8C9BB5;">Chọn ngày và khung giờ phù hợp</p>
+          </div>
+          ${renderStepperHTML()}
+
+          <div class="bk-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <div style="font-size: 16px; font-weight: 800;">Tháng ${bkCalMonth}, ${bkCalYear}</div>
+              <div style="display: flex; gap: 6px;">
+                <button class="cal-day-btn" style="width: 30px; height: 30px;" onclick="changeBookingMonth(-1)">‹</button>
+                <button class="cal-day-btn" style="width: 30px; height: 30px;" onclick="changeBookingMonth(1)">›</button>
+              </div>
+            </div>
+            <div class="cal-grid" style="margin-bottom: 8px; font-size: 11.5px; color: #8C9BB5; font-weight: 700;">
+              <div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div>T7</div><div>CN</div>
+            </div>
+            <div class="cal-grid">${daysHTML}</div>
+          </div>
+
+          <div class="bk-card">
+            <div style="font-size: 16px; font-weight: 800; margin-bottom: 12px;">Khung giờ trống — ${dPart}/${mPart}</div>
+            <div class="slots-grid-3">
+              ${bkSlots.map(sl => `
+                <button class="slot-btn ${!sl.available ? 'disabled' : ''} ${sl.available && bkSelectedTime === sl.time ? 'selected' : ''}" ${!sl.available ? 'disabled style="pointer-events:none;text-decoration:line-through;opacity:0.35;cursor:not-allowed;"' : ''} onclick="selectBookingTime('${sl.time}')">
+                  ${sl.time}
+                </button>
+              `).join('')}
+            </div>
+            <div style="font-size: 12px; color: #8C9BB5;">
+              Nhân viên: ${staffObj ? staffObj.fullName : 'Bất kỳ nhân viên trống lịch'} · Thời lượng: ${totalDuration} phút
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; margin-top: 10px;">
+            <button class="btn-outline-pill" onclick="goBookingStep(2)">← Quay lại</button>
+            <button class="btn-primary-pill" style="width: auto; padding: 11px 24px; ${(!bkSelectedTime || !bkSlots.some(s => s.time === bkSelectedTime && s.available)) ? 'opacity: 0.45; cursor: not-allowed;' : ''}" onclick="goBookingStep(4)">Tiếp tục →</button>
+          </div>
+        `;
+        return;
+      }
+
+      // ================= WIZARD BƯỚC 4 =================
+      const [sh, sm] = (bkSelectedTime || '14:00').split(':').map(Number);
+      const endTotal = sh * 60 + sm + totalDuration;
+      const endTimeStr = `${String(Math.floor(endTotal / 60)).padStart(2, '0')}:${String(endTotal % 60).padStart(2, '0')}`;
+
+      container.innerHTML = `
+        <div style="margin-bottom: 12px;">
+          <h1 style="font-size: 23px; font-weight: 800; margin-bottom: 3px;">Đặt lịch hẹn</h1>
+          <p style="font-size: 13px; color: #8C9BB5;">Kiểm tra lại thông tin trước khi xác nhận</p>
+        </div>
+        ${renderStepperHTML()}
+
+        <div class="bk-card">
+          <div style="font-size: 17px; font-weight: 800; margin-bottom: 12px;">Chi tiết lịch hẹn</div>
+          <div style="display: flex; justify-content: space-between; font-size: 13.5px; padding: 6px 0; border-bottom: 1px solid #1E2F52;">
+            <span style="color: #8C9BB5;">Dịch vụ</span>
+            <strong style="text-align: right;">${selectedSvcs.map(s => s.name).join(', ')}</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 13.5px; padding: 6px 0; border-bottom: 1px solid #1E2F52;">
+            <span style="color: #8C9BB5;">Nhân viên</span>
+            <strong>${staffObj ? staffObj.fullName : 'Bất kỳ nhân viên trống lịch'}</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 13.5px; padding: 6px 0; border-bottom: 1px solid #1E2F52;">
+            <span style="color: #8C9BB5;">Ngày</span>
+            <strong>${formatShortDate(bkSelectedDate)}</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 13.5px; padding: 6px 0; border-bottom: 1px solid #1E2F52;">
+            <span style="color: #8C9BB5;">Giờ</span>
+            <strong>${bkSelectedTime} – ${endTimeStr}</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 13.5px; padding: 6px 0;">
+            <span style="color: #8C9BB5;">Địa điểm</span>
+            <strong>Hair Salon · 123 Nguyễn Huệ, Q.1</strong>
+          </div>
+
+          <div style="margin-top: 12px;">
+            <div style="font-size: 13px; font-weight: 700; margin-bottom: 6px;">Ghi chú</div>
+            <input type="text" value="${bkNote}" oninput="bkNote=this.value" style="width: 100%; background: #0D162B; border: 1px solid #23365E; border-radius: 12px; padding: 10px 12px; color: #FFF; font-size: 13px; outline: none;">
+          </div>
+        </div>
+
+        <div class="bk-card">
+          <div style="font-size: 17px; font-weight: 800; margin-bottom: 12px;">Thanh toán</div>
+          <div style="display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 6px;">
+            <span style="color: #8C9BB5;">Tạm tính</span>
+            <span>${formatVND(subtotal)}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 8px;">
+            <span style="color: #8C9BB5;">Ưu đãi thành viên</span>
+            <span>-${formatVND(discount)}</span>
+          </div>
+          <div style="height: 1px; background: #22355B; margin: 10px 0;"></div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <span style="font-size: 15.5px; font-weight: 800;">Tổng</span>
+            <span style="font-size: 21px; font-weight: 800; color: #5591FF;">${formatVND(finalTotal)}</span>
+          </div>
+          <button class="btn-primary-pill" style="margin-bottom: 10px;" onclick="submitConfirmBooking()">Xác nhận đặt lịch</button>
+          <button class="btn-outline-pill" style="width: 100%;" onclick="goBookingStep(1)">Chỉnh sửa</button>
+        </div>
+      `;
+    }
+
+    // ================= DỊCH VỤ & KIỂU TÓC FUNCTIONS =================
+    function normalizeStr(str) {
+      return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+    }
+
+    function renderServiceCategories() {
+      const tabs = document.getElementById('serviceCategoryTabs');
+      tabs.innerHTML = SERVICE_CATEGORIES.map(cat => `
+        <button class="tab-pill ${cat.id === currentServiceCategory ? 'active' : ''}" onclick="selectServiceCategory('${cat.id}')">${cat.title}</button>
+      `).join('');
+    }
+
+    function selectServiceCategory(catId) {
+      currentServiceCategory = catId;
+      currentServicePage = 1;
+      renderServiceCategories();
+      renderServices();
+    }
+
+    function handleServiceSearch(val) {
+      serviceSearchQuery = val;
+      currentServicePage = 1;
+      document.getElementById('clearServiceSearchBtn').style.display = val.length > 0 ? 'flex' : 'none';
+      renderServices();
+    }
+
+    function clearServiceSearch() {
+      const input = document.getElementById('serviceSearch');
+      input.value = '';
+      handleServiceSearch('');
+    }
+
+    function renderServices() {
+      const filtered = ALL_SERVICES.filter(s => {
+        const matchCat = currentServiceCategory === 'all' || s.category === currentServiceCategory;
+        const q = serviceSearchQuery.trim();
+        const matchSearch = !q || normalizeStr(s.name).includes(normalizeStr(q));
+        return matchCat && matchSearch;
+      });
+      const startIndex = (currentServicePage - 1) * SERVICES_PER_PAGE;
+      const pageItems = filtered.slice(startIndex, startIndex + SERVICES_PER_PAGE);
+
+      document.getElementById('servicesGrid').innerHTML = pageItems.map(item => `
+        <div class="service-card" onclick="startBookingForService('${item.id}')">
+          <div>
+            <div class="card-icon ${item.iconClass}">${item.icon}</div>
+            <div class="card-title">${item.name}</div>
+            <div class="card-duration">⏱ ${item.duration} phút</div>
+          </div>
+          <div class="card-bottom">
+            <div class="card-price">${item.price}</div>
+            <button class="book-btn" onclick="event.stopPropagation(); startBookingForService('${item.id}')">Đặt lịch</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function startBookingForService(serviceId) {
+      bkSelectedServiceIds = [String(serviceId)];
+      bkMode = 'wizard';
+      bkStep = 1;
+      switchMainTab('booking');
+    }
+
+    function renderHairstyles() {
+      const filtered = HAIRSTYLES.filter(item => {
+        if (currentHairFilter === 'female') return item.gender === 'female';
+        if (currentHairFilter === 'male') return item.gender === 'male';
+        if (currentHairFilter === 'long') return item.length === 'long';
+        if (currentHairFilter === 'short') return item.length === 'short';
+        return true;
+      });
+      document.getElementById('hairstylesGrid').innerHTML = filtered.map(item => `
+        <div class="hair-card" onclick="viewHairstyleDetail('${item.id}')">
+          <div class="hair-image-box">${getAvatarSVG(item, 110)}</div>
+          <div>
+            <div class="hair-card-name">${item.name}</div>
+            <div class="hair-card-subtitle">${item.subtitle}</div>
+          </div>
+          <div class="hair-card-actions">
+            <button class="btn-detail" onclick="event.stopPropagation(); viewHairstyleDetail('${item.id}')">Chi tiết</button>
+            <button class="btn-try-ai" onclick="event.stopPropagation(); triggerTryAI('${item.id}')">✨ Thử AI</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setHairFilter(filter, ev) {
+      currentHairFilter = filter;
+      document.querySelectorAll('#hairFilterTabs .tab-pill').forEach(btn => btn.classList.remove('active'));
+      if (ev && ev.target) ev.target.classList.add('active');
+      renderHairstyles();
+    }
+
+    function viewHairstyleDetail(id) {
+      selectedHairstyle = HAIRSTYLES.find(h => h.id === id);
+      if (!selectedHairstyle) return;
+      document.getElementById('hairstylesScreen').style.display = 'none';
+      document.getElementById('servicesScreen').style.display = 'none';
+      document.getElementById('bookingScreen').style.display = 'none';
+      document.getElementById('hairstyleDetailScreen').style.display = 'block';
+      document.getElementById('hamburgerIcon').style.display = 'none';
+      document.getElementById('backArrowIcon').style.display = 'block';
+      document.getElementById('topNavTitle').innerText = 'Kiểu tóc';
+      document.getElementById('detailHero').innerHTML = getAvatarSVG(selectedHairstyle, 190);
+      document.getElementById('detailTag').innerText = selectedHairstyle.tag;
+      document.getElementById('detailTitle').innerText = selectedHairstyle.name;
+      document.getElementById('detailDesc').innerText = selectedHairstyle.desc;
+      document.getElementById('detailFace').innerText = selectedHairstyle.face;
+      document.getElementById('detailLength').innerText = selectedHairstyle.lengthDetail;
+      document.getElementById('detailPrice').innerText = selectedHairstyle.price;
+      document.getElementById('detailRelatedServices').innerHTML = selectedHairstyle.related.map(svc => `<div class="related-pill">${svc}</div>`).join('');
+      document.getElementById('detailStaff').innerHTML = selectedHairstyle.staff.map(st => `<div class="staff-chip"><div class="staff-avatar-mini">${st.icon}</div><div class="staff-name">${st.name}</div></div>`).join('');
+    }
+
+    // ================= SALON TOAST NOTIFICATION =================
+    let toastTimer = null;
+    function showSalonToast(msg, type = 'success', title = '') {
+      const container = document.getElementById('salonToastContainer');
+      const card = document.getElementById('salonToastCard');
+      const titleEl = document.getElementById('toastTitle');
+      const msgEl = document.getElementById('toastMsg');
+      const iconEl = document.getElementById('toastIcon');
+
+      card.className = `salon-toast-card ${type}`;
+      msgEl.innerText = msg;
+
+      const titles = {
+        success: 'Thành công',
+        info: 'Thông báo Salon',
+        warning: 'Lưu ý',
+        error: 'Đã có lỗi'
+      };
+      titleEl.innerText = title || titles[type] || 'Thông báo';
+
+      if (type === 'success') {
+        iconEl.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>`;
+      } else if (type === 'info') {
+        iconEl.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>`;
+      } else if (type === 'warning') {
+        iconEl.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+      } else {
+        iconEl.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`;
+      }
+
+      container.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        hideSalonToast();
+      }, 3500);
+    }
+
+    function hideSalonToast() {
+      const container = document.getElementById('salonToastContainer');
+      if (container) container.classList.remove('show');
+    }
+
+    function showSalonConfirm({ title, message, type = 'danger', confirmText = 'Xác nhận', cancelText = 'Không', onConfirm }) {
+      const modal = document.getElementById('salonDialogModal');
+      const icon = document.getElementById('dialogIconCircle');
+      const t = document.getElementById('dialogTitle');
+      const m = document.getElementById('dialogMessage');
+      const cancelBtn = document.getElementById('dialogCancelBtn');
+      const confirmBtn = document.getElementById('dialogConfirmBtn');
+
+      t.innerText = title;
+      m.innerText = message;
+      cancelBtn.innerText = cancelText;
+      cancelBtn.style.display = 'block';
+      confirmBtn.innerText = confirmText;
+
+      if (type === 'danger') {
+        icon.style.background = 'rgba(239, 68, 68, 0.14)';
+        icon.style.border = '1.5px solid rgba(239, 68, 68, 0.3)';
+        icon.innerHTML = '🗑️';
+        confirmBtn.style.background = '#EF4444';
+        confirmBtn.style.color = '#FFFFFF';
+      } else if (type === 'warning') {
+        icon.style.background = 'rgba(245, 158, 11, 0.14)';
+        icon.style.border = '1.5px solid rgba(245, 158, 11, 0.3)';
+        icon.innerHTML = '⚠️';
+        confirmBtn.style.background = '#F59E0B';
+        confirmBtn.style.color = '#0B132B';
+      } else {
+        icon.style.background = 'rgba(56, 189, 248, 0.14)';
+        icon.style.border = '1.5px solid rgba(56, 189, 248, 0.3)';
+        icon.innerHTML = '✨';
+        confirmBtn.style.background = '#2563EB';
+        confirmBtn.style.color = '#FFFFFF';
+      }
+
+      cancelBtn.onclick = () => {
+        modal.style.display = 'none';
+      };
+
+      confirmBtn.onclick = async () => {
+        modal.style.display = 'none';
+        if (onConfirm) await onConfirm();
+      };
+
+      modal.style.display = 'flex';
+    }
+
+    // ================= SIDEBAR & NAVIGATION =================
+    function toggleSidebar() {
+      const drawer = document.getElementById('sidebarDrawer');
+      if (drawer.classList.contains('open')) {
+        closeSidebar();
+      } else {
+        openSidebar();
+      }
+    }
+
+    function openSidebar() {
+      document.getElementById('sidebarDrawer').classList.add('open');
+      document.getElementById('sidebarBackdrop').classList.add('open');
+    }
+
+    function closeSidebar() {
+      document.getElementById('sidebarDrawer').classList.remove('open');
+      document.getElementById('sidebarBackdrop').classList.remove('open');
+    }
+
+    function navigateToFromSidebar(tab) {
+      closeSidebar();
+      if (tab === 'my_appointments') {
+        switchToMyAppointments();
+      } else {
+        switchMainTab(tab);
+      }
+    }
+
+    function handleNavLeft() {
+      if (document.getElementById('hairstyleDetailScreen').style.display === 'block') {
+        document.getElementById('hairstyleDetailScreen').style.display = 'none';
+        document.getElementById('hamburgerIcon').style.display = 'flex';
+        document.getElementById('backArrowIcon').style.display = 'none';
+        switchMainTab('hairstyles');
+      } else if (activeMainTab === 'booking' && bkMode === 'wizard' && bkStep > 1) {
+        goBookingStep(bkStep - 1);
+      } else {
+        toggleSidebar();
+      }
+    }
+
+    // ================= RENDER TRANG CHỦ =================
+    function renderHomeScreen() {
+      const countEl = document.getElementById('homeStylistCount');
+      if (countEl) countEl.innerText = STAFF_LIST.length > 0 ? STAFF_LIST.length : '25';
+
+      const featEl = document.getElementById('homeFeaturedServices');
+      if (featEl) {
+        const featList = ALL_SERVICES.slice(0, 4);
+        featEl.innerHTML = featList.map(s => `
+          <div class="home-service-card" onclick="startBookingForService('${s.id}')">
+            <div class="home-service-icon ${s.iconClass}">${s.icon}</div>
+            <div class="home-service-name">${s.name}</div>
+            <div class="home-service-duration">⏱ ${s.duration} phút</div>
+            <div class="home-service-price">${s.price}</div>
+          </div>
+        `).join('');
+      }
+
+      const hairEl = document.getElementById('homePopularHairstyles');
+      if (hairEl) {
+        const hairList = HAIRSTYLES.slice(0, 4);
+        hairEl.innerHTML = hairList.map(h => `
+          <div class="home-hair-card" onclick="viewHairstyleDetail('${h.id}')">
+            <div class="home-hair-img">${getAvatarSVG(h, 95)}</div>
+            <div class="home-hair-name">${h.name}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openAIFromHome() {
+      if (HAIRSTYLES.length > 0) {
+        triggerTryAI(HAIRSTYLES[0].id);
+      } else {
+        openAITryOnModal();
+      }
+    }
+
+    function switchMainTab(tab) {
+      activeMainTab = tab;
+      document.getElementById('tabHome').classList.toggle('active', tab === 'home');
+      document.getElementById('tabServices').classList.toggle('active', tab === 'services');
+      document.getElementById('tabHairstyles').classList.toggle('active', tab === 'hairstyles');
+      document.getElementById('tabBooking').classList.toggle('active', tab === 'booking');
+      document.getElementById('tabProfile').classList.toggle('active', tab === 'profile');
+
+      document.getElementById('homeScreen').style.display = tab === 'home' ? 'block' : 'none';
+      document.getElementById('servicesScreen').style.display = tab === 'services' ? 'block' : 'none';
+      document.getElementById('hairstylesScreen').style.display = tab === 'hairstyles' ? 'block' : 'none';
+      document.getElementById('hairstyleDetailScreen').style.display = 'none';
+      document.getElementById('bookingScreen').style.display = tab === 'booking' ? 'block' : 'none';
+      document.getElementById('profileScreen').style.display = tab === 'profile' ? 'block' : 'none';
+      document.getElementById('reviewScreen').style.display = tab === 'review' ? 'block' : 'none';
+
+      document.getElementById('hamburgerIcon').style.display = 'flex';
+      document.getElementById('backArrowIcon').style.display = 'none';
+
+      if (tab === 'home') {
+        document.getElementById('topNavTitle').innerText = 'Trang chủ';
+        renderHomeScreen();
+      } else if (tab === 'services') {
+        document.getElementById('topNavTitle').innerText = 'Dịch vụ';
+        renderServiceCategories();
+        renderServices();
+      } else if (tab === 'hairstyles') {
+        document.getElementById('topNavTitle').innerText = 'Kiểu tóc';
+        renderHairstyles();
+      } else if (tab === 'booking') {
+        document.getElementById('topNavTitle').innerText = bkMode === 'my_appointments' ? 'Lịch hẹn' : 'Đặt lịch';
+        renderBookingScreen();
+      } else if (tab === 'review') {
+        document.getElementById('topNavTitle').innerText = 'Lịch hẹn';
+        renderReviewScreen();
+      } else if (tab === 'profile') {
+        document.getElementById('topNavTitle').innerText = 'Thông tin cá nhân';
+        document.getElementById('profileAvatarSlot').innerHTML = getAvatarSVG(HAIRSTYLES[0] || {}, 90);
+      }
+    }
+
+    // ================= REVIEW LOGIC & STATE (Khớp 100% thiết kế được cung cấp) =================
+    let reviewTargetApptId = '912';
+    let reviewServiceRating = 5;
+    let reviewStaffRating = 4;
+    let reviewSelectedTags = ['Tận tâm', 'Đúng giờ'];
+    let reviewCommentText = 'Tóc uốn rất đẹp, đúng ý mình. Chị Lan tư vấn rất kỹ...';
+    let reviewedAppointmentIds = ['701', '702', '703'];
+
+    let pastReviewsList = [
+      {
+        id: 'rev_1',
+        serviceName: 'Cắt tóc nữ',
+        rating: 5,
+        comment: 'Dịch vụ rất tốt, nhân viên thân thiện.',
+        avatarChar: '👩'
+      },
+      {
+        id: 'rev_2',
+        serviceName: 'Cắt tóc nam',
+        rating: 4,
+        comment: 'Dịch vụ rất tốt, nhân viên thân thiện.',
+        avatarChar: '👨'
+      },
+      {
+        id: 'rev_3',
+        serviceName: 'Uốn tóc',
+        rating: 3,
+        comment: 'Dịch vụ rất tốt, nhân viên thân thiện.',
+        avatarChar: '👩'
+      }
+    ];
+
+    function openReviewScreen(apptId) {
+      if (apptId) reviewTargetApptId = String(apptId);
+      switchMainTab('review');
+    }
+
+    function setReviewServiceRating(val) {
+      reviewServiceRating = val;
+      renderReviewScreen();
+    }
+
+    function setReviewStaffRating(val) {
+      reviewStaffRating = val;
+      renderReviewScreen();
+    }
+
+    function toggleReviewTag(tag) {
+      if (reviewSelectedTags.includes(tag)) {
+        reviewSelectedTags = reviewSelectedTags.filter(t => t !== tag);
+      } else {
+        reviewSelectedTags.push(tag);
+      }
+      renderReviewScreen();
+    }
+
+    async function submitReviewFromUI() {
+      const appt = myAppointmentsList.find(a => String(a.id) === String(reviewTargetApptId)) || {
+        id: '912',
+        status: 'COMPLETED',
+        staffName: 'Vũ Ngọc Lan',
+        services: [{ name: 'Uốn tóc' }]
+      };
+
+      // 1. Tiêu chí 1: Chỉ cho đánh giá lịch hẹn đã hoàn thành
+      if (appt.status !== 'COMPLETED') {
+        alert('Chỉ có thể đánh giá lịch hẹn đã hoàn thành (trạng thái hiện tại: ' + (appt.status === 'PENDING' ? 'Chờ xác nhận' : appt.status === 'CONFIRMED' ? 'Đã xác nhận' : 'Đã hủy') + ')!');
+        return;
+      }
+
+      // 2. Tiêu chí 2: Mỗi lịch hẹn chỉ đánh giá 1 lần
+      if (reviewedAppointmentIds.includes(String(appt.id))) {
+        alert('Lịch hẹn #' + appt.id + ' này đã được gửi đánh giá rồi! Mỗi lịch chỉ được đánh giá 1 lần.');
+        return;
+      }
+
+      const commentEl = document.getElementById('reviewCommentInput');
+      if (commentEl) reviewCommentText = commentEl.value;
+
+      try {
+        const res = await fetch('/reviews', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            appointmentId: String(appt.id),
+            serviceRating: reviewServiceRating,
+            staffRating: reviewStaffRating,
+            tags: reviewSelectedTags,
+            comment: reviewCommentText,
+          })
+        });
+        const data = await res.json();
+        if (data && data.success) {
+          reviewedAppointmentIds.push(String(appt.id));
+        }
+      } catch (e) {
+        // Fallback local
+        reviewedAppointmentIds.push(String(appt.id));
+      }
+
+      const newRev = {
+        id: 'rev_' + Date.now(),
+        serviceName: (appt.services && appt.services[0]) ? appt.services[0].name : 'Uốn tóc',
+        rating: reviewServiceRating,
+        staffRating: reviewStaffRating,
+        comment: reviewCommentText || 'Dịch vụ rất tốt, nhân viên thân thiện.',
+        avatarChar: '👩'
+      };
+      pastReviewsList.unshift(newRev);
+
+      alert('Gửi đánh giá thành công! Cảm ơn bạn đã chia sẻ trải nghiệm.');
+      renderReviewScreen();
+    }
+
+    function renderReviewScreen() {
+      const container = document.getElementById('reviewContentArea');
+      if (!container) return;
+
+      const appt = myAppointmentsList.find(a => String(a.id) === String(reviewTargetApptId)) || {
+        id: '912',
+        staffName: 'Vũ Ngọc Lan',
+        appointmentDate: '2026-10-02',
+        services: [{ name: 'Uốn tóc' }],
+        status: 'COMPLETED'
+      };
+
+      const svcName = (appt.services && appt.services[0]) ? appt.services[0].name : 'Uốn tóc';
+      const isAlreadyReviewed = reviewedAppointmentIds.includes(String(appt.id));
+
+      const tags = ['Tận tâm', 'Đúng giờ', 'Sạch sẽ', 'Chuyên nghiệp'];
+
+      container.innerHTML = `
+        <div style="margin-bottom: 20px;">
+          <h1 style="font-size: 24px; font-weight: 800; color: #FFF; margin-bottom: 4px;">Đánh giá dịch vụ</h1>
+          <p style="font-size: 13.5px; color: #94A3B8;">Chia sẻ trải nghiệm của bạn sau khi hoàn thành</p>
+        </div>
+
+        <!-- Thẻ gửi đánh giá (Card 1) -->
+        <div style="background: #111C30; border: 1px solid #1E2D4A; border-radius: 20px; padding: 20px; margin-bottom: 22px;">
+          <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 22px;">
+            <div style="width: 50px; height: 50px; border-radius: 50%; background: #182C50; border: 1.5px solid #2563EB; display: flex; align-items: center; justify-content: center; font-size: 26px;">👩</div>
+            <div>
+              <div style="font-size: 16px; font-weight: 700; color: #FFF; margin-bottom: 2px;">${svcName} · ${appt.staffName}</div>
+              <div style="font-size: 13px; color: #94A3B8;">${formatShortDate(appt.appointmentDate || '2026-10-02')}</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <div style="font-size: 14.5px; font-weight: 600; color: #FFF; margin-bottom: 8px;">Đánh giá dịch vụ</div>
+            <div style="display: flex; gap: 6px; font-size: 32px; line-height: 1;">
+              ${[1, 2, 3, 4, 5].map(star => `
+                <span style="cursor: pointer; color: ${star <= reviewServiceRating ? '#F59E0B' : '#1E2D4A'};" onclick="setReviewServiceRating(${star})">★</span>
+              `).join('')}
+            </div>
+          </div>
+
+          <div style="margin-bottom: 18px;">
+            <div style="font-size: 14.5px; font-weight: 600; color: #FFF; margin-bottom: 8px;">Đánh giá nhân viên</div>
+            <div style="display: flex; gap: 6px; font-size: 32px; line-height: 1;">
+              ${[1, 2, 3, 4, 5].map(star => `
+                <span style="cursor: pointer; color: ${star <= reviewStaffRating ? '#F59E0B' : '#1E2D4A'};" onclick="setReviewStaffRating(${star})">★</span>
+              `).join('')}
+            </div>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;">
+            ${tags.map(t => {
+              const active = reviewSelectedTags.includes(t);
+              return `
+                <button onclick="toggleReviewTag('${t}')" style="border-radius: 20px; padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid ${active ? '#2563EB' : '#1E2D4A'}; background: ${active ? '#2563EB' : '#131F36'}; color: ${active ? '#FFF' : '#94A3B8'};">
+                  ${t}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <div style="font-size: 14px; font-weight: 600; color: #FFF; margin-bottom: 8px;">Nhận xét</div>
+            <textarea id="reviewCommentInput" style="width: 100%; background: #0B1324; border: 1px solid #1E2D4A; border-radius: 14px; padding: 12px 14px; color: #FFF; font-size: 13.5px; outline: none; resize: vertical; min-height: 80px;" placeholder="Tóc uốn rất đẹp, đúng ý mình. Chị Lan tư vấn rất kỹ...">${reviewCommentText}</textarea>
+          </div>
+
+          <button onclick="submitReviewFromUI()" style="border-radius: 24px; padding: 12px 28px; background: ${isAlreadyReviewed ? '#1E2D4A' : '#3B82F6'}; color: #FFF; font-size: 14.5px; font-weight: 700; border: none; cursor: pointer;">
+            ${isAlreadyReviewed ? '✓ Đã gửi đánh giá' : 'Gửi đánh giá'}
+          </button>
+        </div>
+
+        <!-- Thẻ lịch sử đánh giá (Card 2) -->
+        <div style="background: #111C30; border: 1px solid #1E2D4A; border-radius: 20px; padding: 20px; margin-bottom: 30px;">
+          <div style="font-size: 16px; font-weight: 700; color: #FFF; margin-bottom: 18px;">Đánh giá của bạn trước đây</div>
+          <div>
+            ${pastReviewsList.map(r => {
+              const fullStars = Math.round(r.rating);
+              const emptyStars = 5 - fullStars;
+              return `
+                <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 16px;">
+                  <div style="width: 44px; height: 44px; border-radius: 50%; background: #182C50; border: 1px solid #1E2D4A; display: flex; align-items: center; justify-content: center; font-size: 22px;">${r.avatarChar || '👩'}</div>
+                  <div style="flex: 1;">
+                    <div style="font-size: 15px; font-weight: 700; color: #FFF; margin-bottom: 2px;">
+                      ${r.serviceName} <span style="color: #F59E0B; font-size: 13px;">${'★'.repeat(fullStars)}</span><span style="color: #1E2D4A; font-size: 13px;">${'★'.repeat(emptyStars)}</span>
+                    </div>
+                    <div style="font-size: 13px; color: #94A3B8;">${r.comment}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+    }
+
+    function triggerTryAI(id) {
+      selectedHairstyle = HAIRSTYLES.find(h => h.id === id);
+      openAITryOnModal();
+    }
+
+    function openAITryOnModal() {
+      if (!selectedHairstyle) selectedHairstyle = HAIRSTYLES[0];
+      document.getElementById('aiStyleName').innerText = selectedHairstyle.name;
+      document.getElementById('aiAvatarSlot').innerHTML = getAvatarSVG(selectedHairstyle, 120);
+      document.getElementById('aiActionBtn').style.display = 'block';
+      document.getElementById('aiBookBtn').style.display = 'none';
+      document.getElementById('aiModal').classList.add('open');
+    }
+
+    function closeAIModal() {
+      document.getElementById('aiModal').classList.remove('open');
+    }
+
+    function runAISimulation() {
+      document.getElementById('aiStatusText').innerText = '⏳ Google Gemini AI đang phân tích khuôn mặt...';
+      setTimeout(() => {
+        document.getElementById('aiStatusText').innerHTML = '✅ <strong style="color: #34D399;">Phù hợp 96% với khuôn mặt ' + selectedHairstyle.face + '</strong>';
+        document.getElementById('aiActionBtn').style.display = 'none';
+        document.getElementById('aiBookBtn').style.display = 'block';
+      }, 1200);
+    }
+
+    function bookFromAI() {
+      closeAIModal();
+      openBookingFromStyle();
+    }
+
+    function openBookingFromStyle() {
+      bkMode = 'wizard';
+      bkStep = 1;
+      switchMainTab('booking');
+    }
+
+    function handleFab() {
+      bkMode = 'wizard';
+      bkStep = 1;
+      switchMainTab('booking');
+    }
+
+    // Khởi tạo ứng dụng và tải dữ liệu thật từ MySQL Backend
+    switchMainTab('home');
+    initRealDatabaseData();
+  </script>
+</body>
+</html>
