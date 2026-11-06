@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import {
   Controller,
   Get,
@@ -76,4 +77,12 @@ export class ReviewsController {
   async getServiceReviews(@Param('serviceId') serviceId: string) {
     return this.reviewsService.getServiceReviews(serviceId);
   }
+=======
+import { Controller } from '@nestjs/common';
+import { ReviewsService } from './reviews.service';
+
+@Controller('reviews')
+export class ReviewsController {
+  constructor(private readonly reviewsService: ReviewsService) {}
+>>>>>>> origin/dev
 }

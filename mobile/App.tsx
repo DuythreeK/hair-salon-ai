@@ -12,14 +12,20 @@ import { BookingScreen, BookingViewMode } from './src/screens/BookingScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
+<<<<<<< HEAD
 import { ReviewScreen } from './src/screens/ReviewScreen';
+=======
+>>>>>>> origin/dev
 import { BottomTabBar, MainTabType } from './src/components/BottomTabBar';
 import { SidebarDrawer } from './src/components/SidebarDrawer';
 import { AITryOnModal } from './src/components/AITryOnModal';
 import { HairStyleItem } from './src/types/hairstyle';
 import { ServiceItem } from './src/types/service';
 import { AuthUser } from './src/types/auth';
+<<<<<<< HEAD
 import { AppointmentRecord } from './src/types/booking';
+=======
+>>>>>>> origin/dev
 import { MOCK_HAIRSTYLES } from './src/services/mockHairstyles';
 import { ToastProvider, useToast } from './src/components/Toast';
 import { DialogProvider } from './src/components/CustomDialog';
@@ -57,6 +63,7 @@ function MainApp() {
   );
   const [initialBookingService, setInitialBookingService] =
     useState<ServiceItem | null>(null);
+<<<<<<< HEAD
   const [isReviewOpen, setIsReviewOpen] = useState<boolean>(false);
   const [reviewTargetAppt, setReviewTargetAppt] =
     useState<AppointmentRecord | null>(null);
@@ -66,6 +73,8 @@ function MainApp() {
     setReviewTargetAppt(appt || null);
     setIsReviewOpen(true);
   };
+=======
+>>>>>>> origin/dev
 
   const handleSelectHairStyle = (item: HairStyleItem) => {
     setSelectedHairStyle(item);
@@ -120,6 +129,7 @@ function MainApp() {
   };
 
   const handleSidebarNavigate = (
+<<<<<<< HEAD
     target:
       | 'home'
       | 'services'
@@ -138,6 +148,15 @@ function MainApp() {
       handleOpenAppointments();
     } else {
       setIsReviewOpen(false);
+=======
+    target: 'home' | 'services' | 'hairstyles' | 'booking' | 'profile' | 'my_appointments',
+  ) => {
+    setIsSidebarOpen(false);
+    setSelectedHairStyle(null);
+    if (target === 'my_appointments') {
+      handleOpenAppointments();
+    } else {
+>>>>>>> origin/dev
       setBookingInitialMode('wizard');
       setCurrentTab(target);
     }
@@ -149,6 +168,7 @@ function MainApp() {
 
       {/* Main Content Area */}
       <View style={styles.screenContainer}>
+<<<<<<< HEAD
         {isReviewOpen ? (
           <ReviewScreen
             appointment={reviewTargetAppt}
@@ -161,6 +181,9 @@ function MainApp() {
             }}
           />
         ) : currentTab === 'home' ? (
+=======
+        {currentTab === 'home' ? (
+>>>>>>> origin/dev
           <HomeScreen
             onMenuPress={() => setIsSidebarOpen(true)}
             onOpenAppointments={handleOpenAppointments}
@@ -200,7 +223,10 @@ function MainApp() {
             onMenuPress={() => setIsSidebarOpen(true)}
             onClearInitialService={() => setInitialBookingService(null)}
             onNavigateHome={() => setCurrentTab('home')}
+<<<<<<< HEAD
             onOpenReview={handleOpenReview}
+=======
+>>>>>>> origin/dev
           />
         ) : currentUser ? (
           /* Tab: Profile (Logged in) */
@@ -237,12 +263,20 @@ function MainApp() {
         )}
       </View>
 
+<<<<<<< HEAD
       {/* Bottom Tab Bar (shown when not viewing hairstyle detail or review screen) */}
       {!selectedHairStyle && !isReviewOpen && (
         <BottomTabBar
           currentTab={currentTab}
           onTabChange={(tab) => {
             setIsReviewOpen(false);
+=======
+      {/* Bottom Tab Bar (shown when not viewing hairstyle detail) */}
+      {!selectedHairStyle && (
+        <BottomTabBar
+          currentTab={currentTab}
+          onTabChange={(tab) => {
+>>>>>>> origin/dev
             setCurrentTab(tab);
             setSelectedHairStyle(null);
             if (tab === 'booking') {

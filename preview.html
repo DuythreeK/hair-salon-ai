@@ -1006,11 +1006,14 @@
         <div id="bookingContentArea"></div>
       </div>
 
+<<<<<<< HEAD
       <!-- ================= SCREEN: ĐÁNH GIÁ DỊCH VỤ (Khớp 100% thiết kế được cung cấp) ================= -->
       <div id="reviewScreen" class="booking-wrapper" style="display: none; padding: 14px 18px 24px;">
         <div id="reviewContentArea"></div>
       </div>
 
+=======
+>>>>>>> origin/dev
       <!-- ================= SCREEN: THÔNG TIN CÁ NHÂN (Ảnh 04) ================= -->
       <div id="profileScreen" style="display: none; padding: 14px 18px 24px;">
         <div class="title-section" style="padding: 0 0 14px 0;">
@@ -1547,7 +1550,10 @@
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <span style="${badgeStyle} padding: 4px 11px; border-radius: 14px; font-size: 12px; font-weight: 700;">${badgeLabel}</span>
                   ${(a.status === 'PENDING' || a.status === 'CONFIRMED') ? `<button class="btn-outline-pill" style="padding: 5px 13px; font-size: 12px;" onclick="cancelBookingById('${a.id}')">Hủy lịch</button>` : ''}
+<<<<<<< HEAD
                   ${(a.status === 'COMPLETED') ? `<button class="btn-primary-pill" style="padding: 5px 13px; font-size: 12px; background: #2563EB;" onclick="openReviewScreen('${a.id}')">★ Đánh giá</button>` : ''}
+=======
+>>>>>>> origin/dev
                 </div>
               </div>
             `;
@@ -1924,7 +1930,10 @@
       document.getElementById('hairstyleDetailScreen').style.display = 'none';
       document.getElementById('bookingScreen').style.display = tab === 'booking' ? 'block' : 'none';
       document.getElementById('profileScreen').style.display = tab === 'profile' ? 'block' : 'none';
+<<<<<<< HEAD
       document.getElementById('reviewScreen').style.display = tab === 'review' ? 'block' : 'none';
+=======
+>>>>>>> origin/dev
 
       if (tab === 'services') {
         document.getElementById('topNavTitle').innerText = 'Dịch vụ';
@@ -1936,15 +1945,19 @@
       } else if (tab === 'booking') {
         document.getElementById('topNavTitle').innerText = bkMode === 'my_appointments' ? 'Lịch hẹn' : 'Đặt lịch';
         renderBookingScreen();
+<<<<<<< HEAD
       } else if (tab === 'review') {
         document.getElementById('topNavTitle').innerText = 'Lịch hẹn';
         renderReviewScreen();
+=======
+>>>>>>> origin/dev
       } else if (tab === 'profile') {
         document.getElementById('topNavTitle').innerText = 'Thông tin cá nhân';
         document.getElementById('profileAvatarSlot').innerHTML = getAvatarSVG(HAIRSTYLES[0], 90);
       }
     }
 
+<<<<<<< HEAD
     // ================= REVIEW LOGIC & STATE (Khớp 100% ảnh thiết kế) =================
     let reviewTargetApptId = '912';
     let reviewServiceRating = 5;
@@ -2136,6 +2149,8 @@
       `;
     }
 
+=======
+>>>>>>> origin/dev
     function triggerTryAI(id) {
       selectedHairstyle = HAIRSTYLES.find(h => h.id === id);
       openAITryOnModal();

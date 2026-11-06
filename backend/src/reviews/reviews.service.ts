@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import {
   Injectable,
   NotFoundException,
@@ -423,3 +424,9 @@ export class ReviewsService implements OnModuleInit {
     };
   }
 }
+=======
+import { Injectable } from '@nestjs/common';
+
+@Injectable()
+export class ReviewsService {}
+>>>>>>> origin/dev

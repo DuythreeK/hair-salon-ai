@@ -36,6 +36,7 @@ export class Service {
   @Column({ type: 'int', nullable: false, default: 1 })
   isAvailable: number;
 
+<<<<<<< HEAD
   @Column({
     type: 'decimal',
     precision: 3,
@@ -49,6 +50,8 @@ export class Service {
   @Column({ type: 'int', nullable: false, default: 0 })
   reviewCount: number;
 
+=======
+>>>>>>> origin/dev
   @OneToMany(() => StaffSkill, (staffSkill) => staffSkill.service)
   staffSkills: StaffSkill[];
 

@@ -18,7 +18,11 @@ interface SidebarDrawerProps {
   visible: boolean;
   user?: AuthUser | null;
   onClose: () => void;
+<<<<<<< HEAD
   onNavigate: (target: 'home' | 'services' | 'hairstyles' | 'booking' | 'profile' | 'my_appointments' | 'reviews') => void;
+=======
+  onNavigate: (target: 'home' | 'services' | 'hairstyles' | 'booking' | 'profile' | 'my_appointments') => void;
+>>>>>>> origin/dev
   onLogout?: () => void;
 }
 
@@ -151,6 +155,7 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
 
             <TouchableOpacity
               style={styles.menuItem}
+<<<<<<< HEAD
               onPress={() => onNavigate('reviews')}
               activeOpacity={0.7}
             >
@@ -166,6 +171,8 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
 
             <TouchableOpacity
               style={styles.menuItem}
+=======
+>>>>>>> origin/dev
               onPress={() => onNavigate('profile')}
               activeOpacity={0.7}
             >

@@ -40,7 +40,10 @@ interface BookingScreenProps {
   onNavigateHome?: () => void;
   initialViewMode?: BookingViewMode;
   onMenuPress?: () => void;
+<<<<<<< HEAD
   onOpenReview?: (appointment: AppointmentRecord) => void;
+=======
+>>>>>>> origin/dev
 }
 type WizardStep = 1 | 2 | 3 | 4;
 type AppointmentFilterTab = 'upcoming' | 'completed' | 'cancelled' | 'history';
@@ -108,7 +111,10 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
   onNavigateHome,
   initialViewMode,
   onMenuPress,
+<<<<<<< HEAD
   onOpenReview,
+=======
+>>>>>>> origin/dev
 }) => {
   const toast = useToast();
   const dialog = useDialog();
@@ -1276,6 +1282,7 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                       </Text>
                     </View>
                   </View>
+<<<<<<< HEAD
 
                   {appt.status === 'COMPLETED' && (
                     <View style={{ marginTop: 12, alignItems: 'flex-end' }}>
@@ -1293,6 +1300,8 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                       </TouchableOpacity>
                     </View>
                   )}
+=======
+>>>>>>> origin/dev
                 </View>
               );
             })}
@@ -1386,6 +1395,7 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                       ) : appt.status === 'COMPLETED' ? (
                         <TouchableOpacity
                           style={styles.apptActionSolidBtn}
+<<<<<<< HEAD
                           onPress={() => {
                             if (onOpenReview) {
                               onOpenReview(appt);
@@ -1399,6 +1409,17 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                         >
                           <Text style={styles.apptActionSolidText}>
                             ★ Đánh giá
+=======
+                          onPress={() =>
+                            toast.success(
+                              `Cảm ơn bạn đã sử dụng dịch vụ cùng ${appt.staffName}!`,
+                              'Đánh giá dịch vụ',
+                            )
+                          }
+                        >
+                          <Text style={styles.apptActionSolidText}>
+                            Đánh giá
+>>>>>>> origin/dev
                           </Text>
                         </TouchableOpacity>
                       ) : null}
@@ -1454,6 +1475,7 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                     );
                   })}
                 </View>
+<<<<<<< HEAD
 
                 {trackerTarget.status === 'COMPLETED' && (
                   <View style={{ marginTop: 16 }}>
@@ -1483,6 +1505,8 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                     </TouchableOpacity>
                   </View>
                 )}
+=======
+>>>>>>> origin/dev
               </View>
             )}
           </View>
