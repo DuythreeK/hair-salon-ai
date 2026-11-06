@@ -40,6 +40,7 @@ interface BookingScreenProps {
   onNavigateHome?: () => void;
   initialViewMode?: BookingViewMode;
   onMenuPress?: () => void;
+  onOpenReview?: (appointment: AppointmentRecord) => void;
 }
 type WizardStep = 1 | 2 | 3 | 4;
 type AppointmentFilterTab = 'upcoming' | 'completed' | 'cancelled' | 'history';
@@ -107,6 +108,7 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
   onNavigateHome,
   initialViewMode,
   onMenuPress,
+  onOpenReview,
 }) => {
   const toast = useToast();
   const dialog = useDialog();
@@ -1274,6 +1276,23 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                       </Text>
                     </View>
                   </View>
+
+                  {appt.status === 'COMPLETED' && (
+                    <View style={{ marginTop: 12, alignItems: 'flex-end' }}>
+                      <TouchableOpacity
+                        style={styles.apptActionSolidBtn}
+                        onPress={() => {
+                          if (onOpenReview) {
+                            onOpenReview(appt);
+                          }
+                        }}
+                      >
+                        <Text style={styles.apptActionSolidText}>
+                          ★ Đánh giá dịch vụ
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
                 </View>
               );
             })}
@@ -1367,15 +1386,19 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                       ) : appt.status === 'COMPLETED' ? (
                         <TouchableOpacity
                           style={styles.apptActionSolidBtn}
-                          onPress={() =>
-                            toast.success(
-                              `Cảm ơn bạn đã sử dụng dịch vụ cùng ${appt.staffName}!`,
-                              'Đánh giá dịch vụ',
-                            )
-                          }
+                          onPress={() => {
+                            if (onOpenReview) {
+                              onOpenReview(appt);
+                            } else {
+                              toast.success(
+                                `Cảm ơn bạn đã sử dụng dịch vụ cùng ${appt.staffName}!`,
+                                'Đánh giá dịch vụ',
+                              );
+                            }
+                          }}
                         >
                           <Text style={styles.apptActionSolidText}>
-                            Đánh giá
+                            ★ Đánh giá
                           </Text>
                         </TouchableOpacity>
                       ) : null}
@@ -1431,6 +1454,35 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                     );
                   })}
                 </View>
+
+                {trackerTarget.status === 'COMPLETED' && (
+                  <View style={{ marginTop: 16 }}>
+                    <TouchableOpacity
+                      style={[
+                        styles.apptActionSolidBtn,
+                        {
+                          width: '100%',
+                          paddingVertical: 12,
+                          backgroundColor: '#2563EB',
+                        },
+                      ]}
+                      onPress={() => {
+                        if (onOpenReview) {
+                          onOpenReview(trackerTarget);
+                        }
+                      }}
+                    >
+                      <Text
+                        style={[
+                          styles.apptActionSolidText,
+                          { fontSize: 15, textAlign: 'center' },
+                        ]}
+                      >
+                        ★ Đánh giá dịch vụ & nhân viên ngay
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
             )}
           </View>

@@ -36,6 +36,19 @@ export class Service {
   @Column({ type: 'int', nullable: false, default: 1 })
   isAvailable: number;
 
+  @Column({
+    type: 'decimal',
+    precision: 3,
+    scale: 2,
+    nullable: false,
+    default: 5.0,
+    transformer: new ColumnNumericTransformer(),
+  })
+  ratingAvg: number;
+
+  @Column({ type: 'int', nullable: false, default: 0 })
+  reviewCount: number;
+
   @OneToMany(() => StaffSkill, (staffSkill) => staffSkill.service)
   staffSkills: StaffSkill[];
 
