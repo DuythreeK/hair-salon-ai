@@ -1006,6 +1006,11 @@
         <div id="bookingContentArea"></div>
       </div>
 
+      <!-- ================= SCREEN: ĐÁNH GIÁ DỊCH VỤ (Khớp 100% thiết kế được cung cấp) ================= -->
+      <div id="reviewScreen" class="booking-wrapper" style="display: none; padding: 14px 18px 24px;">
+        <div id="reviewContentArea"></div>
+      </div>
+
       <!-- ================= SCREEN: THÔNG TIN CÁ NHÂN (Ảnh 04) ================= -->
       <div id="profileScreen" style="display: none; padding: 14px 18px 24px;">
         <div class="title-section" style="padding: 0 0 14px 0;">
@@ -1542,6 +1547,7 @@
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <span style="${badgeStyle} padding: 4px 11px; border-radius: 14px; font-size: 12px; font-weight: 700;">${badgeLabel}</span>
                   ${(a.status === 'PENDING' || a.status === 'CONFIRMED') ? `<button class="btn-outline-pill" style="padding: 5px 13px; font-size: 12px;" onclick="cancelBookingById('${a.id}')">Hủy lịch</button>` : ''}
+                  ${(a.status === 'COMPLETED') ? `<button class="btn-primary-pill" style="padding: 5px 13px; font-size: 12px; background: #2563EB;" onclick="openReviewScreen('${a.id}')">★ Đánh giá</button>` : ''}
                 </div>
               </div>
             `;
@@ -1918,6 +1924,7 @@
       document.getElementById('hairstyleDetailScreen').style.display = 'none';
       document.getElementById('bookingScreen').style.display = tab === 'booking' ? 'block' : 'none';
       document.getElementById('profileScreen').style.display = tab === 'profile' ? 'block' : 'none';
+      document.getElementById('reviewScreen').style.display = tab === 'review' ? 'block' : 'none';
 
       if (tab === 'services') {
         document.getElementById('topNavTitle').innerText = 'Dịch vụ';
@@ -1929,10 +1936,204 @@
       } else if (tab === 'booking') {
         document.getElementById('topNavTitle').innerText = bkMode === 'my_appointments' ? 'Lịch hẹn' : 'Đặt lịch';
         renderBookingScreen();
+      } else if (tab === 'review') {
+        document.getElementById('topNavTitle').innerText = 'Lịch hẹn';
+        renderReviewScreen();
       } else if (tab === 'profile') {
         document.getElementById('topNavTitle').innerText = 'Thông tin cá nhân';
         document.getElementById('profileAvatarSlot').innerHTML = getAvatarSVG(HAIRSTYLES[0], 90);
       }
+    }
+
+    // ================= REVIEW LOGIC & STATE (Khớp 100% ảnh thiết kế) =================
+    let reviewTargetApptId = '912';
+    let reviewServiceRating = 5;
+    let reviewStaffRating = 4;
+    let reviewSelectedTags = ['Tận tâm', 'Đúng giờ'];
+    let reviewCommentText = 'Tóc uốn rất đẹp, đúng ý mình. Chị Lan tư vấn rất kỹ...';
+    let reviewedAppointmentIds = ['701', '702', '703'];
+
+    let pastReviewsList = [
+      {
+        id: 'rev_1',
+        serviceName: 'Cắt tóc nữ',
+        rating: 5,
+        comment: 'Dịch vụ rất tốt, nhân viên thân thiện.',
+        avatarChar: '👩'
+      },
+      {
+        id: 'rev_2',
+        serviceName: 'Cắt tóc nam',
+        rating: 4,
+        comment: 'Dịch vụ rất tốt, nhân viên thân thiện.',
+        avatarChar: '👨'
+      },
+      {
+        id: 'rev_3',
+        serviceName: 'Uốn tóc',
+        rating: 3,
+        comment: 'Dịch vụ rất tốt, nhân viên thân thiện.',
+        avatarChar: '👩'
+      }
+    ];
+
+    function openReviewScreen(apptId) {
+      if (apptId) reviewTargetApptId = String(apptId);
+      switchMainTab('review');
+    }
+
+    function setReviewServiceRating(val) {
+      reviewServiceRating = val;
+      renderReviewScreen();
+    }
+
+    function setReviewStaffRating(val) {
+      reviewStaffRating = val;
+      renderReviewScreen();
+    }
+
+    function toggleReviewTag(tag) {
+      if (reviewSelectedTags.includes(tag)) {
+        reviewSelectedTags = reviewSelectedTags.filter(t => t !== tag);
+      } else {
+        reviewSelectedTags.push(tag);
+      }
+      renderReviewScreen();
+    }
+
+    function submitReviewFromUI() {
+      const appt = myAppointmentsList.find(a => String(a.id) === String(reviewTargetApptId)) || {
+        id: '912',
+        status: 'COMPLETED',
+        staffName: 'Vũ Ngọc Lan',
+        services: [{ name: 'Uốn tóc' }]
+      };
+
+      // 1. Tiêu chí: Chỉ cho đánh giá lịch hẹn đã hoàn thành
+      if (appt.status !== 'COMPLETED') {
+        alert('Chỉ có thể đánh giá lịch hẹn đã hoàn thành (trạng thái hiện tại: ' + (appt.status === 'PENDING' ? 'Chờ xác nhận' : appt.status === 'CONFIRMED' ? 'Đã xác nhận' : 'Đã hủy') + ')!');
+        return;
+      }
+
+      // 2. Tiêu chí: Mỗi lịch hẹn chỉ đánh giá 1 lần
+      if (reviewedAppointmentIds.includes(String(appt.id))) {
+        alert('Lịch hẹn #' + appt.id + ' này đã được gửi đánh giá rồi! Mỗi lịch chỉ được đánh giá 1 lần.');
+        return;
+      }
+
+      const commentEl = document.getElementById('reviewCommentInput');
+      if (commentEl) reviewCommentText = commentEl.value;
+
+      reviewedAppointmentIds.push(String(appt.id));
+
+      const newRev = {
+        id: 'rev_' + Date.now(),
+        serviceName: (appt.services && appt.services[0]) ? appt.services[0].name : 'Uốn tóc',
+        rating: reviewServiceRating,
+        staffRating: reviewStaffRating,
+        comment: reviewCommentText || 'Dịch vụ rất tốt, nhân viên thân thiện.',
+        avatarChar: '👩'
+      };
+      pastReviewsList.unshift(newRev);
+
+      alert('Gửi đánh giá thành công! Cảm ơn bạn đã chia sẻ trải nghiệm.');
+      renderReviewScreen();
+    }
+
+    function renderReviewScreen() {
+      const container = document.getElementById('reviewContentArea');
+      if (!container) return;
+
+      const appt = myAppointmentsList.find(a => String(a.id) === String(reviewTargetApptId)) || {
+        id: '912',
+        staffName: 'Vũ Ngọc Lan',
+        appointmentDate: '2026-10-02',
+        services: [{ name: 'Uốn tóc' }],
+        status: 'COMPLETED'
+      };
+
+      const svcName = (appt.services && appt.services[0]) ? appt.services[0].name : 'Uốn tóc';
+      const isAlreadyReviewed = reviewedAppointmentIds.includes(String(appt.id));
+
+      const tags = ['Tận tâm', 'Đúng giờ', 'Sạch sẽ', 'Chuyên nghiệp'];
+
+      container.innerHTML = `
+        <div style="margin-bottom: 20px;">
+          <h1 style="font-size: 24px; font-weight: 800; color: #FFF; margin-bottom: 4px;">Đánh giá dịch vụ</h1>
+          <p style="font-size: 13.5px; color: #94A3B8;">Chia sẻ trải nghiệm của bạn sau khi hoàn thành</p>
+        </div>
+
+        <!-- Thẻ gửi đánh giá (Card 1) -->
+        <div style="background: #111C30; border: 1px solid #1E2D4A; border-radius: 20px; padding: 20px; margin-bottom: 22px;">
+          <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 22px;">
+            <div style="width: 50px; height: 50px; border-radius: 50%; background: #182C50; border: 1.5px solid #2563EB; display: flex; align-items: center; justify-content: center; font-size: 26px;">👩</div>
+            <div>
+              <div style="font-size: 16px; font-weight: 700; color: #FFF; margin-bottom: 2px;">${svcName} · ${appt.staffName}</div>
+              <div style="font-size: 13px; color: #94A3B8;">${formatShortDate(appt.appointmentDate || '2026-10-02')}</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <div style="font-size: 14.5px; font-weight: 600; color: #FFF; margin-bottom: 8px;">Đánh giá dịch vụ</div>
+            <div style="display: flex; gap: 6px; font-size: 32px; line-height: 1;">
+              ${[1, 2, 3, 4, 5].map(star => `
+                <span style="cursor: pointer; color: ${star <= reviewServiceRating ? '#F59E0B' : '#1E2D4A'};" onclick="setReviewServiceRating(${star})">★</span>
+              `).join('')}
+            </div>
+          </div>
+
+          <div style="margin-bottom: 18px;">
+            <div style="font-size: 14.5px; font-weight: 600; color: #FFF; margin-bottom: 8px;">Đánh giá nhân viên</div>
+            <div style="display: flex; gap: 6px; font-size: 32px; line-height: 1;">
+              ${[1, 2, 3, 4, 5].map(star => `
+                <span style="cursor: pointer; color: ${star <= reviewStaffRating ? '#F59E0B' : '#1E2D4A'};" onclick="setReviewStaffRating(${star})">★</span>
+              `).join('')}
+            </div>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;">
+            ${tags.map(t => {
+              const active = reviewSelectedTags.includes(t);
+              return `
+                <button onclick="toggleReviewTag('${t}')" style="border-radius: 20px; padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid ${active ? '#2563EB' : '#1E2D4A'}; background: ${active ? '#2563EB' : '#131F36'}; color: ${active ? '#FFF' : '#94A3B8'};">
+                  ${t}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <div style="font-size: 14px; font-weight: 600; color: #FFF; margin-bottom: 8px;">Nhận xét</div>
+            <textarea id="reviewCommentInput" style="width: 100%; background: #0B1324; border: 1px solid #1E2D4A; border-radius: 14px; padding: 12px 14px; color: #FFF; font-size: 13.5px; outline: none; resize: vertical; min-height: 80px;" placeholder="Tóc uốn rất đẹp, đúng ý mình. Chị Lan tư vấn rất kỹ...">${reviewCommentText}</textarea>
+          </div>
+
+          <button onclick="submitReviewFromUI()" style="border-radius: 24px; padding: 12px 28px; background: ${isAlreadyReviewed ? '#1E2D4A' : '#3B82F6'}; color: #FFF; font-size: 14.5px; font-weight: 700; border: none; cursor: pointer;">
+            ${isAlreadyReviewed ? '✓ Đã gửi đánh giá' : 'Gửi đánh giá'}
+          </button>
+        </div>
+
+        <!-- Thẻ lịch sử đánh giá (Card 2) -->
+        <div style="background: #111C30; border: 1px solid #1E2D4A; border-radius: 20px; padding: 20px; margin-bottom: 30px;">
+          <div style="font-size: 16px; font-weight: 700; color: #FFF; margin-bottom: 18px;">Đánh giá của bạn trước đây</div>
+          <div>
+            ${pastReviewsList.map(r => {
+              const fullStars = Math.round(r.rating);
+              const emptyStars = 5 - fullStars;
+              return `
+                <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 16px;">
+                  <div style="width: 44px; height: 44px; border-radius: 50%; background: #182C50; border: 1px solid #1E2D4A; display: flex; align-items: center; justify-content: center; font-size: 22px;">${r.avatarChar || '👩'}</div>
+                  <div style="flex: 1;">
+                    <div style="font-size: 15px; font-weight: 700; color: #FFF; margin-bottom: 2px;">
+                      ${r.serviceName} <span style="color: #F59E0B; font-size: 13px;">${'★'.repeat(fullStars)}</span><span style="color: #1E2D4A; font-size: 13px;">${'★'.repeat(emptyStars)}</span>
+                    </div>
+                    <div style="font-size: 13px; color: #94A3B8;">${r.comment}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
     }
 
     function triggerTryAI(id) {

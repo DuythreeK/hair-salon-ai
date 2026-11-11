@@ -34,6 +34,12 @@ export class Review {
   @Column({ type: 'int', nullable: false })
   rating: number;
 
+  @Column({ type: 'int', nullable: true, default: 5 })
+  staffRating: number | null;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  tags: string | null;
+
   @Column({ type: 'text', nullable: true })
   comment: string | null;
 

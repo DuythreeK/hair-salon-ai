@@ -34,6 +34,15 @@ export class ServicesService implements OnModuleInit {
           'ALTER TABLE `services` ADD COLUMN `category` VARCHAR(50) NULL AFTER `name`',
         );
       }
+
+      const ratingCols: any[] = await this.serviceRepository.query(
+        'SHOW COLUMNS FROM `services` LIKE "ratingAvg"',
+      );
+      if (!ratingCols || ratingCols.length === 0) {
+        await this.serviceRepository.query(
+          'ALTER TABLE `services` ADD COLUMN `ratingAvg` DECIMAL(3,2) NOT NULL DEFAULT 5.00, ADD COLUMN `reviewCount` INT NOT NULL DEFAULT 0',
+        );
+      }
     } catch {
       // Ignore if running in unit test mock or non-MySQL context
     }

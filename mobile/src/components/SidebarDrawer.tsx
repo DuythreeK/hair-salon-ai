@@ -18,7 +18,7 @@ interface SidebarDrawerProps {
   visible: boolean;
   user?: AuthUser | null;
   onClose: () => void;
-  onNavigate: (target: 'home' | 'services' | 'hairstyles' | 'booking' | 'profile' | 'my_appointments') => void;
+  onNavigate: (target: 'home' | 'services' | 'hairstyles' | 'booking' | 'profile' | 'my_appointments' | 'reviews') => void;
   onLogout?: () => void;
 }
 
@@ -146,6 +146,21 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                 <AppIcon name="sparkle" size={18} color="#FBBF24" />
               </View>
               <Text style={styles.itemLabel}>Kiểu tóc xu hướng AI</Text>
+              <AppIcon name="arrow-right" size={12} color="#475569" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => onNavigate('reviews')}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.iconCircle, { backgroundColor: 'rgba(245, 158, 11, 0.15)' }]}>
+                <Text style={{ fontSize: 16, color: '#F59E0B' }}>★</Text>
+              </View>
+              <View style={styles.itemLabelContainer}>
+                <Text style={styles.itemLabel}>Đánh giá dịch vụ</Text>
+                <Text style={styles.itemSubLabel}>Chia sẻ trải nghiệm sau khi làm</Text>
+              </View>
               <AppIcon name="arrow-right" size={12} color="#475569" />
             </TouchableOpacity>
 
