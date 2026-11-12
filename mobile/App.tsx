@@ -1,48 +1,92 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, StatusBar, Alert } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { View, StyleSheet, StatusBar, Platform } from 'react-native';
+import {
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
+import { HomeScreen } from './src/screens/HomeScreen';
 import { ServicesScreen } from './src/screens/ServicesScreen';
 import { HairStylesScreen } from './src/screens/HairStylesScreen';
 import { HairStyleDetailScreen } from './src/screens/HairStyleDetailScreen';
-import { StaffsScreen } from './src/screens/StaffsScreen';
-import { StaffDetailScreen } from './src/screens/StaffDetailScreen';
+import { BookingScreen, BookingViewMode } from './src/screens/BookingScreen';
+import { LoginScreen } from './src/screens/LoginScreen';
+import { RegisterScreen } from './src/screens/RegisterScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
+import { ReviewScreen } from './src/screens/ReviewScreen';
 import { BottomTabBar, MainTabType } from './src/components/BottomTabBar';
+import { SidebarDrawer } from './src/components/SidebarDrawer';
 import { AITryOnModal } from './src/components/AITryOnModal';
-import { BookingModal } from './src/components/BookingModal';
 import { HairStyleItem } from './src/types/hairstyle';
 import { ServiceItem } from './src/types/service';
-import { StaffItem } from './src/types/staff';
+import { AuthUser } from './src/types/auth';
+import { AppointmentRecord } from './src/types/booking';
+import { MOCK_HAIRSTYLES } from './src/services/mockHairstyles';
+import { ToastProvider, useToast } from './src/components/Toast';
+import { DialogProvider } from './src/components/CustomDialog';
 
-function App() {
-  const [currentTab, setCurrentTab] = useState<MainTabType>('staffs');
+const DEMO_USER: AuthUser = {
+  id: '1',
+  fullName: 'Nguyễn Thị Mai',
+  email: 'mai.nguyen@gmail.com',
+  phoneNumber: '0901 234 567',
+  role: 'CUSTOMER',
+  membershipLevel: 'Vàng',
+  customerId: '1',
+};
+
+function MainApp() {
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+  // Đẩy giao diện xuống dưới để tránh bị chèn bởi camera punch-hole và thanh status bar
+  const topPadding = Math.max(
+    insets.top,
+    Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 8 : 16,
+  );
+
+  const [currentTab, setCurrentTab] = useState<MainTabType>('home');
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(DEMO_USER);
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
+  const [bookingInitialMode, setBookingInitialMode] =
+    useState<BookingViewMode>('wizard');
+
   const [selectedHairStyle, setSelectedHairStyle] =
     useState<HairStyleItem | null>(null);
-  const [selectedStaff, setSelectedStaff] = useState<StaffItem | null>(null);
   const [aiTryOnTarget, setAiTryOnTarget] = useState<HairStyleItem | null>(
     null,
   );
-  const [bookingService, setBookingService] = useState<ServiceItem | null>(
-    null,
-  );
+  const [initialBookingService, setInitialBookingService] =
+    useState<ServiceItem | null>(null);
+  const [isReviewOpen, setIsReviewOpen] = useState<boolean>(false);
+  const [reviewTargetAppt, setReviewTargetAppt] =
+    useState<AppointmentRecord | null>(null);
+
+  const handleOpenReview = (appt?: AppointmentRecord | null) => {
+    setSelectedHairStyle(null);
+    setReviewTargetAppt(appt || null);
+    setIsReviewOpen(true);
+  };
 
   const handleSelectHairStyle = (item: HairStyleItem) => {
     setSelectedHairStyle(item);
   };
 
-  const handleBackFromHairStyleDetail = () => {
+  const handleBackFromDetail = () => {
     setSelectedHairStyle(null);
-  };
-
-  const handleSelectStaff = (staff: StaffItem) => {
-    setSelectedStaff(staff);
-  };
-
-  const handleBackFromStaffDetail = () => {
-    setSelectedStaff(null);
   };
 
   const handleTryAI = (item: HairStyleItem) => {
     setAiTryOnTarget(item);
+  };
+
+  const handleStartBookingWithService = (service?: ServiceItem) => {
+    if (service) {
+      setInitialBookingService(service);
+      toast.success(`Đã chọn "${service.name}". Đang tải khung giờ trống...`, 'Đặt lịch hẹn');
+    }
+    setSelectedHairStyle(null);
+    setBookingInitialMode('wizard');
+    setCurrentTab('booking');
   };
 
   const handleBookFromHairStyle = (
@@ -51,120 +95,199 @@ function App() {
   ) => {
     const bookingItem: ServiceItem = {
       id: 'hs_booking_' + item.id,
-      name: serviceName ? `${item.name} (${serviceName})` : item.name,
+      name: serviceName || 'Cắt tóc nữ',
       category: 'cut',
       categoryName: item.genderLabel,
-      durationMinutes: 60,
+      durationMinutes: 45,
       price: item.priceFrom,
       priceFormatted: item.priceFromFormatted,
       iconType: 'scissors',
       description: item.description,
     };
-    setBookingService(bookingItem);
+    handleStartBookingWithService(bookingItem);
   };
 
-  const handleBookStaff = (staff: StaffItem) => {
-    const bookingItem: ServiceItem = {
-      id: 'staff_booking_' + staff.id,
-      name: `Đặt lịch cùng ${staff.fullName} (${staff.title})`,
-      category: 'styling',
-      categoryName: 'Chuyên gia Stylist',
-      durationMinutes: 60,
-      price: 200000,
-      priceFormatted: '200.000đ',
-      iconType: 'barber',
-      description: staff.bio,
-    };
-    setBookingService(bookingItem);
+  const handleOpenBookingFlow = () => {
+    setSelectedHairStyle(null);
+    setBookingInitialMode('wizard');
+    setCurrentTab('booking');
   };
 
-  const isDetailViewActive = selectedHairStyle !== null || selectedStaff !== null;
+  const handleOpenAppointments = () => {
+    setSelectedHairStyle(null);
+    setBookingInitialMode('my_appointments');
+    setCurrentTab('booking');
+  };
+
+  const handleSidebarNavigate = (
+    target:
+      | 'home'
+      | 'services'
+      | 'hairstyles'
+      | 'booking'
+      | 'profile'
+      | 'my_appointments'
+      | 'reviews',
+  ) => {
+    setIsSidebarOpen(false);
+    setSelectedHairStyle(null);
+    if (target === 'reviews') {
+      handleOpenReview(null);
+    } else if (target === 'my_appointments') {
+      setIsReviewOpen(false);
+      handleOpenAppointments();
+    } else {
+      setIsReviewOpen(false);
+      setBookingInitialMode('wizard');
+      setCurrentTab(target);
+    }
+  };
 
   return (
-    <SafeAreaProvider>
+    <View style={[styles.container, { paddingTop: topPadding }]}>
       <StatusBar barStyle="light-content" />
 
-      <View style={styles.container}>
-        {/* Main Content Area */}
-        <View style={styles.screenContainer}>
-          {currentTab === 'services' ? (
-            <ServicesScreen />
-          ) : currentTab === 'hairstyles' ? (
-            selectedHairStyle ? (
-              <HairStyleDetailScreen
-                hairStyle={selectedHairStyle}
-                onBack={handleBackFromHairStyleDetail}
-                onBookPress={handleBookFromHairStyle}
-                onTryAIPress={handleTryAI}
-              />
-            ) : (
-              <HairStylesScreen
-                onSelectHairStyle={handleSelectHairStyle}
-                onTryAI={handleTryAI}
-                onBookPress={() =>
-                  Alert.alert(
-                    'Đặt lịch hẹn nhanh',
-                    'Chọn kiểu tóc để tiếp tục đặt lịch cùng stylist chuyên môn!',
-                  )
-                }
-              />
-            )
-          ) : selectedStaff ? (
-            <StaffDetailScreen
-              staffItem={selectedStaff}
-              onBack={handleBackFromStaffDetail}
-              onBookStaff={handleBookStaff}
-            />
-          ) : (
-            <StaffsScreen
-              onSelectStaff={handleSelectStaff}
-              onOpenBooking={() =>
-                Alert.alert(
-                  'Đặt lịch hẹn salon',
-                  'Vui lòng chọn Stylist yêu thích hoặc kiểu tóc để đặt lịch nhé!',
-                )
-              }
-            />
-          )}
-        </View>
-
-        {/* Bottom Tab Bar (shown when not in detail screen) */}
-        {!isDetailViewActive && (
-          <BottomTabBar
-            currentTab={currentTab}
-            onTabChange={(tab) => {
-              setCurrentTab(tab);
-              setSelectedHairStyle(null);
-              setSelectedStaff(null);
+      {/* Main Content Area */}
+      <View style={styles.screenContainer}>
+        {isReviewOpen ? (
+          <ReviewScreen
+            appointment={reviewTargetAppt}
+            user={currentUser}
+            onBack={() => setIsReviewOpen(false)}
+            onMenuPress={() => setIsSidebarOpen(true)}
+            onNavigateBooking={() => {
+              setIsReviewOpen(false);
+              handleOpenBookingFlow();
             }}
           />
+        ) : currentTab === 'home' ? (
+          <HomeScreen
+            onMenuPress={() => setIsSidebarOpen(true)}
+            onOpenAppointments={handleOpenAppointments}
+            onOpenBooking={handleOpenBookingFlow}
+            onOpenAIModal={() => setAiTryOnTarget(MOCK_HAIRSTYLES[0])}
+            onSeeAllServices={() => setCurrentTab('services')}
+            onSeeAllHairstyles={() => setCurrentTab('hairstyles')}
+            onSelectService={handleStartBookingWithService}
+            onSelectHairstyle={handleSelectHairStyle}
+          />
+        ) : currentTab === 'services' ? (
+          <ServicesScreen
+            onStartBooking={handleStartBookingWithService}
+            onMenuPress={() => setIsSidebarOpen(true)}
+          />
+        ) : currentTab === 'hairstyles' ? (
+          selectedHairStyle ? (
+            <HairStyleDetailScreen
+              hairStyle={selectedHairStyle}
+              onBack={handleBackFromDetail}
+              onBookPress={handleBookFromHairStyle}
+              onTryAIPress={handleTryAI}
+            />
+          ) : (
+            <HairStylesScreen
+              onSelectHairStyle={handleSelectHairStyle}
+              onTryAI={handleTryAI}
+              onBookPress={handleOpenBookingFlow}
+              onMenuPress={() => setIsSidebarOpen(true)}
+            />
+          )
+        ) : currentTab === 'booking' ? (
+          <BookingScreen
+            user={currentUser}
+            initialService={initialBookingService}
+            initialViewMode={bookingInitialMode}
+            onMenuPress={() => setIsSidebarOpen(true)}
+            onClearInitialService={() => setInitialBookingService(null)}
+            onNavigateHome={() => setCurrentTab('home')}
+            onOpenReview={handleOpenReview}
+          />
+        ) : currentUser ? (
+          /* Tab: Profile (Logged in) */
+          <ProfileScreen
+            user={currentUser}
+            onProfileUpdated={(updated) => setCurrentUser(updated)}
+            onLogout={() => {
+              setCurrentUser(null);
+              setAuthMode('login');
+            }}
+            onBookingPress={handleOpenBookingFlow}
+            onMenuPress={() => setIsSidebarOpen(true)}
+          />
+        ) : authMode === 'register' ? (
+          /* Tab: Register */
+          <RegisterScreen
+            onSuccess={(user) => {
+              setCurrentUser(user);
+            }}
+            onNavigateToLogin={() => setAuthMode('login')}
+            onBookingPress={handleOpenBookingFlow}
+            onMenuPress={() => setIsSidebarOpen(true)}
+          />
+        ) : (
+          /* Tab: Login */
+          <LoginScreen
+            onSuccess={(user) => {
+              setCurrentUser(user);
+            }}
+            onNavigateToRegister={() => setAuthMode('register')}
+            onBookingPress={handleOpenBookingFlow}
+            onMenuPress={() => setIsSidebarOpen(true)}
+          />
         )}
-
-        {/* AI Try-On Modal */}
-        <AITryOnModal
-          visible={aiTryOnTarget !== null}
-          hairStyle={aiTryOnTarget}
-          onClose={() => setAiTryOnTarget(null)}
-          onBookNow={(hs) => {
-            setAiTryOnTarget(null);
-            handleBookFromHairStyle(hs);
-          }}
-        />
-
-        {/* Booking Confirmation Modal */}
-        <BookingModal
-          visible={bookingService !== null}
-          service={bookingService}
-          onClose={() => setBookingService(null)}
-          onConfirm={(svc) => {
-            setBookingService(null);
-            Alert.alert(
-              'Đặt lịch thành công',
-              `Bạn đã đăng ký: "${svc.name}". Salon sẽ liên hệ quý khách trong ít phút!`,
-            );
-          }}
-        />
       </View>
+
+      {/* Bottom Tab Bar (shown when not viewing hairstyle detail or review screen) */}
+      {!selectedHairStyle && !isReviewOpen && (
+        <BottomTabBar
+          currentTab={currentTab}
+          onTabChange={(tab) => {
+            setIsReviewOpen(false);
+            setCurrentTab(tab);
+            setSelectedHairStyle(null);
+            if (tab === 'booking') {
+              setBookingInitialMode('wizard');
+            }
+          }}
+        />
+      )}
+
+      {/* Sidebar Drawer Navigation */}
+      <SidebarDrawer
+        visible={isSidebarOpen}
+        user={currentUser}
+        onClose={() => setIsSidebarOpen(false)}
+        onNavigate={handleSidebarNavigate}
+        onLogout={() => {
+          setCurrentUser(null);
+          setAuthMode('login');
+          setIsSidebarOpen(false);
+          toast.info('Bạn đã đăng xuất khỏi tài khoản thành công', 'Đăng xuất');
+        }}
+      />
+
+      {/* AI Try-On Modal */}
+      <AITryOnModal
+        visible={aiTryOnTarget !== null}
+        hairStyle={aiTryOnTarget}
+        onClose={() => setAiTryOnTarget(null)}
+        onBookNow={(hs) => {
+          setAiTryOnTarget(null);
+          handleBookFromHairStyle(hs);
+        }}
+      />
+    </View>
+  );
+}
+
+function App() {
+  return (
+    <SafeAreaProvider>
+      <ToastProvider>
+        <DialogProvider>
+          <MainApp />
+        </DialogProvider>
+      </ToastProvider>
     </SafeAreaProvider>
   );
 }
@@ -172,7 +295,7 @@ function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#07101E',
+    backgroundColor: '#050B17',
   },
   screenContainer: {
     flex: 1,

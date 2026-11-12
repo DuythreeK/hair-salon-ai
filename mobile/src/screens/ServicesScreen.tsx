@@ -22,10 +22,20 @@ import { ServiceDetailScreen } from './ServiceDetailScreen';
 import { CATEGORIES } from '../services/mockData';
 import { fetchServices } from '../services/api';
 import { ServiceCategory, ServiceItem } from '../types/service';
+import { useToast } from '../components/Toast';
 
 const ITEMS_PER_PAGE = 8;
 
-export const ServicesScreen: React.FC = () => {
+interface ServicesScreenProps {
+  onStartBooking?: (service?: ServiceItem) => void;
+  onMenuPress?: () => void;
+}
+
+export const ServicesScreen: React.FC<ServicesScreenProps> = ({
+  onStartBooking,
+  onMenuPress,
+}) => {
+  const toast = useToast();
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] =
@@ -115,28 +125,34 @@ export const ServicesScreen: React.FC = () => {
   };
 
   const handleBookPress = (service: ServiceItem) => {
+    if (onStartBooking) {
+      setIsDetailVisible(false);
+      onStartBooking(service);
+      return;
+    }
     setSelectedService(service);
     setModalVisible(true);
   };
 
   const handleConfirmBooking = (service: ServiceItem) => {
     setModalVisible(false);
-    Alert.alert(
+    if (onStartBooking) {
+      onStartBooking(service);
+      return;
+    }
+    toast.success(
+      `Bạn đã chọn dịch vụ "${service.name}". Chuyển sang bước chọn Stylist và ngày giờ!`,
       'Đặt lịch thành công',
-      `Bạn đã chọn dịch vụ "${service.name}". Chuyển sang bước chọn Stylist và ngày giờ phù hợp!`,
-      [{ text: 'Đồng ý' }],
     );
   };
 
   const handleFabPress = () => {
+    if (onStartBooking) {
+      onStartBooking(services[0]);
+      return;
+    }
     if (services.length > 0) {
       handleOpenDetail(services[0]);
-    } else {
-      Alert.alert(
-        'Đặt lịch hẹn nhanh',
-        'Vui lòng chọn dịch vụ từ danh sách để tiếp tục đặt lịch cùng chuyên gia tạo mẫu tóc.',
-        [{ text: 'Đã hiểu' }],
-      );
     }
   };
 
@@ -154,11 +170,12 @@ export const ServicesScreen: React.FC = () => {
   const renderHeader = () => (
     <View>
       <Header
-        onMenuPress={() =>
-          Alert.alert('Menu', 'Mở thanh điều hướng Salon Hair AI')
+        onMenuPress={
+          onMenuPress ||
+          (() => toast.info('Mở thanh điều hướng Salon Hair AI', 'Menu'))
         }
         onNotificationPress={() =>
-          Alert.alert('Thông báo', 'Bạn có 1 thông báo mới từ salon!')
+          toast.info('Bạn có 1 thông báo ưu đãi mới từ salon!', 'Thông báo')
         }
       />
 
@@ -238,7 +255,7 @@ export const ServicesScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <StatusBar barStyle="light-content" />
 
       <View style={styles.container}>
@@ -280,7 +297,7 @@ export const ServicesScreen: React.FC = () => {
           onConfirm={handleConfirmBooking}
         />
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 

@@ -12,6 +12,7 @@ import {
 import axios from 'axios';
 import { HairStyleItem } from '../types/hairstyle';
 import { HairstyleAvatar } from './HairstyleAvatar';
+import { useToast } from './Toast';
 
 interface AITryOnModalProps {
   visible: boolean;
@@ -35,6 +36,7 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
   onClose,
   onBookNow,
 }) => {
+  const toast = useToast();
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
   const [geminiResult, setGeminiResult] = useState<GeminiAnalysisState | null>(null);
@@ -91,7 +93,7 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
   };
 
   const handleSaveResult = () => {
-    Alert.alert('Thành công', 'Đã lưu kết quả thử kiểu tóc vào hồ sơ của bạn!');
+    toast.success('Đã lưu kết quả thử kiểu tóc vào hồ sơ của bạn!', 'Thành công');
   };
 
   return (

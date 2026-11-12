@@ -2,7 +2,6 @@ import {
   Entity,
   PrimaryGeneratedColumn,
   Column,
-  CreateDateColumn,
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
@@ -31,9 +30,6 @@ export class Payment {
 
   @Column({ type: 'varchar', length: 100, nullable: true })
   transactionCode: string | null;
-
-  @CreateDateColumn({ type: 'timestamp', nullable: false })
-  paidAt: Date;
 
   @ManyToOne(() => Invoice, (invoice) => invoice.payments, {
     onDelete: 'RESTRICT',

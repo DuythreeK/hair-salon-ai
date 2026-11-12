@@ -2,7 +2,7 @@ import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ServicesService } from './services.service';
 import { GetServicesQueryDto } from './dto/get-services-query.dto';
 
-@Controller('services')
+@Controller(['services', 'api/v1/services'])
 export class ServicesController {
   constructor(private readonly servicesService: ServicesService) {}
 

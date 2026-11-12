@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import * as path from 'path';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -21,12 +22,18 @@ import { ChatMessagesModule } from './chat-messages/chat-messages.module';
 import { AdminModule } from './admin/admin.module';
 import { CommonModule } from './common/common.module';
 import { GeminiModule } from './gemini/gemini.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
+      envFilePath: [
+        '.env',
+        'backend/.env',
+        path.resolve(__dirname, '../.env'),
+        path.resolve(__dirname, '../../.env'),
+      ],
     }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
@@ -62,6 +69,7 @@ import { GeminiModule } from './gemini/gemini.module';
     AdminModule,
     CommonModule,
     GeminiModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -31,8 +31,11 @@ export class HairStylesService {
   }
 
   async findOne(id: string): Promise<HairStyle> {
-    if (!id || isNaN(Number(id)) || Number(id) <= 0) {
-      throw new BadRequestException(`ID "${id}" không hợp lệ (phải là số nguyên dương).`);
+    const isValidId =
+      /^\d+$/.test(id) ||
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (!isValidId) {
+      throw new BadRequestException(`ID "${id}" không hợp lệ.`);
     }
 
     const hairStyle = await this.hairStyleRepository.findOne({

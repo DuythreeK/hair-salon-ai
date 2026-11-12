@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Service } from './entities/service.entity';
@@ -13,11 +18,35 @@ export interface PaginatedServicesResponse {
 }
 
 @Injectable()
-export class ServicesService {
+export class ServicesService implements OnModuleInit {
   constructor(
     @InjectRepository(Service)
     private readonly serviceRepository: Repository<Service>,
   ) {}
+
+  async onModuleInit(): Promise<void> {
+    try {
+      const cols: any[] = await this.serviceRepository.query(
+        'SHOW COLUMNS FROM `services` LIKE "category"',
+      );
+      if (!cols || cols.length === 0) {
+        await this.serviceRepository.query(
+          'ALTER TABLE `services` ADD COLUMN `category` VARCHAR(50) NULL AFTER `name`',
+        );
+      }
+
+      const ratingCols: any[] = await this.serviceRepository.query(
+        'SHOW COLUMNS FROM `services` LIKE "ratingAvg"',
+      );
+      if (!ratingCols || ratingCols.length === 0) {
+        await this.serviceRepository.query(
+          'ALTER TABLE `services` ADD COLUMN `ratingAvg` DECIMAL(3,2) NOT NULL DEFAULT 5.00, ADD COLUMN `reviewCount` INT NOT NULL DEFAULT 0',
+        );
+      }
+    } catch {
+      // Ignore if running in unit test mock or non-MySQL context
+    }
+  }
 
   async findAll(query: GetServicesQueryDto): Promise<PaginatedServicesResponse> {
     const page = Math.max(1, Number(query.page) || 1);
@@ -26,7 +55,7 @@ export class ServicesService {
 
     const queryBuilder = this.serviceRepository
       .createQueryBuilder('service')
-      .where('service.isAvailable = :isAvailable', { isAvailable: true });
+      .where('service.isAvailable = :isAvailable', { isAvailable: 1 });
 
     if (query.category && query.category !== 'all') {
       queryBuilder.andWhere('service.category = :category', {
@@ -57,9 +86,10 @@ export class ServicesService {
   }
 
   async findOne(id: string): Promise<Service> {
-    // Validate UUID format trước khi query DB
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!uuidRegex.test(id)) {
+    const isValidId =
+      /^\d+$/.test(id) ||
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (!isValidId) {
       throw new BadRequestException(`ID "${id}" không hợp lệ.`);
     }
 

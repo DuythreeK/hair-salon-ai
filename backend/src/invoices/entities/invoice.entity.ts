@@ -8,7 +8,6 @@ import {
 } from 'typeorm';
 import { Appointment } from '../../appointments/entities/appointment.entity';
 import { Payment } from '../../payments/entities/payment.entity';
-import { PaymentMethod } from '../../common/enums/payment-method.enum';
 import { PaymentStatus } from '../../common/enums/payment-status.enum';
 import { ColumnNumericTransformer } from '../../common/transformers/column-numeric.transformer';
 
@@ -28,13 +27,6 @@ export class Invoice {
     transformer: new ColumnNumericTransformer(),
   })
   amount: number;
-
-  @Column({
-    type: 'enum',
-    enum: PaymentMethod,
-    nullable: false,
-  })
-  paymentMethod: PaymentMethod;
 
   @Column({
     type: 'enum',

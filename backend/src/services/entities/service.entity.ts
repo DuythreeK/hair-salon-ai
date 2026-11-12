@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
 import { StaffSkill } from '../../staff-skills/entities/staff-skill.entity';
 import { AppointmentDetail } from '../../appointment-details/entities/appointment-detail.entity';
+import { Review } from '../../reviews/entities/review.entity';
 import { ColumnNumericTransformer } from '../../common/transformers/column-numeric.transformer';
 
 @Entity('services')
@@ -35,9 +36,25 @@ export class Service {
   @Column({ type: 'int', nullable: false, default: 1 })
   isAvailable: number;
 
+  @Column({
+    type: 'decimal',
+    precision: 3,
+    scale: 2,
+    nullable: false,
+    default: 5.0,
+    transformer: new ColumnNumericTransformer(),
+  })
+  ratingAvg: number;
+
+  @Column({ type: 'int', nullable: false, default: 0 })
+  reviewCount: number;
+
   @OneToMany(() => StaffSkill, (staffSkill) => staffSkill.service)
   staffSkills: StaffSkill[];
 
   @OneToMany(() => AppointmentDetail, (detail) => detail.service)
   appointmentDetails: AppointmentDetail[];
+
+  @OneToMany(() => Review, (review) => review.service)
+  reviews: Review[];
 }
