@@ -191,3 +191,242 @@ export const MOCK_SERVICES: ServiceItem[] = [
     description: 'Bới tóc cài voan hoa lộng lẫy ngày trọng đại',
   },
 ];
+
+export const MOCK_STAFFS: import('../types/staff').StaffDetail[] = [
+  {
+    id: '3',
+    fullName: 'Nguyễn Minh Anh',
+    title: 'Stylist cao cấp',
+    avatarType: 'minhanh',
+    experienceYears: 8,
+    ratingAvg: 4.9,
+    reviewCount: 214,
+    appointmentCount: '1.8K',
+    bio: 'Chuyên cắt layer, uốn sóng và tạo kiểu hiện đại. Từng đạt giải Stylist của năm 2024.',
+    specializedHairStyles: [
+      { id: 'h1', name: 'Layer nữ' },
+      { id: 'h2', name: 'Tóc dài gợn sóng' },
+      { id: 'h3', name: 'Uốn xoăn sóng' },
+    ],
+    hairStyles: [
+      {
+        id: 'h1',
+        name: 'Layer nữ',
+        imageUrl: 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?w=600',
+        avatarType: 'layer',
+      },
+      {
+        id: 'h2',
+        name: 'Tóc dài gợn sóng',
+        imageUrl: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?w=600',
+        avatarType: 'wavy',
+      },
+      {
+        id: 'h3',
+        name: 'Uốn xoăn sóng',
+        imageUrl: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=600',
+        avatarType: 'curly',
+      },
+    ],
+    recentReviews: [
+      {
+        id: 'r1',
+        customerName: 'Nguyễn Thị Mai',
+        rating: 5,
+        comment: 'Chị làm tóc rất tỉ mỉ, kiểu tóc đúng ý mình. Sẽ quay lại!',
+      },
+      {
+        id: 'r2',
+        customerName: 'Trần Văn Hùng',
+        rating: 5,
+        comment: 'Chị làm tóc rất tỉ mỉ, kiểu tóc đúng ý mình. Sẽ quay lại!',
+      },
+    ],
+  },
+  {
+    id: '4',
+    fullName: 'Trần Quốc Bảo',
+    title: 'Barber',
+    avatarType: 'quocbao',
+    experienceYears: 6,
+    ratingAvg: 4.8,
+    reviewCount: 142,
+    appointmentCount: '1.2K',
+    bio: 'Barber chuyên nghiệp với kỹ thuật cắt Fade và Undercut chuẩn nét châu Âu.',
+    specializedHairStyles: [
+      { id: 'h4', name: 'Undercut' },
+      { id: 'h5', name: 'Fade nam' },
+    ],
+    hairStyles: [
+      {
+        id: 'h4',
+        name: 'Undercut',
+        imageUrl: 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?w=600',
+        avatarType: 'undercut',
+      },
+      {
+        id: 'h5',
+        name: 'Fade nam',
+        imageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600',
+        avatarType: 'fade',
+      },
+    ],
+    recentReviews: [
+      {
+        id: 'r3',
+        customerName: 'Lê Hoàng Long',
+        rating: 5,
+        comment: 'Cắt Fade cực chuẩn và sắc nét. Cảm giác rất ưng ý!',
+      },
+    ],
+  },
+  {
+    id: '5',
+    fullName: 'Lê Thu Hà',
+    title: 'Chuyên gia nhuộm',
+    avatarType: 'thuha',
+    experienceYears: 7,
+    ratingAvg: 4.7,
+    reviewCount: 98,
+    appointmentCount: '950',
+    bio: 'Chuyên gia nhuộm tóc và uốn xoăn sóng, phối màu thời thượng nâng tông da.',
+    specializedHairStyles: [
+      { id: 'h2', name: 'Tóc dài gợn sóng' },
+      { id: 'h3', name: 'Uốn xoăn sóng' },
+    ],
+    hairStyles: [
+      {
+        id: 'h2',
+        name: 'Tóc dài gợn sóng',
+        imageUrl: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?w=600',
+        avatarType: 'wavy',
+      },
+      {
+        id: 'h3',
+        name: 'Uốn xoăn sóng',
+        imageUrl: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=600',
+        avatarType: 'curly',
+      },
+    ],
+    recentReviews: [
+      {
+        id: 'r4',
+        customerName: 'Đặng Thanh Tâm',
+        rating: 5,
+        comment: 'Màu nhuộm lên đều đẹp, tóc không hề bị khô xơ!',
+      },
+    ],
+  },
+  {
+    id: '6',
+    fullName: 'Phạm Hoàng Nam',
+    title: 'Stylist',
+    avatarType: 'hoangnam',
+    experienceYears: 4,
+    ratingAvg: 4.6,
+    reviewCount: 75,
+    appointmentCount: '620',
+    bio: 'Tạo mẫu tóc nam trẻ trung dẫn đầu xu hướng Hàn Quốc: Side part, Mullet.',
+    specializedHairStyles: [
+      { id: 'h6', name: 'Side part' },
+      { id: 'h7', name: 'Mullet' },
+    ],
+    hairStyles: [
+      {
+        id: 'h6',
+        name: 'Side part',
+        imageUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=600',
+        avatarType: 'sidepart',
+      },
+      {
+        id: 'h7',
+        name: 'Mullet',
+        imageUrl: 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?w=600',
+        avatarType: 'mullet',
+      },
+    ],
+    recentReviews: [
+      {
+        id: 'r5',
+        customerName: 'Vũ Đức Thịnh',
+        rating: 5,
+        comment: 'Tư vấn nhiệt tình, cắt Side part rất vào nếp tự nhiên.',
+      },
+    ],
+  },
+  {
+    id: '7',
+    fullName: 'Vũ Ngọc Lan',
+    title: 'Chuyên gia uốn',
+    avatarType: 'ngoclan',
+    experienceYears: 9,
+    ratingAvg: 4.9,
+    reviewCount: 186,
+    appointmentCount: '1.5K',
+    bio: 'Kinh nghiệm 9 năm uốn sóng bồng bềnh, giữ nếp lâu và phục hồi hư tổn.',
+    specializedHairStyles: [
+      { id: 'h3', name: 'Uốn xoăn sóng' },
+      { id: 'h2', name: 'Tóc dài gợn sóng' },
+    ],
+    hairStyles: [
+      {
+        id: 'h3',
+        name: 'Uốn xoăn sóng',
+        imageUrl: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=600',
+        avatarType: 'curly',
+      },
+      {
+        id: 'h2',
+        name: 'Tóc dài gợn sóng',
+        imageUrl: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?w=600',
+        avatarType: 'wavy',
+      },
+    ],
+    recentReviews: [
+      {
+        id: 'r6',
+        customerName: 'Hoàng Kim Dung',
+        rating: 5,
+        comment: 'Chị Lan uốn tóc siêu đẹp, lọn sóng giữ nếp cả nửa năm!',
+      },
+    ],
+  },
+  {
+    id: '8',
+    fullName: 'Đặng Tuấn Kiệt',
+    title: 'Barber',
+    avatarType: 'tuankiet',
+    experienceYears: 5,
+    ratingAvg: 4.5,
+    reviewCount: 62,
+    appointmentCount: '510',
+    bio: 'Kỹ thuật cạo Fade mượt mà và Undercut góc cạnh đầy nam tính.',
+    specializedHairStyles: [
+      { id: 'h5', name: 'Fade nam' },
+      { id: 'h4', name: 'Undercut' },
+    ],
+    hairStyles: [
+      {
+        id: 'h5',
+        name: 'Fade nam',
+        imageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600',
+        avatarType: 'fade',
+      },
+      {
+        id: 'h4',
+        name: 'Undercut',
+        imageUrl: 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?w=600',
+        avatarType: 'undercut',
+      },
+    ],
+    recentReviews: [
+      {
+        id: 'r7',
+        customerName: 'Bùi Gia Huy',
+        rating: 5,
+        comment: 'Barber trẻ nhưng tay nghề cạo tỉ mỉ và rất kỹ.',
+      },
+    ],
+  },
+];
+
