@@ -58,6 +58,50 @@ const getCategoryTitle = (categoryId?: string | null): string => {
   return cat ? cat.title : 'Khác';
 };
 
+export interface ServiceCategoryGroup {
+  category: string;
+  title: string;
+  services: ServiceItem[];
+}
+
+const CATEGORY_ORDER: string[] = [
+  'cut',
+  'curl-straighten',
+  'dye',
+  'treatment',
+  'shampoo',
+  'styling',
+];
+
+export const groupServicesByCategory = (
+  services: ServiceItem[],
+): ServiceCategoryGroup[] => {
+  const map = new Map<string, ServiceItem[]>();
+  services.forEach((svc) => {
+    const key = svc.category || 'other';
+    const list = map.get(key);
+    if (list) {
+      list.push(svc);
+    } else {
+      map.set(key, [svc]);
+    }
+  });
+
+  const keys = Array.from(map.keys()).sort((a, b) => {
+    const idxA = CATEGORY_ORDER.indexOf(a);
+    const idxB = CATEGORY_ORDER.indexOf(b);
+    const orderA = idxA === -1 ? 999 : idxA;
+    const orderB = idxB === -1 ? 999 : idxB;
+    return orderA - orderB;
+  });
+
+  return keys.map((key) => ({
+    category: key,
+    title: getCategoryTitle(key),
+    services: map.get(key) || [],
+  }));
+};
+
 export const transformBackendService = (raw: BackendService): ServiceItem => {
   const priceNum = typeof raw.price === 'string' ? parseFloat(raw.price) : raw.price;
   const category = (raw.category as ServiceCategory) || 'cut';

@@ -74,6 +74,7 @@ export interface AppointmentRecord {
   discountAmount: number;
   totalPrice: number;
   status: AppointmentStatusType;
+  isNotificationRead?: boolean;
   services: BookedServiceSummary[];
   note?: string;
   location: string;

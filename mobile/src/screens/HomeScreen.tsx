@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -8,7 +8,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { MOCK_SERVICES } from '../services/mockData';
-import { MOCK_HAIRSTYLES } from '../services/mockHairstyles';
+import { fetchHairStylesApi } from '../services/aiTryOnApi';
 import { ServiceItem } from '../types/service';
 import { HairStyleItem } from '../types/hairstyle';
 import { ServiceIcon } from '../components/ServiceIcon';
@@ -21,6 +21,8 @@ const CARD_WIDTH = (width - 32 - GRID_GAP) / 2;
 
 interface HomeScreenProps {
   onMenuPress: () => void;
+  onNotificationPress?: () => void;
+  hasUnreadNotifications?: boolean;
   onOpenAppointments: () => void;
   onOpenBooking: () => void;
   onOpenAIModal: () => void;
@@ -32,6 +34,8 @@ interface HomeScreenProps {
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onMenuPress,
+  onNotificationPress,
+  hasUnreadNotifications = false,
   onOpenAppointments,
   onOpenBooking,
   onOpenAIModal,
@@ -41,7 +45,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onSelectHairstyle,
 }) => {
   const featuredServices = MOCK_SERVICES.slice(0, 4);
-  const popularHairstyles = MOCK_HAIRSTYLES.slice(0, 4);
+  const [popularHairstyles, setPopularHairstyles] = useState<HairStyleItem[]>(
+    [],
+  );
+
+  useEffect(() => {
+    let mounted = true;
+    fetchHairStylesApi().then((list) => {
+      if (mounted) {
+        setPopularHairstyles(list.slice(0, 4));
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   return (
     <View style={styles.container}>
@@ -63,11 +81,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         <TouchableOpacity
           style={styles.iconButton}
-          onPress={onOpenAppointments}
+          onPress={onNotificationPress || onOpenAppointments}
           activeOpacity={0.7}
         >
           <AppIcon name="bell" size={18} color="#94A3B8" />
-          <View style={styles.badgeDot} />
+          {hasUnreadNotifications && <View style={styles.badgeDot} />}
         </TouchableOpacity>
       </View>
 
@@ -197,7 +215,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               activeOpacity={0.75}
             >
               <View style={styles.hairAvatarBox}>
-                <HairstyleAvatar type={hair.avatarType} size={90} />
+                <HairstyleAvatar
+                  uri={hair.imageUrl}
+                  type={hair.avatarType}
+                  size={90}
+                />
               </View>
               <Text style={styles.hairName} numberOfLines={1}>
                 {hair.name}

@@ -13,6 +13,7 @@ import axios from 'axios';
 import { StaffDetail, StaffItem } from '../types/staff';
 import { StaffAvatar } from '../components/StaffAvatar';
 import { HairstyleAvatar } from '../components/HairstyleAvatar';
+import { AppIcon } from '../components/AppIcon';
 import { MOCK_STAFFS } from '../services/mockData';
 
 const API_BASE_URL = 'http://localhost:3000';
@@ -102,14 +103,14 @@ export const StaffDetailScreen: React.FC<StaffDetailScreenProps> = ({
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
 
-      {/* Top Bar matching Image 2 */}
+      {/* Top Bar */}
       <View style={styles.topBar}>
         <TouchableOpacity style={styles.topIconBtn} onPress={onBack} activeOpacity={0.7}>
-          <Text style={styles.backArrowText}>‹</Text>
+          <AppIcon name="chevron-left" size={18} color="#E2E8F0" />
         </TouchableOpacity>
         <Text style={styles.screenTitle}>Nhân viên</Text>
         <TouchableOpacity style={styles.topIconBtn} activeOpacity={0.7}>
-          <Text style={styles.bellText}>🔔</Text>
+          <AppIcon name="bell" size={18} color="#94A3B8" />
         </TouchableOpacity>
       </View>
 
@@ -136,7 +137,7 @@ export const StaffDetailScreen: React.FC<StaffDetailScreenProps> = ({
 
             {/* Stars & rating count */}
             <View style={styles.ratingRow}>
-              <Text style={styles.starText}>★★★★★</Text>
+              <AppIcon name="star" size={13} color="#FBBF24" />
               <Text style={styles.ratingNumber}>
                 {Number(currentStaff.ratingAvg).toFixed(1)}{' '}
                 <Text style={styles.reviewCountText}>({currentStaff.reviewCount})</Text>
@@ -162,6 +163,7 @@ export const StaffDetailScreen: React.FC<StaffDetailScreenProps> = ({
               onPress={() => onBookStaff(currentStaff)}
               activeOpacity={0.85}
             >
+              <AppIcon name="calendar" size={16} color="#FFFFFF" />
               <Text style={styles.bookStaffBtnText}>
                 Đặt lịch với {getFirstName(currentStaff.fullName)}
               </Text>
@@ -220,7 +222,12 @@ export const StaffDetailScreen: React.FC<StaffDetailScreenProps> = ({
                 <View style={styles.reviewBody}>
                   <View style={styles.reviewHeaderRow}>
                     <Text style={styles.reviewerName}>{rev.customerName}</Text>
-                    <Text style={styles.reviewStars}>★★★★★</Text>
+                    <View style={styles.reviewRatingPill}>
+                      <AppIcon name="star" size={11} color="#FBBF24" />
+                      <Text style={styles.reviewRatingNum}>
+                        {Number(rev.rating ?? 5).toFixed(1)}
+                      </Text>
+                    </View>
                   </View>
                   <Text style={styles.reviewComment}>{rev.comment}</Text>
                 </View>
@@ -236,7 +243,8 @@ export const StaffDetailScreen: React.FC<StaffDetailScreenProps> = ({
         onPress={() => onBookStaff(currentStaff)}
         activeOpacity={0.85}
       >
-        <Text style={styles.floatingBtnText}>✂ Đặt lịch</Text>
+        <AppIcon name="scissors" size={16} color="#FFFFFF" />
+        <Text style={styles.floatingBtnText}>Đặt lịch</Text>
       </TouchableOpacity>
     </View>
   );
@@ -355,10 +363,13 @@ const styles = StyleSheet.create({
   },
   bookStaffBtn: {
     width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
     backgroundColor: '#3B82F6',
     borderRadius: 14,
     paddingVertical: 12,
-    alignItems: 'center',
     marginTop: 16,
   },
   bookStaffBtnText: {
@@ -441,10 +452,19 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '700',
   },
-  reviewStars: {
-    color: '#F59E0B',
-    fontSize: 11,
-    letterSpacing: 1,
+  reviewRatingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(251, 191, 36, 0.12)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  reviewRatingNum: {
+    color: '#FBBF24',
+    fontSize: 11.5,
+    fontWeight: '700',
   },
   reviewComment: {
     color: '#8E9CAE',
@@ -465,6 +485,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 16,
     bottom: 84,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
     backgroundColor: '#3B82F6',
     borderRadius: 20,
     paddingVertical: 9,

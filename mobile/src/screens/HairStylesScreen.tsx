@@ -1,18 +1,19 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
   FlatList,
   StyleSheet,
-  SafeAreaView,
   StatusBar,
   TouchableOpacity,
-  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { HairFilterTabs } from '../components/HairFilterTabs';
 import { HairStyleCard } from '../components/HairStyleCard';
 import { FloatingBookingButton } from '../components/FloatingBookingButton';
-import { HAIR_FILTER_TABS, MOCK_HAIRSTYLES } from '../services/mockHairstyles';
+import { AppIcon } from '../components/AppIcon';
+import { HAIR_FILTER_TABS } from '../services/mockHairstyles';
+import { fetchHairStylesApi } from '../services/aiTryOnApi';
 import { HairStyleFilter, HairStyleItem } from '../types/hairstyle';
 import { useToast } from '../components/Toast';
 
@@ -21,6 +22,8 @@ interface HairStylesScreenProps {
   onTryAI: (item: HairStyleItem) => void;
   onBookPress?: () => void;
   onMenuPress?: () => void;
+  onNotificationPress?: () => void;
+  hasUnreadNotifications?: boolean;
 }
 
 export const HairStylesScreen: React.FC<HairStylesScreenProps> = ({
@@ -28,12 +31,30 @@ export const HairStylesScreen: React.FC<HairStylesScreenProps> = ({
   onTryAI,
   onBookPress,
   onMenuPress,
+  onNotificationPress,
+  hasUnreadNotifications = false,
 }) => {
   const toast = useToast();
   const [selectedFilter, setSelectedFilter] = useState<HairStyleFilter>('all');
+  const [hairStyles, setHairStyles] = useState<HairStyleItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  const loadHairStyles = useCallback(async () => {
+    setLoading(true);
+    try {
+      const list = await fetchHairStylesApi();
+      setHairStyles(list);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadHairStyles();
+  }, [loadHairStyles]);
 
   const filteredHairStyles = useMemo(() => {
-    return MOCK_HAIRSTYLES.filter((item) => {
+    return hairStyles.filter((item) => {
       switch (selectedFilter) {
         case 'female':
           return item.genderCategory === 'FEMALE';
@@ -48,7 +69,15 @@ export const HairStylesScreen: React.FC<HairStylesScreenProps> = ({
           return true;
       }
     });
-  }, [selectedFilter]);
+  }, [selectedFilter, hairStyles]);
+
+  const gridData = useMemo<Array<HairStyleItem | { id: string; isSpacer: true }>>(
+    () =>
+      filteredHairStyles.length % 2 === 1
+        ? [...filteredHairStyles, { id: '__hairstyle_spacer__', isSpacer: true }]
+        : filteredHairStyles,
+    [filteredHairStyles],
+  );
 
   const renderHeader = () => (
     <View style={styles.headerWrapper}>
@@ -56,7 +85,10 @@ export const HairStylesScreen: React.FC<HairStylesScreenProps> = ({
       <View style={styles.navBar}>
         <TouchableOpacity
           style={styles.iconButton}
-          onPress={onMenuPress || (() => toast.info('Mở thanh điều hướng Salon', 'Menu'))}
+          onPress={
+            onMenuPress ||
+            (() => toast.info('Mở thanh điều hướng Salon', 'Menu'))
+          }
           activeOpacity={0.7}
         >
           <View style={styles.hamburger}>
@@ -70,11 +102,15 @@ export const HairStylesScreen: React.FC<HairStylesScreenProps> = ({
 
         <TouchableOpacity
           style={styles.iconButton}
-          onPress={() => toast.info('Bạn có 1 thông báo mới từ salon!', 'Thông báo')}
+          onPress={
+            onNotificationPress ||
+            (() =>
+              toast.info('Bạn có 1 thông báo mới từ salon!', 'Thông báo'))
+          }
           activeOpacity={0.7}
         >
-          <Text style={styles.bellIcon}>🔔</Text>
-          <View style={styles.notificationBadge} />
+          <AppIcon name="bell" size={18} color="#94A3B8" />
+          {hasUnreadNotifications && <View style={styles.notificationBadge} />}
         </TouchableOpacity>
       </View>
 
@@ -101,31 +137,52 @@ export const HairStylesScreen: React.FC<HairStylesScreenProps> = ({
 
       <View style={styles.container}>
         <FlatList
-          data={filteredHairStyles}
+          data={gridData}
           keyExtractor={(item) => item.id}
           numColumns={2}
           columnWrapperStyle={styles.columnWrapper}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={renderHeader}
-          renderItem={({ item }) => (
-            <HairStyleCard
-              item={item}
-              onPressDetail={onSelectHairStyle}
-              onPressTryAI={onTryAI}
-            />
-          )}
+          ListEmptyComponent={
+            loading ? (
+              <View style={styles.emptyBox}>
+                <ActivityIndicator size="large" color="#38BDF8" />
+                <Text style={styles.emptyText}>Đang tải danh sách kiểu tóc...</Text>
+              </View>
+            ) : (
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyText}>
+                  Chưa có kiểu tóc nào phù hợp.
+                </Text>
+                <TouchableOpacity
+                  style={styles.retryBtn}
+                  onPress={loadHairStyles}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.retryBtnText}>Tải lại</Text>
+                </TouchableOpacity>
+              </View>
+            )
+          }
+          renderItem={({ item }) =>
+            'isSpacer' in item ? (
+              <View style={styles.cardSpacer} />
+            ) : (
+              <HairStyleCard
+                item={item}
+                onPressDetail={onSelectHairStyle}
+                onPressTryAI={onTryAI}
+              />
+            )
+          }
         />
 
         {/* Floating Action Button */}
         <FloatingBookingButton
           onPress={
             onBookPress ||
-            (() =>
-              toast.info(
-                'Đặt lịch hẹn nhanh',
-                'Đặt lịch hẹn nhanh',
-              ))
+            (() => toast.info('Đặt lịch hẹn nhanh', 'Đặt lịch hẹn nhanh'))
           }
         />
       </View>
@@ -180,19 +237,14 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     letterSpacing: 0.3,
   },
-  bellIcon: {
-    fontSize: 17,
-  },
   notificationBadge: {
     position: 'absolute',
-    top: 9,
-    right: 10,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#EF4444',
-    borderWidth: 1.5,
-    borderColor: '#13233C',
+    top: 7,
+    right: 8,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#38BDF8',
   },
   titleSection: {
     paddingHorizontal: 16,
@@ -217,5 +269,33 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 12,
     justifyContent: 'space-between',
+  },
+  cardSpacer: {
+    flex: 1,
+  },
+  emptyBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 48,
+    paddingHorizontal: 24,
+    gap: 12,
+  },
+  emptyText: {
+    color: '#8E9CAE',
+    fontSize: 13.5,
+    textAlign: 'center',
+  },
+  retryBtn: {
+    backgroundColor: '#1E3A5F',
+    borderWidth: 1,
+    borderColor: '#3B82F6',
+    borderRadius: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+  },
+  retryBtnText: {
+    color: '#60A5FA',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

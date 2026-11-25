@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 
 export type IconName =
   | 'home'
@@ -8,14 +8,23 @@ export type IconName =
   | 'services'
   | 'sparkle'
   | 'user'
+  | 'users'
   | 'logout'
   | 'bell'
   | 'clock'
   | 'arrow-right'
+  | 'chevron-left'
   | 'check'
   | 'alert'
   | 'trash'
-  | 'close';
+  | 'close'
+  | 'camera'
+  | 'image'
+  | 'refresh'
+  | 'lock'
+  | 'bookmark'
+  | 'menu'
+  | 'star';
 
 interface AppIconProps {
   name: IconName;
@@ -551,6 +560,334 @@ export const AppIcon: React.FC<AppIconProps> = ({
                 transform: [{ rotate: '-45deg' }],
               }}
             />
+          </View>
+        );
+
+      case 'menu':
+        return (
+          <View
+            style={{
+              width: size,
+              height: size * 0.72,
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+            }}
+          >
+            <View
+              style={{
+                width: size * 0.9,
+                height: strokeWidth,
+                backgroundColor: activeColor,
+                borderRadius: 1,
+              }}
+            />
+            <View
+              style={{
+                width: size * 0.68,
+                height: strokeWidth,
+                backgroundColor: activeColor,
+                borderRadius: 1,
+              }}
+            />
+            <View
+              style={{
+                width: size * 0.9,
+                height: strokeWidth,
+                backgroundColor: activeColor,
+                borderRadius: 1,
+              }}
+            />
+          </View>
+        );
+
+      case 'chevron-left':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            <View
+              style={{
+                width: size * 0.42,
+                height: size * 0.42,
+                borderLeftWidth: strokeWidth + 0.25,
+                borderBottomWidth: strokeWidth + 0.25,
+                borderColor: activeColor,
+                transform: [{ rotate: '45deg' }],
+                marginLeft: size * 0.14,
+              }}
+            />
+          </View>
+        );
+
+      case 'camera':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Top viewfinder bump */}
+            <View
+              style={{
+                position: 'absolute',
+                top: size * 0.14,
+                width: size * 0.34,
+                height: size * 0.16,
+                borderTopWidth: strokeWidth,
+                borderLeftWidth: strokeWidth,
+                borderRightWidth: strokeWidth,
+                borderColor: activeColor,
+                borderTopLeftRadius: 3,
+                borderTopRightRadius: 3,
+              }}
+            />
+            {/* Body */}
+            <View
+              style={{
+                position: 'absolute',
+                bottom: size * 0.14,
+                width: size * 0.86,
+                height: size * 0.58,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+                borderRadius: 4,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {/* Lens */}
+              <View
+                style={{
+                  width: size * 0.32,
+                  height: size * 0.32,
+                  borderRadius: size * 0.16,
+                  borderWidth: strokeWidth,
+                  borderColor: activeColor,
+                }}
+              />
+            </View>
+          </View>
+        );
+
+      case 'image':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            <View
+              style={{
+                width: size * 0.84,
+                height: size * 0.72,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+                borderRadius: 4,
+                overflow: 'hidden',
+              }}
+            >
+              {/* Sun dot */}
+              <View
+                style={{
+                  position: 'absolute',
+                  top: size * 0.12,
+                  left: size * 0.14,
+                  width: size * 0.15,
+                  height: size * 0.15,
+                  borderRadius: size * 0.08,
+                  backgroundColor: activeColor,
+                }}
+              />
+              {/* Mountain peak */}
+              <View
+                style={{
+                  position: 'absolute',
+                  bottom: -size * 0.16,
+                  right: size * 0.06,
+                  width: size * 0.44,
+                  height: size * 0.44,
+                  borderTopWidth: strokeWidth,
+                  borderLeftWidth: strokeWidth,
+                  borderColor: activeColor,
+                  transform: [{ rotate: '45deg' }],
+                }}
+              />
+            </View>
+          </View>
+        );
+
+      case 'refresh':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            <View
+              style={{
+                width: size * 0.74,
+                height: size * 0.74,
+                borderRadius: size * 0.37,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+                borderTopColor: 'transparent',
+                transform: [{ rotate: '35deg' }],
+              }}
+            />
+            <View
+              style={{
+                position: 'absolute',
+                top: size * 0.12,
+                right: size * 0.14,
+                width: size * 0.24,
+                height: size * 0.24,
+                borderTopWidth: strokeWidth,
+                borderRightWidth: strokeWidth,
+                borderColor: activeColor,
+                transform: [{ rotate: '15deg' }],
+              }}
+            />
+          </View>
+        );
+
+      case 'lock':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Shackle */}
+            <View
+              style={{
+                position: 'absolute',
+                top: size * 0.1,
+                width: size * 0.42,
+                height: size * 0.38,
+                borderTopWidth: strokeWidth,
+                borderLeftWidth: strokeWidth,
+                borderRightWidth: strokeWidth,
+                borderColor: activeColor,
+                borderTopLeftRadius: size * 0.21,
+                borderTopRightRadius: size * 0.21,
+              }}
+            />
+            {/* Lock body */}
+            <View
+              style={{
+                position: 'absolute',
+                bottom: size * 0.1,
+                width: size * 0.68,
+                height: size * 0.48,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+                borderRadius: 3.5,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <View
+                style={{
+                  width: size * 0.13,
+                  height: size * 0.18,
+                  backgroundColor: activeColor,
+                  borderRadius: 2,
+                }}
+              />
+            </View>
+          </View>
+        );
+
+      case 'bookmark':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            <View
+              style={{
+                width: size * 0.58,
+                height: size * 0.78,
+                borderTopWidth: strokeWidth,
+                borderLeftWidth: strokeWidth,
+                borderRightWidth: strokeWidth,
+                borderColor: activeColor,
+                borderTopLeftRadius: 3,
+                borderTopRightRadius: 3,
+                overflow: 'hidden',
+              }}
+            >
+              <View
+                style={{
+                  position: 'absolute',
+                  bottom: -size * 0.18,
+                  left: size * 0.08,
+                  width: size * 0.36,
+                  height: size * 0.36,
+                  borderTopWidth: strokeWidth,
+                  borderLeftWidth: strokeWidth,
+                  borderColor: activeColor,
+                  transform: [{ rotate: '45deg' }],
+                }}
+              />
+            </View>
+          </View>
+        );
+
+      case 'users':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Main head */}
+            <View
+              style={{
+                position: 'absolute',
+                top: size * 0.14,
+                left: size * 0.18,
+                width: size * 0.32,
+                height: size * 0.32,
+                borderRadius: size * 0.16,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+              }}
+            />
+            {/* Main shoulders */}
+            <View
+              style={{
+                position: 'absolute',
+                bottom: size * 0.12,
+                left: size * 0.08,
+                width: size * 0.52,
+                height: size * 0.3,
+                borderTopWidth: strokeWidth,
+                borderLeftWidth: strokeWidth,
+                borderRightWidth: strokeWidth,
+                borderColor: activeColor,
+                borderTopLeftRadius: size * 0.22,
+                borderTopRightRadius: size * 0.22,
+              }}
+            />
+            {/* Second head */}
+            <View
+              style={{
+                position: 'absolute',
+                top: size * 0.2,
+                right: size * 0.14,
+                width: size * 0.25,
+                height: size * 0.25,
+                borderRadius: size * 0.13,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+              }}
+            />
+            {/* Second shoulder */}
+            <View
+              style={{
+                position: 'absolute',
+                bottom: size * 0.12,
+                right: size * 0.08,
+                width: size * 0.32,
+                height: size * 0.24,
+                borderTopWidth: strokeWidth,
+                borderRightWidth: strokeWidth,
+                borderColor: activeColor,
+                borderTopRightRadius: size * 0.16,
+              }}
+            />
+          </View>
+        );
+
+      case 'star':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            <Text
+              style={{
+                color: activeColor,
+                fontSize: Math.round(size * 1.05),
+                lineHeight: Math.round(size * 1.15),
+                textAlign: 'center',
+              }}
+            >
+              ★
+            </Text>
           </View>
         );
 
