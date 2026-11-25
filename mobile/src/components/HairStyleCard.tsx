@@ -22,7 +22,11 @@ export const HairStyleCard: React.FC<HairStyleCardProps> = ({
     >
       {/* Top Image Preview Card */}
       <View style={styles.imageContainer}>
-        <HairstyleAvatar type={item.avatarType} size={110} />
+        <HairstyleAvatar
+          uri={item.imageUrl}
+          type={item.avatarType}
+          size={110}
+        />
       </View>
 
       {/* Info */}
