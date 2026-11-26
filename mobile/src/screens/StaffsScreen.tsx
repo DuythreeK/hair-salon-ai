@@ -11,6 +11,7 @@ import {
 import axios from 'axios';
 import { StaffItem } from '../types/staff';
 import { StaffAvatar } from '../components/StaffAvatar';
+import { AppIcon } from '../components/AppIcon';
 import { MOCK_STAFFS } from '../services/mockData';
 
 const API_BASE_URL = 'http://localhost:3000';
@@ -78,7 +79,7 @@ export const StaffsScreen: React.FC<StaffsScreenProps> = ({
   const renderStars = (rating: number) => {
     return (
       <View style={styles.ratingRow}>
-        <Text style={styles.starIcon}>★★★★★</Text>
+        <AppIcon name="star" size={12} color="#FBBF24" />
         <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
       </View>
     );
@@ -128,14 +129,14 @@ export const StaffsScreen: React.FC<StaffsScreenProps> = ({
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
 
-      {/* Top Bar matching Image 1 */}
+      {/* Top Bar */}
       <View style={styles.topBar}>
         <TouchableOpacity style={styles.topIconBtn} activeOpacity={0.7}>
-          <Text style={styles.hamburgerText}>☰</Text>
+          <AppIcon name="menu" size={18} color="#E2E8F0" />
         </TouchableOpacity>
         <Text style={styles.screenTitle}>Nhân viên</Text>
         <TouchableOpacity style={styles.topIconBtn} activeOpacity={0.7}>
-          <Text style={styles.bellText}>🔔</Text>
+          <AppIcon name="bell" size={18} color="#94A3B8" />
         </TouchableOpacity>
       </View>
 
@@ -171,13 +172,14 @@ export const StaffsScreen: React.FC<StaffsScreenProps> = ({
         />
       )}
 
-      {/* Floating Action Button: ✂ Đặt lịch */}
+      {/* Floating Action Button */}
       <TouchableOpacity
         style={styles.floatingBtn}
         onPress={onOpenBooking}
         activeOpacity={0.85}
       >
-        <Text style={styles.floatingBtnText}>✂ Đặt lịch</Text>
+        <AppIcon name="scissors" size={16} color="#FFFFFF" />
+        <Text style={styles.floatingBtnText}>Đặt lịch</Text>
       </TouchableOpacity>
     </View>
   );
@@ -347,6 +349,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 16,
     bottom: 84,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
     backgroundColor: '#3B82F6',
     borderRadius: 20,
     paddingVertical: 9,

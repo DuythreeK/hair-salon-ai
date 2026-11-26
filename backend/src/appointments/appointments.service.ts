@@ -735,6 +735,7 @@ export class AppointmentsService {
       totalPrice: Number(appt.totalPrice),
       status: appt.status,
       statusLabel: statusLabelMap[appt.status] || 'Chờ xác nhận',
+      isNotificationRead: Boolean(appt.isNotificationRead),
       services,
       note: note || '',
       location: 'Hair Salon · 123 Nguyễn Huệ, Q.1',
@@ -814,6 +815,7 @@ export class AppointmentsService {
     }
 
     appt.status = AppointmentStatus.CANCELLED;
+    appt.isNotificationRead = 0;
     await this.appointmentRepository.save(appt);
 
     return this.formatAppointmentResponse(id);
@@ -835,9 +837,57 @@ export class AppointmentsService {
       throw new NotFoundException(`Lịch hẹn với ID "${id}" không tồn tại.`);
     }
 
+    if (appt.status !== status) {
+      appt.isNotificationRead = 0;
+    }
     appt.status = status;
     await this.appointmentRepository.save(appt);
 
     return this.formatAppointmentResponse(id);
+  }
+
+  /**
+   * Đánh dấu thông báo của 1 lịch hẹn là đã đọc trong DB
+   */
+  async markNotificationRead(id: string) {
+    if (!/^\d+$/.test(id)) {
+      throw new BadRequestException(`ID lịch hẹn "${id}" không hợp lệ.`);
+    }
+
+    const appt = await this.appointmentRepository.findOne({
+      where: { id },
+    });
+
+    if (!appt) {
+      throw new NotFoundException(`Lịch hẹn với ID "${id}" không tồn tại.`);
+    }
+
+    appt.isNotificationRead = 1;
+    await this.appointmentRepository.save(appt);
+
+    return {
+      id: String(appt.id),
+      isNotificationRead: true,
+    };
+  }
+
+  /**
+   * Đánh dấu tất cả thông báo lịch hẹn của khách hàng là đã đọc trong DB
+   */
+  async markAllNotificationsRead(customerId?: string) {
+    const whereCondition: Record<string, any> = {};
+    if (customerId && /^\d+$/.test(customerId)) {
+      const resolvedId = await this.resolveCustomerId(customerId);
+      whereCondition.customerId = resolvedId;
+    }
+
+    const result = await this.appointmentRepository.update(whereCondition, {
+      isNotificationRead: 1,
+    });
+
+    return {
+      updatedCount: result.affected ?? 0,
+      isNotificationRead: true,
+    };
   }
 }

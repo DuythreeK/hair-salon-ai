@@ -621,3 +621,49 @@ export async function cancelAppointmentApi(
   return updated;
 }
 
+/**
+ * Đánh dấu thông báo của 1 lịch hẹn là đã đọc trong DB
+ */
+export async function markAppointmentNotificationReadApi(
+  appointmentId: string,
+): Promise<boolean> {
+  localAppointmentsStore = localAppointmentsStore.map((a) =>
+    a.id === String(appointmentId) ? { ...a, isNotificationRead: true } : a,
+  );
+  try {
+    await axios.patch(
+      `${API_BASE_URL}/appointments/${appointmentId}/notification-read`,
+      {},
+      { timeout: 4000 },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Đánh dấu tất cả thông báo lịch hẹn của khách hàng là đã đọc trong DB
+ */
+export async function markAllAppointmentNotificationsReadApi(
+  customerId?: string,
+): Promise<boolean> {
+  localAppointmentsStore = localAppointmentsStore.map((a) => ({
+    ...a,
+    isNotificationRead: true,
+  }));
+  try {
+    await axios.patch(
+      `${API_BASE_URL}/appointments/notifications/read-all`,
+      customerId ? { customerId } : {},
+      {
+        params: customerId ? { customerId } : undefined,
+        timeout: 4000,
+      },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+

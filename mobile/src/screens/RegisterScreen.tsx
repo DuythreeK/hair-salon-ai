@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { HairstyleAvatar } from '../components/HairstyleAvatar';
 import { FloatingBookingButton } from '../components/FloatingBookingButton';
+import { AppIcon } from '../components/AppIcon';
 import { registerApi } from '../services/authApi';
 import { AuthUser } from '../types/auth';
 import { useToast } from '../components/Toast';
@@ -22,6 +23,7 @@ interface RegisterScreenProps {
   onNavigateToLogin: () => void;
   onBookingPress: () => void;
   onMenuPress?: () => void;
+  onNotificationPress?: () => void;
 }
 
 export const RegisterScreen: React.FC<RegisterScreenProps> = ({
@@ -29,6 +31,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   onNavigateToLogin,
   onBookingPress,
   onMenuPress,
+  onNotificationPress,
 }) => {
   const toast = useToast();
   const [fullName, setFullName] = useState('');
@@ -107,9 +110,12 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         <TouchableOpacity
           style={styles.iconButton}
           activeOpacity={0.7}
-          onPress={() => toast.info('Không có thông báo mới.', 'Thông báo')}
+          onPress={
+            onNotificationPress ||
+            (() => toast.info('Không có thông báo mới.', 'Thông báo'))
+          }
         >
-          <Text style={styles.bellIcon}>🔔</Text>
+          <AppIcon name="bell" size={18} color="#94A3B8" />
         </TouchableOpacity>
       </View>
 

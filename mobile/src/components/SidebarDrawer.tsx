@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -9,21 +9,95 @@ import {
   ScrollView,
   Platform,
   StatusBar,
+  Animated,
+  Easing,
+  Dimensions,
+  PanResponder,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthUser } from '../types/auth';
-import { AppIcon } from './AppIcon';
+import { AppIcon, IconName } from './AppIcon';
+
+export type SidebarNavTarget =
+  | 'home'
+  | 'services'
+  | 'hairstyles'
+  | 'booking'
+  | 'profile'
+  | 'my_appointments'
+  | 'reviews';
 
 interface SidebarDrawerProps {
   visible: boolean;
+  activeItem?: SidebarNavTarget;
   user?: AuthUser | null;
   onClose: () => void;
-  onNavigate: (target: 'home' | 'services' | 'hairstyles' | 'booking' | 'profile' | 'my_appointments' | 'reviews') => void;
+  onNavigate: (target: SidebarNavTarget) => void;
   onLogout?: () => void;
 }
 
+interface SidebarMenuItemConfig {
+  key: SidebarNavTarget;
+  label: string;
+  subLabel?: string;
+  iconName?: IconName;
+  iconText?: string;
+  defaultIconColor: string;
+}
+
+const SIDEBAR_MENU_ITEMS: SidebarMenuItemConfig[] = [
+  {
+    key: 'home',
+    label: 'Trang chủ',
+    iconName: 'home',
+    defaultIconColor: '#94A3B8',
+  },
+  {
+    key: 'my_appointments',
+    label: 'Lịch hẹn của tôi',
+    subLabel: 'Xem chi tiết & quản lý lịch',
+    iconName: 'calendar',
+    defaultIconColor: '#94A3B8',
+  },
+  {
+    key: 'booking',
+    label: 'Đặt lịch cắt tóc',
+    iconName: 'scissors',
+    defaultIconColor: '#94A3B8',
+  },
+  {
+    key: 'services',
+    label: 'Bảng giá & Dịch vụ',
+    iconName: 'services',
+    defaultIconColor: '#94A3B8',
+  },
+  {
+    key: 'hairstyles',
+    label: 'Kiểu tóc xu hướng AI',
+    iconName: 'sparkle',
+    defaultIconColor: '#FBBF24',
+  },
+  {
+    key: 'reviews',
+    label: 'Đánh giá dịch vụ',
+    subLabel: 'Chia sẻ trải nghiệm sau khi làm',
+    iconText: '★',
+    defaultIconColor: '#F59E0B',
+  },
+  {
+    key: 'profile',
+    label: 'Thông tin cá nhân',
+    iconName: 'user',
+    defaultIconColor: '#94A3B8',
+  },
+];
+
+const SCREEN_WIDTH = Dimensions.get('window').width;
+const DRAWER_WIDTH = Math.min(Math.round(SCREEN_WIDTH * 0.78), 320);
+
 export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   visible,
+  activeItem = 'home',
   user,
   onClose,
   onNavigate,
@@ -35,21 +109,141 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
     Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 8 : 16,
   );
 
+  const [modalVisible, setModalVisible] = useState<boolean>(visible);
+  const translateX = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const isAnimatingClose = useRef(false);
+
+  const animateOpen = useRef(() => {
+    isAnimatingClose.current = false;
+    Animated.parallel([
+      Animated.timing(translateX, {
+        toValue: 0,
+        duration: 280,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(backdropOpacity, {
+        toValue: 1,
+        duration: 260,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }).current;
+
+  const animateClose = useRef((afterClose?: () => void) => {
+    if (isAnimatingClose.current) return;
+    isAnimatingClose.current = true;
+    Animated.parallel([
+      Animated.timing(translateX, {
+        toValue: -DRAWER_WIDTH,
+        duration: 220,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(backdropOpacity, {
+        toValue: 0,
+        duration: 200,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start(({ finished }) => {
+      isAnimatingClose.current = false;
+      if (finished) {
+        setModalVisible(false);
+        if (afterClose) afterClose();
+      }
+    });
+  }).current;
+
+  useEffect(() => {
+    if (visible) {
+      setModalVisible(true);
+      translateX.setValue(-DRAWER_WIDTH);
+      backdropOpacity.setValue(0);
+      requestAnimationFrame(() => {
+        animateOpen();
+      });
+    } else if (modalVisible) {
+      animateClose();
+    }
+  }, [
+    visible,
+    modalVisible,
+    animateOpen,
+    animateClose,
+    translateX,
+    backdropOpacity,
+  ]);
+
+  // Hỗ trợ vuốt sang trái để đóng sidebar mượt mà
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gestureState) =>
+        gestureState.dx < -10 &&
+        Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.5,
+      onPanResponderMove: (_, gestureState) => {
+        if (gestureState.dx < 0) {
+          const clampedX = Math.max(-DRAWER_WIDTH, gestureState.dx);
+          translateX.setValue(clampedX);
+          backdropOpacity.setValue(1 + clampedX / DRAWER_WIDTH);
+        }
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        if (
+          gestureState.dx < -DRAWER_WIDTH * 0.3 ||
+          gestureState.vx < -0.5
+        ) {
+          animateClose(onClose);
+        } else {
+          Animated.parallel([
+            Animated.spring(translateX, {
+              toValue: 0,
+              useNativeDriver: true,
+              bounciness: 0,
+              speed: 18,
+            }),
+            Animated.timing(backdropOpacity, {
+              toValue: 1,
+              duration: 180,
+              useNativeDriver: true,
+            }),
+          ]).start();
+        }
+      },
+    }),
+  ).current;
+
+  const handleRequestClose = () => {
+    animateClose(onClose);
+  };
+
+  const handleNavigate = (target: SidebarNavTarget) => {
+    animateClose(() => onNavigate(target));
+  };
+
   return (
     <Modal
-      visible={visible}
+      visible={modalVisible}
       transparent
-      animationType="fade"
-      onRequestClose={onClose}
+      animationType="none"
+      statusBarTranslucent
+      onRequestClose={handleRequestClose}
     >
       <View style={styles.overlay}>
-        {/* Backdrop click to close */}
-        <TouchableWithoutFeedback onPress={onClose}>
-          <View style={styles.backdrop} />
+        {/* Backdrop fade mượt mà, chạm để đóng */}
+        <TouchableWithoutFeedback onPress={handleRequestClose}>
+          <Animated.View
+            style={[styles.backdrop, { opacity: backdropOpacity }]}
+          />
         </TouchableWithoutFeedback>
 
-        {/* Drawer Content */}
-        <View style={styles.drawerContainer}>
+        {/* Drawer trượt ngang từ trái sang phải */}
+        <Animated.View
+          style={[styles.drawerContainer, { transform: [{ translateX }] }]}
+          {...panResponder.panHandlers}
+        >
           {/* User Header */}
           <View style={[styles.header, { paddingTop: topPadding + 12 }]}>
             <View style={styles.avatarBox}>
@@ -82,99 +276,82 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
           </View>
 
           {/* Menu Items */}
-          <ScrollView style={styles.menuScroll} showsVerticalScrollIndicator={false}>
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => onNavigate('home')}
-              activeOpacity={0.7}
-            >
-              <View style={styles.iconCircle}>
-                <AppIcon name="home" size={18} color="#94A3B8" />
-              </View>
-              <Text style={styles.itemLabel}>Trang chủ</Text>
-              <AppIcon name="arrow-right" size={12} color="#475569" />
-            </TouchableOpacity>
+          <ScrollView
+            style={styles.menuScroll}
+            showsVerticalScrollIndicator={false}
+          >
+            {SIDEBAR_MENU_ITEMS.map((item) => {
+              const isActive = activeItem === item.key;
+              return (
+                <TouchableOpacity
+                  key={item.key}
+                  style={[styles.menuItem, isActive && styles.menuItemActive]}
+                  onPress={() => handleNavigate(item.key)}
+                  activeOpacity={0.7}
+                >
+                  <View
+                    style={[
+                      styles.iconCircle,
+                      isActive && styles.iconCircleActive,
+                    ]}
+                  >
+                    {item.iconName ? (
+                      <AppIcon
+                        name={item.iconName}
+                        size={18}
+                        color={isActive ? '#38BDF8' : item.defaultIconColor}
+                        focused={isActive}
+                      />
+                    ) : (
+                      <Text
+                        style={[
+                          styles.menuIconText,
+                          isActive && styles.menuIconTextActive,
+                        ]}
+                      >
+                        {item.iconText}
+                      </Text>
+                    )}
+                  </View>
 
-            {/* Mục nổi bật: Lịch hẹn của tôi */}
-            <TouchableOpacity
-              style={[styles.menuItem, styles.menuItemHighlight]}
-              onPress={() => onNavigate('my_appointments')}
-              activeOpacity={0.7}
-            >
-              <View style={[styles.iconCircle, styles.iconCircleHighlight]}>
-                <AppIcon name="calendar" size={18} color="#38BDF8" />
-              </View>
-              <View style={styles.itemLabelContainer}>
-                <Text style={[styles.itemLabel, styles.itemLabelHighlight]}>
-                  Lịch hẹn của tôi
-                </Text>
-                <Text style={styles.itemSubLabel}>Xem chi tiết & quản lý lịch</Text>
-              </View>
-              <AppIcon name="arrow-right" size={12} color="#38BDF8" />
-            </TouchableOpacity>
+                  {item.subLabel ? (
+                    <View style={styles.itemLabelContainer}>
+                      <Text
+                        style={[
+                          styles.itemLabel,
+                          isActive && styles.itemLabelActive,
+                        ]}
+                      >
+                        {item.label}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.itemSubLabel,
+                          isActive && styles.itemSubLabelActive,
+                        ]}
+                      >
+                        {item.subLabel}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text
+                      style={[
+                        styles.itemLabel,
+                        isActive && styles.itemLabelActive,
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                  )}
 
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => onNavigate('booking')}
-              activeOpacity={0.7}
-            >
-              <View style={styles.iconCircle}>
-                <AppIcon name="scissors" size={18} color="#94A3B8" />
-              </View>
-              <Text style={styles.itemLabel}>Đặt lịch cắt tóc</Text>
-              <AppIcon name="arrow-right" size={12} color="#475569" />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => onNavigate('services')}
-              activeOpacity={0.7}
-            >
-              <View style={styles.iconCircle}>
-                <AppIcon name="services" size={18} color="#94A3B8" />
-              </View>
-              <Text style={styles.itemLabel}>Bảng giá & Dịch vụ</Text>
-              <AppIcon name="arrow-right" size={12} color="#475569" />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => onNavigate('hairstyles')}
-              activeOpacity={0.7}
-            >
-              <View style={styles.iconCircle}>
-                <AppIcon name="sparkle" size={18} color="#FBBF24" />
-              </View>
-              <Text style={styles.itemLabel}>Kiểu tóc xu hướng AI</Text>
-              <AppIcon name="arrow-right" size={12} color="#475569" />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => onNavigate('reviews')}
-              activeOpacity={0.7}
-            >
-              <View style={[styles.iconCircle, { backgroundColor: 'rgba(245, 158, 11, 0.15)' }]}>
-                <Text style={{ fontSize: 16, color: '#F59E0B' }}>★</Text>
-              </View>
-              <View style={styles.itemLabelContainer}>
-                <Text style={styles.itemLabel}>Đánh giá dịch vụ</Text>
-                <Text style={styles.itemSubLabel}>Chia sẻ trải nghiệm sau khi làm</Text>
-              </View>
-              <AppIcon name="arrow-right" size={12} color="#475569" />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => onNavigate('profile')}
-              activeOpacity={0.7}
-            >
-              <View style={styles.iconCircle}>
-                <AppIcon name="user" size={18} color="#94A3B8" />
-              </View>
-              <Text style={styles.itemLabel}>Thông tin cá nhân</Text>
-              <AppIcon name="arrow-right" size={12} color="#475569" />
-            </TouchableOpacity>
+                  <AppIcon
+                    name="arrow-right"
+                    size={12}
+                    color={isActive ? '#38BDF8' : '#475569'}
+                  />
+                </TouchableOpacity>
+              );
+            })}
           </ScrollView>
 
           {/* Footer: Logout */}
@@ -182,18 +359,20 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
             <TouchableOpacity
               style={styles.logoutBtn}
               onPress={() => {
-                onClose();
-                if (onLogout) onLogout();
+                animateClose(() => {
+                  onClose();
+                  if (onLogout) onLogout();
+                });
               }}
               activeOpacity={0.7}
             >
-              <View style={[styles.iconCircle, { backgroundColor: 'rgba(239, 68, 68, 0.12)' }]}>
+              <View style={[styles.iconCircle, styles.iconCircleLogout]}>
                 <AppIcon name="logout" size={16} color="#EF4444" />
               </View>
               <Text style={styles.logoutText}>Đăng xuất</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -213,14 +392,17 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.65)',
   },
   drawerContainer: {
-    width: '78%',
-    maxWidth: 320,
+    width: DRAWER_WIDTH,
     backgroundColor: '#0F1A2E',
     borderRightWidth: 1,
     borderRightColor: '#1E2F52',
     flexDirection: 'column',
     zIndex: 10,
     elevation: 10,
+    shadowColor: '#000000',
+    shadowOffset: { width: 6, height: 0 },
+    shadowOpacity: 0.45,
+    shadowRadius: 14,
   },
   header: {
     paddingTop: 54,
@@ -287,10 +469,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderBottomWidth: 1,
     borderBottomColor: '#13223D',
-  },
-  menuItemHighlight: {
-    backgroundColor: 'rgba(56, 189, 248, 0.08)',
     borderLeftWidth: 3,
+    borderLeftColor: 'transparent',
+  },
+  menuItemActive: {
+    backgroundColor: 'rgba(56, 189, 248, 0.12)',
     borderLeftColor: '#38BDF8',
   },
   iconCircle: {
@@ -302,8 +485,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 14,
   },
-  iconCircleHighlight: {
-    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+  iconCircleActive: {
+    backgroundColor: 'rgba(56, 189, 248, 0.2)',
+  },
+  iconCircleLogout: {
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+  },
+  menuIconText: {
+    fontSize: 16,
+    color: '#F59E0B',
+  },
+  menuIconTextActive: {
+    color: '#38BDF8',
   },
   itemLabelContainer: {
     flex: 1,
@@ -314,7 +507,7 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     fontWeight: '600',
   },
-  itemLabelHighlight: {
+  itemLabelActive: {
     color: '#38BDF8',
     fontWeight: '800',
   },
@@ -323,13 +516,8 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginTop: 2,
   },
-  itemArrow: {
-    color: '#475569',
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  itemArrowHighlight: {
-    color: '#38BDF8',
+  itemSubLabelActive: {
+    color: '#7DD3FC',
   },
   footer: {
     padding: 16,
@@ -343,9 +531,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 8,
     gap: 12,
-  },
-  logoutIcon: {
-    fontSize: 18,
   },
   logoutText: {
     color: '#EF4444',

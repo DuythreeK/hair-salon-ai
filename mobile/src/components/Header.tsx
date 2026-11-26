@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { AppIcon } from './AppIcon';
 
 interface HeaderProps {
   onMenuPress?: () => void;
@@ -35,7 +36,7 @@ export const Header: React.FC<HeaderProps> = ({
           onPress={onNotificationPress}
           activeOpacity={0.7}
         >
-          <Text style={styles.bellIcon}>🔔</Text>
+          <AppIcon name="bell" size={18} color="#94A3B8" />
           {notificationCount > 0 && <View style={styles.notificationBadge} />}
         </TouchableOpacity>
       </View>
@@ -91,19 +92,14 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     letterSpacing: 0.3,
   },
-  bellIcon: {
-    fontSize: 17,
-  },
   notificationBadge: {
     position: 'absolute',
-    top: 9,
-    right: 10,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#EF4444',
-    borderWidth: 1.5,
-    borderColor: '#13233C',
+    top: 7,
+    right: 8,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#38BDF8',
   },
   titleSection: {
     marginBottom: 4,
