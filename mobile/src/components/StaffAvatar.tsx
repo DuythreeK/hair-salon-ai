@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Image } from 'react-native';
 
 interface StaffAvatarProps {
@@ -12,14 +12,27 @@ export const StaffAvatar: React.FC<StaffAvatarProps> = ({
   avatarUrl,
   size = 72,
 }) => {
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [avatarUrl]);
+
+  const isValidRemoteUrl =
+    Boolean(avatarUrl) &&
+    avatarUrl!.startsWith('http') &&
+    !avatarUrl!.includes('example.com') &&
+    !imgError;
+
   // If remote avatar image is provided and valid, display it
-  if (avatarUrl && avatarUrl.startsWith('http')) {
+  if (isValidRemoteUrl) {
     return (
       <View style={[styles.container, { width: size, height: size, borderRadius: size / 2 }]}>
         <Image
-          source={{ uri: avatarUrl }}
+          source={{ uri: avatarUrl! }}
           style={[styles.img, { width: size, height: size, borderRadius: size / 2 }]}
           resizeMode="cover"
+          onError={() => setImgError(true)}
         />
       </View>
     );

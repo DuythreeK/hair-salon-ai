@@ -11,6 +11,11 @@ export class ServicesController {
     return this.servicesService.findAll(query);
   }
 
+  @Get(':id/images')
+  async findImages(@Param('id') id: string) {
+    return this.servicesService.findImages(id);
+  }
+
   @Get(':id')
   async findOne(@Param('id') id: string) {
     return this.servicesService.findOne(id);

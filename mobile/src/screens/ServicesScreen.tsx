@@ -188,7 +188,7 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({
         }
       />
 
-      {/* Backend connection indicator badge */}
+      {/* Backend connection indicator badge
       <View style={styles.badgeRow}>
         <View
           style={[
@@ -201,7 +201,7 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({
             ? 'Đang kết nối: Backend MySQL Database'
             : 'Đang kết nối: Dữ liệu Salon trực tuyến'}
         </Text>
-      </View>
+      </View> */}
 
       {/* Search Bar - Tiêu chí: tìm kiếm theo tên */}
       <SearchBar
@@ -263,13 +263,18 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({
     );
   };
 
+  const gridData: Array<ServiceItem | { id: string; isSpacer: true }> =
+    services.length % 2 === 1
+      ? [...services, { id: '__service-grid-spacer__', isSpacer: true }]
+      : services;
+
   return (
     <View style={styles.safeArea}>
       <StatusBar barStyle="light-content" />
 
       <View style={styles.container}>
         <FlatList
-          data={services}
+          data={gridData}
           keyExtractor={(item) => item.id}
           numColumns={2}
           columnWrapperStyle={styles.columnWrapper}
@@ -286,13 +291,17 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({
               colors={['#3B82F6']}
             />
           }
-          renderItem={({ item }) => (
-            <ServiceCard
-              item={item}
-              onBookPress={handleBookPress}
-              onCardPress={handleOpenDetail}
-            />
-          )}
+          renderItem={({ item }) =>
+            'isSpacer' in item ? (
+              <View style={styles.cardSpacer} />
+            ) : (
+              <ServiceCard
+                item={item}
+                onBookPress={handleBookPress}
+                onCardPress={handleOpenDetail}
+              />
+            )
+          }
         />
 
         {/* Floating Action Button */}
@@ -344,6 +353,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 12,
     justifyContent: 'space-between',
+  },
+  cardSpacer: {
+    flex: 1,
   },
   loadingContainer: {
     paddingVertical: 50,

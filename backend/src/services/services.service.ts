@@ -5,8 +5,9 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Service } from './entities/service.entity';
+import { ServiceImage } from './entities/service-image.entity';
 import { GetServicesQueryDto } from './dto/get-services-query.dto';
 
 export interface PaginatedServicesResponse {
@@ -22,6 +23,8 @@ export class ServicesService implements OnModuleInit {
   constructor(
     @InjectRepository(Service)
     private readonly serviceRepository: Repository<Service>,
+    @InjectRepository(ServiceImage)
+    private readonly serviceImageRepository: Repository<ServiceImage>,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -74,6 +77,27 @@ export class ServicesService implements OnModuleInit {
     queryBuilder.orderBy('service.id', 'ASC').skip(skip).take(limit);
 
     const [data, total] = await queryBuilder.getManyAndCount();
+
+    if (data.length > 0) {
+      const serviceIds = data.map((s) => s.id);
+      const images = await this.serviceImageRepository.find({
+        where: { serviceId: In(serviceIds) },
+        order: { isPrimary: 'DESC', sortOrder: 'ASC', id: 'ASC' },
+      });
+
+      const imagesByServiceId = new Map<string, ServiceImage[]>();
+      for (const img of images) {
+        const key = String(img.serviceId);
+        const list = imagesByServiceId.get(key) ?? [];
+        list.push(img);
+        imagesByServiceId.set(key, list);
+      }
+
+      for (const service of data) {
+        service.images = imagesByServiceId.get(String(service.id)) ?? [];
+      }
+    }
+
     const totalPages = Math.max(1, Math.ceil(total / limit));
 
     return {
@@ -95,12 +119,33 @@ export class ServicesService implements OnModuleInit {
 
     const service = await this.serviceRepository.findOne({
       where: { id },
+      relations: ['images'],
     });
 
     if (!service) {
       throw new NotFoundException(`Dịch vụ với ID ${id} không tồn tại.`);
     }
 
+    if (Array.isArray(service.images)) {
+      service.images.sort(
+        (a, b) =>
+          Number(b.isPrimary) - Number(a.isPrimary) ||
+          Number(a.sortOrder) - Number(b.sortOrder) ||
+          Number(a.id) - Number(b.id),
+      );
+    }
+
     return service;
+  }
+
+  async findImages(serviceId: string): Promise<ServiceImage[]> {
+    if (!/^\d+$/.test(serviceId)) {
+      throw new BadRequestException(`ID "${serviceId}" không hợp lệ.`);
+    }
+
+    return this.serviceImageRepository.find({
+      where: { serviceId },
+      order: { isPrimary: 'DESC', sortOrder: 'ASC', id: 'ASC' },
+    });
   }
 }

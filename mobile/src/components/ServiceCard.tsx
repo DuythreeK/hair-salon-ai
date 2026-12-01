@@ -1,7 +1,6 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { ServiceItem } from '../types/service';
-import { ServiceIcon } from './ServiceIcon';
 
 interface ServiceCardProps {
   item: ServiceItem;
@@ -14,15 +13,32 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
   onBookPress,
   onCardPress,
 }) => {
+  const [imgError, setImgError] = useState<boolean>(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [item.imageUrl]);
+
   return (
     <TouchableOpacity
       style={styles.card}
       activeOpacity={0.88}
       onPress={() => onCardPress && onCardPress(item)}
     >
-      {/* Top Icon Badge */}
-      <View style={styles.iconRow}>
-        <ServiceIcon type={item.iconType} size={42} />
+      {/* Top Real Service Image */}
+      <View style={styles.imageWrapper}>
+        {item.imageUrl && !imgError ? (
+          <Image
+            source={{ uri: item.imageUrl }}
+            style={styles.serviceImage}
+            resizeMode="cover"
+            onError={() => setImgError(true)}
+          />
+        ) : (
+          <View style={styles.imagePlaceholder}>
+            <Text style={styles.imagePlaceholderText}>Chưa có hình ảnh</Text>
+          </View>
+        )}
       </View>
 
       {/* Service Name */}
@@ -60,9 +76,9 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     borderColor: '#1C2E4C',
-    padding: 14,
+    padding: 10,
     marginBottom: 14,
-    minHeight: 168,
+    minHeight: 224,
     justifyContent: 'space-between',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 4 },
@@ -70,8 +86,31 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 3,
   },
-  iconRow: {
+  imageWrapper: {
+    width: '100%',
+    height: 112,
+    borderRadius: 13,
+    overflow: 'hidden',
+    backgroundColor: '#162847',
     marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#1E3254',
+  },
+  serviceImage: {
+    width: '100%',
+    height: '100%',
+  },
+  imagePlaceholder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  imagePlaceholderText: {
+    color: '#8E9CAE',
+    fontSize: 11.5,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   serviceName: {
     fontSize: 15.5,

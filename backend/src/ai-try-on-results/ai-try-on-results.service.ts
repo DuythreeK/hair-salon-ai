@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Optional,
   NotFoundException,
   BadRequestException,
   ForbiddenException,
@@ -23,6 +24,7 @@ import { HairStyle } from '../hair-styles/entities/hair-style.entity';
 import { Service } from '../services/entities/service.entity';
 import { HairStylesService } from '../hair-styles/hair-styles.service';
 import { AIHairstyleProvider } from './ai-hairstyle.provider';
+import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { AITryOnStatus } from '../common/enums/ai-try-on-status.enum';
 import {
   CreateAITryOnDto,
@@ -90,6 +92,7 @@ export class AITryOnResultsService implements OnModuleInit {
     private readonly hairStylesService: HairStylesService,
     private readonly aiHairstyleProvider: AIHairstyleProvider,
     private readonly configService: ConfigService,
+    @Optional() private readonly cloudinaryService?: CloudinaryService,
   ) {
     const configuredRoot = this.configService.get<string>(
       'STORAGE_ROOT',
@@ -375,6 +378,13 @@ export class AITryOnResultsService implements OnModuleInit {
       await fs.promises.unlink(absolutePath).catch(() => {});
     }
 
+    if (this.cloudinaryService?.isConfigured()) {
+      const baseNameNoExt = path.parse(path.basename(normalizedKey)).name;
+      await this.cloudinaryService.deleteByPublicId(
+        `salon-app/ai-try-on/originals/${baseNameNoExt}`,
+      );
+    }
+
     return {
       success: true,
       message: 'Đã xóa ảnh tải lên thành công.',
@@ -499,11 +509,32 @@ export class AITryOnResultsService implements OnModuleInit {
     }
 
     // 3. Tạo bản ghi trạng thái PROCESSING trong Database
+    let storedOriginalUrl = originalKey;
+    if (this.cloudinaryService?.isConfigured()) {
+      try {
+        const origPublicId = path.parse(path.basename(originalKey)).name;
+        const cloudOrig = await this.cloudinaryService.uploadBuffer(
+          portraitBuffer,
+          {
+            folder: 'salon-app/ai-try-on/originals',
+            publicId: origPublicId,
+          },
+        );
+        storedOriginalUrl = cloudOrig.secureUrl;
+      } catch (cloudErr) {
+        this.logger.warn(
+          `Upload ảnh gốc lên Cloudinary thất bại, giữ lưu cục bộ: ${
+            cloudErr instanceof Error ? cloudErr.message : String(cloudErr)
+          }`,
+        );
+      }
+    }
+
     const consentTimestamp = new Date();
     const processingRecord = this.aiTryOnResultRepository.create({
       customerId,
       hairStyleId: String(hairStyle.id),
-      originalImageUrl: originalKey,
+      originalImageUrl: storedOriginalUrl,
       resultImageUrl: null,
       status: AITryOnStatus.PROCESSING,
       consentGiven: true,
@@ -533,13 +564,35 @@ export class AITryOnResultsService implements OnModuleInit {
           : aiOutput.resultMimeType === 'image/webp'
           ? 'webp'
           : 'jpg';
-      const generatedFilename = `gen_${customerId}_${crypto.randomUUID()}.${ext}`;
-      const generatedKey = `generated/${generatedFilename}`;
-      const generatedAbsPath = path.join(this.generatedDir, generatedFilename);
+      const generatedBaseName = `gen_${customerId}_${crypto.randomUUID()}`;
+      const generatedFilename = `${generatedBaseName}.${ext}`;
+      let storedResultUrl = `generated/${generatedFilename}`;
 
-      await fs.promises.writeFile(generatedAbsPath, aiOutput.resultImageBuffer);
+      if (this.cloudinaryService?.isConfigured()) {
+        try {
+          const cloudGen = await this.cloudinaryService.uploadBuffer(
+            aiOutput.resultImageBuffer,
+            {
+              folder: 'salon-app/ai-try-on/generated',
+              publicId: generatedBaseName,
+            },
+          );
+          storedResultUrl = cloudGen.secureUrl;
+        } catch (cloudErr) {
+          this.logger.warn(
+            `Upload ảnh kết quả lên Cloudinary thất bại, chuyển sang lưu cục bộ: ${
+              cloudErr instanceof Error ? cloudErr.message : String(cloudErr)
+            }`,
+          );
+          const generatedAbsPath = path.join(this.generatedDir, generatedFilename);
+          await fs.promises.writeFile(generatedAbsPath, aiOutput.resultImageBuffer);
+        }
+      } else {
+        const generatedAbsPath = path.join(this.generatedDir, generatedFilename);
+        await fs.promises.writeFile(generatedAbsPath, aiOutput.resultImageBuffer);
+      }
 
-      savedRecord.resultImageUrl = generatedKey;
+      savedRecord.resultImageUrl = storedResultUrl;
       savedRecord.status = AITryOnStatus.COMPLETED;
       savedRecord.processingTimeMs = aiOutput.processingTimeMs;
       savedRecord.cost = aiOutput.cost;
@@ -669,8 +722,10 @@ export class AITryOnResultsService implements OnModuleInit {
 
     await this.aiTryOnResultRepository.remove(record);
 
-    // Xóa file kết quả AI nếu nằm trong thư mục generated/
-    if (genKey && genKey.startsWith('generated/')) {
+    // Xóa file kết quả AI (Cloudinary hoặc thư mục cục bộ generated/)
+    if (genKey && genKey.includes('res.cloudinary.com')) {
+      await this.cloudinaryService?.deleteByUrl(genKey);
+    } else if (genKey && genKey.startsWith('generated/')) {
       const genPath = path.join(this.generatedDir, path.basename(genKey));
       if (fs.existsSync(genPath)) {
         await fs.promises.unlink(genPath).catch(() => {});
@@ -678,7 +733,14 @@ export class AITryOnResultsService implements OnModuleInit {
     }
 
     // Xóa file ảnh gốc nếu không còn bản ghi nào khác tham chiếu tới
-    if (origKey && origKey.startsWith('originals/')) {
+    if (origKey && origKey.includes('res.cloudinary.com')) {
+      const remainingRefs = await this.aiTryOnResultRepository.count({
+        where: { originalImageUrl: origKey },
+      });
+      if (remainingRefs === 0) {
+        await this.cloudinaryService?.deleteByUrl(origKey);
+      }
+    } else if (origKey && origKey.startsWith('originals/')) {
       const remainingRefs = await this.aiTryOnResultRepository.count({
         where: { originalImageUrl: origKey },
       });

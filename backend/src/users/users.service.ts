@@ -10,12 +10,15 @@ import * as bcrypt from 'bcrypt';
 import { User } from './entities/user.entity';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { CloudinaryService } from '../cloudinary/cloudinary.service';
+import { UserRole } from '../common/enums/user-role.enum';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    private readonly cloudinaryService: CloudinaryService,
   ) {}
 
   /**
@@ -68,6 +71,51 @@ export class UsersService {
 
     const saved = await this.userRepository.save(user);
     return this.sanitizeUser(saved);
+  }
+
+  /**
+   * Upload ảnh đại diện lên Cloudinary (salon-app/avatars/staffs hoặc salon-app/avatars/users)
+   * và lưu secure_url vào cột users.avatarUrl
+   */
+  async uploadAvatar(userId: string, fileBuffer: Buffer) {
+    if (!fileBuffer || fileBuffer.length === 0) {
+      throw new BadRequestException('File ảnh đại diện không hợp lệ');
+    }
+
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      relations: ['customer', 'staff'],
+    });
+
+    if (!user) {
+      throw new NotFoundException('Không tìm thấy người dùng');
+    }
+
+    if (!this.cloudinaryService.isConfigured()) {
+      throw new BadRequestException('Cloudinary chưa được cấu hình trên máy chủ');
+    }
+
+    const isStaff = user.role === UserRole.STAFF || Boolean(user.staff);
+    const folder = isStaff
+      ? 'salon-app/avatars/staffs'
+      : 'salon-app/avatars/users';
+    const publicId = isStaff
+      ? `staff-${user.staff?.id || user.id}`
+      : `user-${user.id}`;
+
+    const uploaded = await this.cloudinaryService.uploadBuffer(fileBuffer, {
+      folder,
+      publicId,
+      overwrite: true,
+    });
+
+    user.avatarUrl = uploaded.secureUrl;
+    const saved = await this.userRepository.save(user);
+
+    return {
+      avatarUrl: uploaded.secureUrl,
+      user: this.sanitizeUser(saved),
+    };
   }
 
   /**

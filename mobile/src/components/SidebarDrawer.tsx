@@ -22,6 +22,7 @@ export type SidebarNavTarget =
   | 'home'
   | 'services'
   | 'hairstyles'
+  | 'staffs'
   | 'booking'
   | 'profile'
   | 'my_appointments'
@@ -72,14 +73,21 @@ const SIDEBAR_MENU_ITEMS: SidebarMenuItemConfig[] = [
   {
     key: 'services',
     label: 'Bảng giá & Dịch vụ',
-    iconName: 'services',
-    defaultIconColor: '#94A3B8',
+    iconName: 'pricetag',
+    defaultIconColor: '#38BDF8',
   },
   {
     key: 'hairstyles',
-    label: 'Kiểu tóc xu hướng AI',
-    iconName: 'sparkle',
+    label: 'Kiểu tóc xu hướng',
+    iconName: 'hair',
     defaultIconColor: '#FBBF24',
+  },
+  {
+    key: 'staffs',
+    label: 'Đội ngũ nhân viên',
+    subLabel: 'Hồ sơ & kiểu tóc chuyên môn',
+    iconName: 'users',
+    defaultIconColor: '#60A5FA',
   },
   {
     key: 'ai_chat',
@@ -277,7 +285,7 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
               <Text style={styles.userPhone}>
                 {user?.phoneNumber || '0912 345 678'}
               </Text>
-              <View style={styles.badgeWrapper}>
+              {/* <View style={styles.badgeWrapper}>
                 <Text style={styles.badgeText}>
                   {user?.role === 'STAFF'
                     ? `STYLIST · ${user.roleTitle || 'Nhân viên'}`
@@ -285,7 +293,7 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                     ? `Khách hàng · VIP ${user.membershipLevel}`
                     : 'Khách hàng thân thiết'}
                 </Text>
-              </View>
+              </View> */}
             </View>
           </View>
 

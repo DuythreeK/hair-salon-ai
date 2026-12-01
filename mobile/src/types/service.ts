@@ -26,6 +26,8 @@ export interface ServiceItem {
   price: number;
   priceFormatted: string;
   iconType: ServiceIconType;
+  imageUrl?: string;
+  galleryImages?: string[];
   description?: string;
   isPopular?: boolean;
 }

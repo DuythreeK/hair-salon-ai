@@ -13,6 +13,8 @@ import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { ReviewScreen } from './src/screens/ReviewScreen';
+import { StaffsScreen } from './src/screens/StaffsScreen';
+import { StaffDetailScreen } from './src/screens/StaffDetailScreen';
 import { BottomTabBar, MainTabType } from './src/components/BottomTabBar';
 import { SidebarDrawer, SidebarNavTarget } from './src/components/SidebarDrawer';
 import { AITryOnModal } from './src/components/AITryOnModal';
@@ -21,6 +23,7 @@ import { AIChatModal } from './src/components/AIChatModal';
 import { NotificationModal } from './src/components/NotificationModal';
 import { HairStyleItem } from './src/types/hairstyle';
 import { ServiceItem } from './src/types/service';
+import { StaffItem } from './src/types/staff';
 import { AuthUser } from './src/types/auth';
 import { AppointmentRecord } from './src/types/booking';
 import { ChatSuggestionItem } from './src/types/chat';
@@ -123,6 +126,8 @@ function MainApp() {
   const [isReviewOpen, setIsReviewOpen] = useState<boolean>(false);
   const [reviewTargetAppt, setReviewTargetAppt] =
     useState<AppointmentRecord | null>(null);
+  const [isStaffsOpen, setIsStaffsOpen] = useState<boolean>(false);
+  const [selectedStaff, setSelectedStaff] = useState<StaffItem | null>(null);
 
   const handleOpenReview = (appt?: AppointmentRecord | null) => {
     setSelectedHairStyle(null);
@@ -210,26 +215,33 @@ function MainApp() {
     setCurrentTab('booking');
   };
 
-  const handleSidebarNavigate = (
-    target: SidebarNavTarget,
-  ) => {
+  const handleSidebarNavigate = (target: SidebarNavTarget) => {
     setIsSidebarOpen(false);
     setSelectedHairStyle(null);
+    setSelectedStaff(null);
     if (target === 'ai_chat') {
       setIsAIChatOpen(true);
     } else if (target === 'staff_appointments') {
       setIsReviewOpen(false);
+      setIsStaffsOpen(false);
       setStaffTab('appointments');
     } else if (target === 'staff_dashboard') {
       setIsReviewOpen(false);
+      setIsStaffsOpen(false);
       setStaffTab('dashboard');
     } else if (target === 'reviews') {
+      setIsStaffsOpen(false);
       handleOpenReview(null);
+    } else if (target === 'staffs') {
+      setIsReviewOpen(false);
+      setIsStaffsOpen(true);
     } else if (target === 'my_appointments') {
       setIsReviewOpen(false);
+      setIsStaffsOpen(false);
       handleOpenAppointments();
     } else {
       setIsReviewOpen(false);
+      setIsStaffsOpen(false);
       setBookingInitialMode('wizard');
       setCurrentTab(target as MainTabType);
     }
@@ -265,6 +277,8 @@ function MainApp() {
       : 'profile'
     : isReviewOpen
     ? 'reviews'
+    : isStaffsOpen
+    ? 'staffs'
     : currentTab === 'booking' && bookingInitialMode === 'my_appointments'
     ? 'my_appointments'
     : currentTab;
@@ -322,6 +336,41 @@ function MainApp() {
                 setAiTryOnViewMode('saved_results');
                 setAiTryOnTarget(MOCK_HAIRSTYLES[0]);
               }}
+            />
+          )
+        ) : isStaffsOpen ? (
+          selectedStaff ? (
+            <StaffDetailScreen
+              staffItem={selectedStaff}
+              onBack={() => setSelectedStaff(null)}
+              onBookStaff={(staff) => {
+                setSelectedStaff(null);
+                setIsStaffsOpen(false);
+                toast.info(
+                  `Chuyển sang đặt lịch với stylist ${staff.fullName}`,
+                  'Đặt lịch hẹn',
+                );
+                handleOpenBookingFlow();
+              }}
+              onSelectHairStyle={(hs) => {
+                setSelectedStaff(null);
+                setIsStaffsOpen(false);
+                setCurrentTab('hairstyles');
+                setSelectedHairStyle(hs);
+              }}
+              onNotificationPress={() => setIsNotificationOpen(true)}
+              hasUnreadNotifications={hasUnreadNotifications}
+            />
+          ) : (
+            <StaffsScreen
+              onSelectStaff={(staff) => setSelectedStaff(staff)}
+              onOpenBooking={() => {
+                setIsStaffsOpen(false);
+                handleOpenBookingFlow();
+              }}
+              onMenuPress={() => setIsSidebarOpen(true)}
+              onNotificationPress={() => setIsNotificationOpen(true)}
+              hasUnreadNotifications={hasUnreadNotifications}
             />
           )
         ) : currentTab === 'home' ? (
@@ -433,8 +482,8 @@ function MainApp() {
         )}
       </View>
 
-      {/* Bottom Tab Bar (shown when not viewing hairstyle detail or review screen) */}
-      {!selectedHairStyle && !isReviewOpen && (
+      {/* Bottom Tab Bar (shown when not viewing hairstyle detail, staff detail, or review screen) */}
+      {!selectedHairStyle && !isReviewOpen && !selectedStaff && (
         isStaffRole ? (
           <StaffBottomTabBar
             currentTab={staffTab}
@@ -445,6 +494,8 @@ function MainApp() {
             currentTab={currentTab}
             onTabChange={(tab) => {
               setIsReviewOpen(false);
+              setIsStaffsOpen(false);
+              setSelectedStaff(null);
               setCurrentTab(tab);
               setSelectedHairStyle(null);
               if (tab === 'booking') {

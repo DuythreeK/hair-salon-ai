@@ -296,49 +296,57 @@ async function runSeed() {
         name: 'Undercut Modern',
         genderCategory: GenderCategory.MALE,
         description: 'Kiểu tóc undercut hiện đại, nam tính',
-        imageUrl: '/static/hairstyles/undercut.jpg',
+        imageUrl:
+          'https://res.cloudinary.com/xijhhn1a/image/upload/v1796096919/salon-app/hairstyles/undercut.png',
       }),
       hairStyleRepo.create({
         name: 'Layer Nam',
         genderCategory: GenderCategory.MALE,
         description: 'Kiểu tóc layer lãng tử cho nam',
-        imageUrl: '/static/hairstyles/layer_nam.jpg',
+        imageUrl:
+          'https://res.cloudinary.com/xijhhn1a/image/upload/v1796096920/salon-app/hairstyles/layer_nam.png',
       }),
       hairStyleRepo.create({
         name: 'Layer Nữ Xoăn Sóng',
         genderCategory: GenderCategory.FEMALE,
         description: 'Kiểu tóc layer nữ uốn xoăn sóng nhẹ nhàng',
-        imageUrl: '/static/hairstyles/uon_xoan_song.jpg',
+        imageUrl:
+          'https://res.cloudinary.com/xijhhn1a/image/upload/v1796096921/salon-app/hairstyles/uon_xoan_song.jpg',
       }),
       hairStyleRepo.create({
         name: 'Bob Short',
         genderCategory: GenderCategory.FEMALE,
         description: 'Tóc bob ngắn cá tính',
-        imageUrl: '/static/hairstyles/bob_ngan.jpg',
+        imageUrl:
+          'https://res.cloudinary.com/xijhhn1a/image/upload/v1796096921/salon-app/hairstyles/bob_ngan.jpg',
       }),
       hairStyleRepo.create({
         name: 'Mullet Unisex',
         genderCategory: GenderCategory.UNISEX,
         description: 'Kiểu tóc mullet phong cách, thời thượng',
-        imageUrl: '/static/hairstyles/mullet_unisex.jpg',
+        imageUrl:
+          'https://res.cloudinary.com/xijhhn1a/image/upload/v1796096922/salon-app/hairstyles/mullet_unisex.webp',
       }),
       hairStyleRepo.create({
         name: 'Tóc Búi Cao',
         genderCategory: GenderCategory.FEMALE,
         description: 'Kiểu tóc búi cao thanh lịch phong cách Hàn Quốc, gọn gàng và tôn đường nét cổ',
-        imageUrl: '/static/hairstyles/bui_cao.jpg',
+        imageUrl:
+          'https://res.cloudinary.com/xijhhn1a/image/upload/v1796096923/salon-app/hairstyles/bui_cao.png',
       }),
       hairStyleRepo.create({
         name: 'Tóc Fade Nam',
         genderCategory: GenderCategory.MALE,
         description: 'Kiểu tóc skin fade nam sắc nét, phần mái vuốt dựng bồng bềnh phong cách barbershop',
-        imageUrl: '/static/hairstyles/fade_nam.jpg',
+        imageUrl:
+          'https://res.cloudinary.com/xijhhn1a/image/upload/v1796096924/salon-app/hairstyles/fade_nam.jpg',
       }),
       hairStyleRepo.create({
         name: 'Layer Nữ Dài Gợn Sóng',
         genderCategory: GenderCategory.FEMALE,
         description: 'Kiểu tóc layer nữ dài qua ngực gợn sóng nhẹ tự nhiên kèm mái bay thanh thoát',
-        imageUrl: '/static/hairstyles/toc_dai_gon_song.jpg',
+        imageUrl:
+          'https://res.cloudinary.com/xijhhn1a/image/upload/v1796096925/salon-app/hairstyles/toc_dai_gon_song.png',
       }),
     ]);
 
