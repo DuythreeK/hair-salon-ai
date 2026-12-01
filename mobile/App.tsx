@@ -18,6 +18,7 @@ import { SidebarDrawer, SidebarNavTarget } from './src/components/SidebarDrawer'
 import { AITryOnModal } from './src/components/AITryOnModal';
 import { FloatingAIChatButton } from './src/components/FloatingAIChatButton';
 import { AIChatModal } from './src/components/AIChatModal';
+import { NotificationModal } from './src/components/NotificationModal';
 import { HairStyleItem } from './src/types/hairstyle';
 import { ServiceItem } from './src/types/service';
 import { AuthUser } from './src/types/auth';
@@ -80,7 +81,6 @@ function MainApp() {
       );
     }
   };
-
   const syncNotificationIds = useCallback(async () => {
     try {
       const list = await fetchMyAppointmentsApi(currentUser?.customerId || '1');
@@ -110,8 +110,16 @@ function MainApp() {
   const [aiTryOnTarget, setAiTryOnTarget] = useState<HairStyleItem | null>(
     null,
   );
+  const [aiTryOnViewMode, setAiTryOnViewMode] = useState<
+    'try_on' | 'saved_results'
+  >('try_on');
+  const [tryOnRefreshKey, setTryOnRefreshKey] = useState<number>(0);
   const [initialBookingService, setInitialBookingService] =
     useState<ServiceItem | null>(null);
+  const [initialBookingServices, setInitialBookingServices] =
+    useState<ServiceItem[] | null>(null);
+  const [initialBookingHairStyle, setInitialBookingHairStyle] =
+    useState<HairStyleItem | null>(null);
   const [isReviewOpen, setIsReviewOpen] = useState<boolean>(false);
   const [reviewTargetAppt, setReviewTargetAppt] =
     useState<AppointmentRecord | null>(null);
@@ -131,6 +139,7 @@ function MainApp() {
   };
 
   const handleTryAI = (item: HairStyleItem) => {
+    setAiTryOnViewMode('try_on');
     setAiTryOnTarget(item);
   };
 
@@ -146,11 +155,37 @@ function MainApp() {
 
   const handleBookFromHairStyle = (
     item: HairStyleItem,
-    serviceName?: string,
+    serviceOrList?: ServiceItem[] | ServiceItem | string,
   ) => {
+    setInitialBookingHairStyle(item);
+    if (Array.isArray(serviceOrList) && serviceOrList.length > 0) {
+      setInitialBookingService(null);
+      setInitialBookingServices(serviceOrList);
+      toast.success(
+        `Đã chọn ${serviceOrList.length} dịch vụ đi kèm kiểu "${item.name}".`,
+        'Đặt lịch hẹn',
+      );
+      setSelectedHairStyle(null);
+      setBookingInitialMode('wizard');
+      setCurrentTab('booking');
+      return;
+    }
+    if (
+      serviceOrList &&
+      typeof serviceOrList !== 'string' &&
+      !Array.isArray(serviceOrList)
+    ) {
+      setInitialBookingServices(null);
+      handleStartBookingWithService(serviceOrList);
+      return;
+    }
+    const resolvedServiceName =
+      (typeof serviceOrList === 'string' ? serviceOrList : undefined) ||
+      item.relatedServices?.[0] ||
+      (item.genderCategory === 'MALE' ? 'Cắt tóc nam' : 'Cắt tóc nữ');
     const bookingItem: ServiceItem = {
       id: 'hs_booking_' + item.id,
-      name: serviceName || 'Cắt tóc nữ',
+      name: resolvedServiceName,
       category: 'cut',
       categoryName: item.genderLabel,
       durationMinutes: 45,
@@ -159,6 +194,7 @@ function MainApp() {
       iconType: 'scissors',
       description: item.description,
     };
+    setInitialBookingServices(null);
     handleStartBookingWithService(bookingItem);
   };
 
@@ -216,7 +252,7 @@ function MainApp() {
           s.id === suggestion.id ||
           s.name.toLowerCase() === suggestion.name.toLowerCase(),
       ) || MOCK_SERVICES[0];
-    handleOpenBookingFlow(svc);
+    handleStartBookingWithService(svc);
   };
 
   const isStaffRole = currentUser?.role === 'STAFF';
@@ -244,6 +280,8 @@ function MainApp() {
             user={currentUser}
             onBack={() => setIsReviewOpen(false)}
             onMenuPress={() => setIsSidebarOpen(true)}
+            onNotificationPress={() => setIsNotificationOpen(true)}
+            hasUnreadNotifications={hasUnreadNotifications}
             onNavigateBooking={() => {
               setIsReviewOpen(false);
               handleOpenBookingFlow();
@@ -289,9 +327,14 @@ function MainApp() {
         ) : currentTab === 'home' ? (
           <HomeScreen
             onMenuPress={() => setIsSidebarOpen(true)}
+            onNotificationPress={() => setIsNotificationOpen(true)}
+            hasUnreadNotifications={hasUnreadNotifications}
             onOpenAppointments={handleOpenAppointments}
             onOpenBooking={handleOpenBookingFlow}
-            onOpenAIModal={() => setAiTryOnTarget(MOCK_HAIRSTYLES[0])}
+            onOpenAIModal={() => {
+              setAiTryOnViewMode('try_on');
+              setAiTryOnTarget(MOCK_HAIRSTYLES[0]);
+            }}
             onSeeAllServices={() => setCurrentTab('services')}
             onSeeAllHairstyles={() => setCurrentTab('hairstyles')}
             onSelectService={handleStartBookingWithService}
@@ -301,6 +344,8 @@ function MainApp() {
           <ServicesScreen
             onStartBooking={handleStartBookingWithService}
             onMenuPress={() => setIsSidebarOpen(true)}
+            onNotificationPress={() => setIsNotificationOpen(true)}
+            hasUnreadNotifications={hasUnreadNotifications}
           />
         ) : currentTab === 'hairstyles' ? (
           selectedHairStyle ? (
@@ -309,6 +354,8 @@ function MainApp() {
               onBack={handleBackFromDetail}
               onBookPress={handleBookFromHairStyle}
               onTryAIPress={handleTryAI}
+              onNotificationPress={() => setIsNotificationOpen(true)}
+              hasUnreadNotifications={hasUnreadNotifications}
             />
           ) : (
             <HairStylesScreen
@@ -316,15 +363,21 @@ function MainApp() {
               onTryAI={handleTryAI}
               onBookPress={handleOpenBookingFlow}
               onMenuPress={() => setIsSidebarOpen(true)}
+              onNotificationPress={() => setIsNotificationOpen(true)}
+              hasUnreadNotifications={hasUnreadNotifications}
             />
           )
         ) : currentTab === 'booking' ? (
           <BookingScreen
             user={currentUser}
             initialService={initialBookingService}
+            initialServices={initialBookingServices}
+            initialHairStyle={initialBookingHairStyle}
             initialViewMode={bookingInitialMode}
             onMenuPress={() => setIsSidebarOpen(true)}
             onClearInitialService={() => setInitialBookingService(null)}
+            onClearInitialServices={() => setInitialBookingServices(null)}
+            onClearInitialHairStyle={() => setInitialBookingHairStyle(null)}
             onNavigateHome={() => setCurrentTab('home')}
             onOpenReview={handleOpenReview}
           />
@@ -332,6 +385,7 @@ function MainApp() {
           /* Tab: Profile (Logged in Customer) */
           <ProfileScreen
             user={currentUser}
+            refreshTryOnKey={tryOnRefreshKey}
             onProfileUpdated={(updated) => setCurrentUser(updated)}
             onLogout={() => {
               setCurrentUser(null);
@@ -339,6 +393,13 @@ function MainApp() {
             }}
             onBookingPress={handleOpenBookingFlow}
             onMenuPress={() => setIsSidebarOpen(true)}
+            onNotificationPress={() => setIsNotificationOpen(true)}
+            hasUnreadNotifications={hasUnreadNotifications}
+            onBookWithHairStyle={handleBookFromHairStyle}
+            onOpenSavedTryOns={() => {
+              setAiTryOnViewMode('saved_results');
+              setAiTryOnTarget(MOCK_HAIRSTYLES[0]);
+            }}
           />
         ) : authMode === 'register' ? (
           /* Tab: Register */
@@ -349,6 +410,7 @@ function MainApp() {
             onNavigateToLogin={() => setAuthMode('login')}
             onBookingPress={handleOpenBookingFlow}
             onMenuPress={() => setIsSidebarOpen(true)}
+            onNotificationPress={() => setIsNotificationOpen(true)}
           />
         ) : (
           /* Tab: Login */
@@ -359,6 +421,7 @@ function MainApp() {
             onNavigateToRegister={() => setAuthMode('register')}
             onBookingPress={handleOpenBookingFlow}
             onMenuPress={() => setIsSidebarOpen(true)}
+            onNotificationPress={() => setIsNotificationOpen(true)}
           />
         )}
         {/* Floating AI Chat Button (nổi góc dưới phải, phía trên nút Đặt lịch) */}
@@ -412,10 +475,53 @@ function MainApp() {
       <AITryOnModal
         visible={aiTryOnTarget !== null}
         hairStyle={aiTryOnTarget}
-        onClose={() => setAiTryOnTarget(null)}
-        onBookNow={(hs) => {
+        initialViewMode={aiTryOnViewMode}
+        onClose={() => {
           setAiTryOnTarget(null);
-          handleBookFromHairStyle(hs);
+          setTryOnRefreshKey((prev) => prev + 1);
+        }}
+        onResultSaved={() => setTryOnRefreshKey((prev) => prev + 1)}
+        onBookNow={(hs, svcName) => {
+          setAiTryOnTarget(null);
+          handleBookFromHairStyle(hs, svcName);
+        }}
+      />
+
+      {/* Notification Modal: Danh sách thông báo cập nhật trạng thái lịch hẹn */}
+      <NotificationModal
+        visible={isNotificationOpen}
+        user={currentUser}
+        readIds={readNotificationIds}
+        onNotificationsLoaded={(ids, dbReadIds) => {
+          setNotificationIds((prev) =>
+            prev.length === ids.length && prev.every((v, i) => v === ids[i])
+              ? prev
+              : ids,
+          );
+          setReadNotificationIds((prev) =>
+            prev.length === dbReadIds.length &&
+            prev.every((v, i) => v === dbReadIds[i])
+              ? prev
+              : dbReadIds,
+          );
+        }}
+        onMarkRead={(id, appointmentId) => {
+          setReadNotificationIds((prev) =>
+            prev.includes(id) ? prev : [...prev, id],
+          );
+          markAppointmentNotificationReadApi(appointmentId);
+        }}
+        onMarkAllRead={(ids) => {
+          setReadNotificationIds((prev) => Array.from(new Set([...prev, ...ids])));
+          markAllAppointmentNotificationsReadApi(currentUser?.customerId || '1');
+        }}
+        onClose={() => setIsNotificationOpen(false)}
+        onOpenAppointments={() => {
+          setIsReviewOpen(false);
+          handleOpenAppointments();
+        }}
+        onOpenReview={(appt) => {
+          handleOpenReview(appt);
         }}
       />
 

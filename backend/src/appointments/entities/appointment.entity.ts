@@ -62,6 +62,14 @@ export class Appointment {
   })
   status: AppointmentStatus;
 
+  @Column({
+    type: 'tinyint',
+    width: 1,
+    nullable: false,
+    default: 0,
+  })
+  isNotificationRead: number;
+
   @CreateDateColumn({ type: 'timestamp', nullable: false })
   createdAt: Date;
 

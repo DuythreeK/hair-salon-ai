@@ -46,6 +46,10 @@ lerna-debug.log*
 .temp
 .tmp
 
+# Private user uploads & AI generated images
+/storage
+storage/
+
 # Runtime data
 pids
 *.pid

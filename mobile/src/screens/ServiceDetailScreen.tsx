@@ -12,11 +12,14 @@ import {
 import { ServiceItem } from '../types/service';
 import { useToast } from '../components/Toast';
 import { useDialog } from '../components/CustomDialog';
+import { AppIcon } from '../components/AppIcon';
 
 interface ServiceDetailScreenProps {
   service?: ServiceItem | null;
   onBack: () => void;
   onBookPress?: (service: ServiceItem) => void;
+  onNotificationPress?: () => void;
+  hasUnreadNotifications?: boolean;
 }
 
 // Hairstyle model avatar rendered using pure React Native Views (100% native compatible)
@@ -113,6 +116,8 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
   service,
   onBack,
   onBookPress,
+  onNotificationPress,
+  hasUnreadNotifications = false,
 }) => {
   const toast = useToast();
   const dialog = useDialog();
@@ -169,11 +174,18 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
 
         <TouchableOpacity
           style={styles.iconButton}
-          onPress={() => toast.info('Bạn có ưu đãi 20% cho dịch vụ uốn & nhuộm!', 'Ưu đãi salon')}
+          onPress={
+            onNotificationPress ||
+            (() =>
+              toast.info(
+                'Bạn có ưu đãi 20% cho dịch vụ uốn & nhuộm!',
+                'Ưu đãi salon',
+              ))
+          }
           activeOpacity={0.7}
         >
-          <Text style={styles.bellIcon}>🔔</Text>
-          <View style={styles.notificationBadge} />
+          <AppIcon name="bell" size={18} color="#94A3B8" />
+          {hasUnreadNotifications && <View style={styles.notificationBadge} />}
         </TouchableOpacity>
       </View>
 

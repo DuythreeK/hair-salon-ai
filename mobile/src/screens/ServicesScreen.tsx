@@ -29,11 +29,15 @@ const ITEMS_PER_PAGE = 8;
 interface ServicesScreenProps {
   onStartBooking?: (service?: ServiceItem) => void;
   onMenuPress?: () => void;
+  onNotificationPress?: () => void;
+  hasUnreadNotifications?: boolean;
 }
 
 export const ServicesScreen: React.FC<ServicesScreenProps> = ({
   onStartBooking,
   onMenuPress,
+  onNotificationPress,
+  hasUnreadNotifications = false,
 }) => {
   const toast = useToast();
   const [services, setServices] = useState<ServiceItem[]>([]);
@@ -163,6 +167,8 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({
         service={selectedService}
         onBack={() => setIsDetailVisible(false)}
         onBookPress={handleBookPress}
+        onNotificationPress={onNotificationPress}
+        hasUnreadNotifications={hasUnreadNotifications}
       />
     );
   }
@@ -170,12 +176,15 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({
   const renderHeader = () => (
     <View>
       <Header
+        notificationCount={hasUnreadNotifications ? 1 : 0}
         onMenuPress={
           onMenuPress ||
           (() => toast.info('Mở thanh điều hướng Salon Hair AI', 'Menu'))
         }
-        onNotificationPress={() =>
-          toast.info('Bạn có 1 thông báo ưu đãi mới từ salon!', 'Thông báo')
+        onNotificationPress={
+          onNotificationPress ||
+          (() =>
+            toast.info('Bạn có 1 thông báo ưu đãi mới từ salon!', 'Thông báo'))
         }
       />
 

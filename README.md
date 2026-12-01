@@ -1,6 +1,6 @@
 # HƯỚNG DẪN CHẠY DỰ ÁN
 
-### 1. Chạy Backend (Database & Server)
+### Bước 1: Chạy Backend
 ```bash
 cd backend
 npm install
@@ -9,17 +9,20 @@ npm run seed
 npm start
 ```
 
-### 2. Mở giao diện Web xem trước
-Truy cập trình duyệt:
-```text
-http://localhost:3000
-```
+---
 
-### 3. Chạy Mobile App (React Native)
-Mở một terminal khác:
+### Bước 2: Mở giao diện Web
+Truy cập trình duyệt:
+```
+http://localhost:3000
+
+---
+
+### Bước 3: Chạy Mobile App (React Native) *(tùy chọn)*
+Mở terminal khác:
 ```bash
 cd mobile
 npm install
 npm start
 ```
-*(Bấm phím `a` để mở trên Android)*
+Bấm phím `a` để mở trên Android.

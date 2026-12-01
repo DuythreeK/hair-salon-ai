@@ -1,24 +1,108 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   StatusBar,
-  Alert,
+  ActivityIndicator,
+  Modal,
 } from 'react-native';
 import { HairStyleItem } from '../types/hairstyle';
+import { ServiceItem } from '../types/service';
+import { fetchServices, groupServicesByCategory } from '../services/api';
 import { useToast } from '../components/Toast';
 import { HairstyleAvatar } from '../components/HairstyleAvatar';
 import { FloatingBookingButton } from '../components/FloatingBookingButton';
+import { AppIcon } from '../components/AppIcon';
 
 interface HairStyleDetailScreenProps {
   hairStyle: HairStyleItem;
   onBack: () => void;
-  onBookPress: (hairStyle: HairStyleItem, serviceName?: string) => void;
+  onBookPress: (hairStyle: HairStyleItem, services?: ServiceItem[]) => void;
   onTryAIPress: (hairStyle: HairStyleItem) => void;
+  onNotificationPress?: () => void;
+  hasUnreadNotifications?: boolean;
+}
+
+function pickRelatedServicesForHairStyle(
+  hairStyle: HairStyleItem,
+  allServices: ServiceItem[],
+): ServiceItem[] {
+  if (allServices.length === 0) return [];
+
+  const lowerName = hairStyle.name.toLowerCase();
+  const isMale = hairStyle.genderCategory === 'MALE';
+  const isFemale = hairStyle.genderCategory === 'FEMALE';
+
+  const scored = allServices.map((svc) => {
+    const svcLower = svc.name.toLowerCase();
+    let score = 0;
+
+    if (lowerName.includes('undercut') && svcLower.includes('undercut')) score += 100;
+    if (lowerName.includes('fade') && svcLower.includes('fade')) score += 100;
+    if (lowerName.includes('bob') && svcLower.includes('bob')) score += 100;
+    if (lowerName.includes('mullet') && svcLower.includes('mullet')) score += 100;
+    if (lowerName.includes('layer') && svcLower.includes('layer')) {
+      if (isMale && svcLower.includes('nam')) score += 100;
+      else if (isFemale && svcLower.includes('nữ')) score += 100;
+      else score += 60;
+    }
+    if (
+      (lowerName.includes('xoăn') || lowerName.includes('sóng')) &&
+      (svcLower.includes('xoăn') || svcLower.includes('uốn'))
+    ) {
+      score += 85;
+    }
+    if (lowerName.includes('bob') && svcLower.includes('duỗi cúp')) score += 80;
+    if (lowerName.includes('undercut') && svcLower.includes('fade')) score += 70;
+    if (lowerName.includes('layer') && svcLower.includes('uốn phồng')) score += 65;
+    if (
+      lowerName.includes('mullet') &&
+      (svcLower.includes('uốn phồng') || svcLower.includes('balayage'))
+    ) {
+      score += 65;
+    }
+    if (
+      lowerName.includes('búi') &&
+      (svcLower.includes('dự tiệc') || svcLower.includes('cô dâu'))
+    ) {
+      score += 90;
+    }
+
+    if (isMale) {
+      if (svcLower.includes('nam')) score += 35;
+      if (
+        svcLower.includes('nữ') ||
+        svcLower.includes('cô dâu') ||
+        svcLower.includes('duỗi cúp')
+      ) {
+        score -= 60;
+      }
+    } else if (isFemale) {
+      if (svcLower.includes('nữ')) score += 35;
+      if (
+        svcLower.includes('nam') ||
+        svcLower.includes('fade') ||
+        svcLower.includes('undercut')
+      ) {
+        score -= 60;
+      }
+    }
+
+    if (svc.category === 'dye') score += 20;
+    if (svc.category === 'treatment') score += 18;
+    if (svc.category === 'shampoo') score += 10;
+
+    return { svc, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored
+    .filter((entry) => entry.score > 0)
+    .slice(0, 4)
+    .map((entry) => entry.svc);
 }
 
 export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
@@ -26,17 +110,147 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
   onBack,
   onBookPress,
   onTryAIPress,
+  onNotificationPress,
+  hasUnreadNotifications = false,
 }) => {
   const toast = useToast();
-  const [selectedService, setSelectedService] = useState<string | null>(null);
+  const [fetchedServices, setFetchedServices] = useState<ServiceItem[]>([]);
+  const [loadingServices, setLoadingServices] = useState<boolean>(
+    !(hairStyle.relatedServiceItems && hairStyle.relatedServiceItems.length > 0),
+  );
+  const [selectedService, setSelectedService] = useState<ServiceItem | null>(
+    null,
+  );
   const [selectedStaff, setSelectedStaff] = useState<string | null>(null);
+  const [isServicePickerVisible, setIsServicePickerVisible] =
+    useState<boolean>(false);
+  const [modalSelectedIds, setModalSelectedIds] = useState<string[]>([]);
 
-  const handleSelectService = (service: string) => {
-    setSelectedService(service === selectedService ? null : service);
+  useEffect(() => {
+    if (
+      hairStyle.relatedServiceItems &&
+      hairStyle.relatedServiceItems.length > 0
+    ) {
+      setLoadingServices(false);
+      return;
+    }
+
+    let mounted = true;
+    setLoadingServices(true);
+    fetchServices({ page: 1, limit: 50 })
+      .then((res) => {
+        if (mounted) {
+          setFetchedServices(res.data || []);
+        }
+      })
+      .finally(() => {
+        if (mounted) {
+          setLoadingServices(false);
+        }
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [hairStyle.id, hairStyle.relatedServiceItems]);
+
+  const relatedDbServices = useMemo(() => {
+    if (
+      hairStyle.relatedServiceItems &&
+      hairStyle.relatedServiceItems.length > 0
+    ) {
+      return hairStyle.relatedServiceItems;
+    }
+    return pickRelatedServicesForHairStyle(hairStyle, fetchedServices);
+  }, [hairStyle, fetchedServices]);
+
+  const handleSelectService = (service: ServiceItem) => {
+    setSelectedService((prev) => (prev?.id === service.id ? null : service));
   };
 
   const handleSelectStaff = (staffId: string) => {
     setSelectedStaff(staffId === selectedStaff ? null : staffId);
+  };
+
+  const handleOpenServicePicker = () => {
+    if (relatedDbServices.length === 0) {
+      onBookPress(hairStyle, undefined);
+      return;
+    }
+    if (selectedService) {
+      setModalSelectedIds([selectedService.id]);
+    } else {
+      setModalSelectedIds([relatedDbServices[0].id]);
+    }
+    setIsServicePickerVisible(true);
+  };
+
+  const groupedRelatedServices = useMemo(
+    () => groupServicesByCategory(relatedDbServices),
+    [relatedDbServices],
+  );
+
+  const isAllSelected =
+    groupedRelatedServices.length > 0 &&
+    groupedRelatedServices.every((group) =>
+      group.services.some((svc) => modalSelectedIds.includes(svc.id)),
+    );
+
+  const handleToggleSelectAll = () => {
+    if (isAllSelected) {
+      setModalSelectedIds([]);
+    } else {
+      // Chọn 1 dịch vụ đại diện cho mỗi nhóm category (không chọn 2 trong cùng 1 category)
+      setModalSelectedIds(
+        groupedRelatedServices
+          .map((group) => {
+            const alreadyChosen = group.services.find((svc) =>
+              modalSelectedIds.includes(svc.id),
+            );
+            return alreadyChosen ? alreadyChosen.id : group.services[0]?.id;
+          })
+          .filter((id): id is string => Boolean(id)),
+      );
+    }
+  };
+
+  const handleToggleModalService = (serviceId: string) => {
+    const target = relatedDbServices.find((svc) => svc.id === serviceId);
+    const targetCategory = target?.category || 'other';
+
+    setModalSelectedIds((prev) => {
+      if (prev.includes(serviceId)) {
+        return prev.filter((id) => id !== serviceId);
+      }
+      // Bỏ chọn dịch vụ khác cùng category (mỗi category chỉ chọn tối đa 1)
+      const filtered = prev.filter((id) => {
+        const existing = relatedDbServices.find((svc) => svc.id === id);
+        return (existing?.category || 'other') !== targetCategory;
+      });
+      return [...filtered, serviceId];
+    });
+  };
+
+  const modalSelectedServices = useMemo(
+    () => relatedDbServices.filter((svc) => modalSelectedIds.includes(svc.id)),
+    [relatedDbServices, modalSelectedIds],
+  );
+
+  const modalTotalPriceFormatted = useMemo(() => {
+    const total = modalSelectedServices.reduce((sum, s) => sum + s.price, 0);
+    return `${Math.round(total).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}đ`;
+  }, [modalSelectedServices]);
+
+  const handleConfirmBookWithServices = () => {
+    if (modalSelectedServices.length === 0) {
+      toast.info(
+        'Vui lòng chọn ít nhất 1 dịch vụ đi kèm để tiếp tục đặt lịch.',
+        'Chưa chọn dịch vụ',
+      );
+      return;
+    }
+    setIsServicePickerVisible(false);
+    onBookPress(hairStyle, modalSelectedServices);
   };
 
   return (
@@ -57,11 +271,14 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
 
         <TouchableOpacity
           style={styles.iconButton}
-          onPress={() => toast.info('Bạn có 1 thông báo mới từ salon!', 'Thông báo')}
+          onPress={
+            onNotificationPress ||
+            (() => toast.info('Bạn có 1 thông báo mới từ salon!', 'Thông báo'))
+          }
           activeOpacity={0.7}
         >
-          <Text style={styles.bellIcon}>🔔</Text>
-          <View style={styles.notificationBadge} />
+          <AppIcon name="bell" size={18} color="#94A3B8" />
+          {hasUnreadNotifications && <View style={styles.notificationBadge} />}
         </TouchableOpacity>
       </View>
 
@@ -71,7 +288,11 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
       >
         {/* Top Hairstyle Hero Image Card */}
         <View style={styles.heroCard}>
-          <HairstyleAvatar type={hairStyle.avatarType} size={190} />
+          <HairstyleAvatar
+            uri={hairStyle.imageUrl}
+            type={hairStyle.avatarType}
+            size={190}
+          />
         </View>
 
         {/* Hairstyle Detail Info Card */}
@@ -108,31 +329,40 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
           {/* Section: Dịch vụ liên quan */}
           <View style={styles.sectionBlock}>
             <Text style={styles.sectionTitle}>Dịch vụ liên quan</Text>
-            <View style={styles.relatedServicesRow}>
-              {hairStyle.relatedServices.map((service, index) => {
-                const isSelected = selectedService === service;
-                return (
-                  <TouchableOpacity
-                    key={index}
-                    style={[
-                      styles.servicePill,
-                      isSelected && styles.servicePillActive,
-                    ]}
-                    onPress={() => handleSelectService(service)}
-                    activeOpacity={0.75}
-                  >
-                    <Text
+            {loadingServices ? (
+              <View style={styles.loadingServicesRow}>
+                <ActivityIndicator size="small" color="#38BDF8" />
+                <Text style={styles.loadingServicesText}>
+                  Đang tải dịch vụ từ hệ thống...
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.relatedServicesRow}>
+                {relatedDbServices.map((service) => {
+                  const isSelected = selectedService?.id === service.id;
+                  return (
+                    <TouchableOpacity
+                      key={service.id}
                       style={[
-                        styles.servicePillText,
-                        isSelected && styles.servicePillTextActive,
+                        styles.servicePill,
+                        isSelected && styles.servicePillActive,
                       ]}
+                      onPress={() => handleSelectService(service)}
+                      activeOpacity={0.75}
                     >
-                      {service}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+                      <Text
+                        style={[
+                          styles.servicePillText,
+                          isSelected && styles.servicePillTextActive,
+                        ]}
+                      >
+                        {service.name} · {service.priceFormatted}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
           </View>
 
           {/* Section: Nhân viên chuyên môn */}
@@ -178,7 +408,7 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
           <View style={styles.actionRow}>
             <TouchableOpacity
               style={styles.bookBtn}
-              onPress={() => onBookPress(hairStyle, selectedService || undefined)}
+              onPress={handleOpenServicePicker}
               activeOpacity={0.85}
             >
               <Text style={styles.bookBtnText}>Đặt lịch kiểu này</Text>
@@ -196,9 +426,143 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
       </ScrollView>
 
       {/* Floating Action Button */}
-      <FloatingBookingButton
-        onPress={() => onBookPress(hairStyle, selectedService || undefined)}
-      />
+      <FloatingBookingButton onPress={handleOpenServicePicker} />
+
+      {/* Modal chọn dịch vụ đi kèm với kiểu tóc */}
+      <Modal
+        visible={isServicePickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsServicePickerVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <View style={styles.modalHeaderTextWrap}>
+                <Text style={styles.modalTitle}>
+                  Hãy chọn dịch vụ đi kèm với kiểu tóc
+                </Text>
+                <Text style={styles.modalSubtitle} numberOfLines={1}>
+                  Kiểu tóc: {hairStyle.name}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={styles.modalCloseBtn}
+                onPress={() => setIsServicePickerVisible(false)}
+                activeOpacity={0.75}
+              >
+                <Text style={styles.modalCloseText}>✕</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Hàng Chọn tất cả */}
+            <TouchableOpacity
+              style={styles.selectAllRow}
+              onPress={handleToggleSelectAll}
+              activeOpacity={0.8}
+            >
+              <View
+                style={[
+                  styles.checkbox,
+                  isAllSelected && styles.checkboxChecked,
+                ]}
+              >
+                {isAllSelected ? (
+                  <Text style={styles.checkboxMark}>✓</Text>
+                ) : null}
+              </View>
+              <Text style={styles.selectAllText}>Chọn tất cả (1/nhóm)</Text>
+              <Text style={styles.selectCountBadge}>
+                {modalSelectedIds.length}/{groupedRelatedServices.length}
+              </Text>
+            </TouchableOpacity>
+
+            {/* Danh sách các box dịch vụ liên quan phân vùng theo category */}
+            <ScrollView
+              style={styles.modalList}
+              contentContainerStyle={styles.modalListContent}
+              showsVerticalScrollIndicator={false}
+            >
+              {groupedRelatedServices.map((group) => (
+                <View key={group.category} style={styles.modalCategoryGroup}>
+                  <View style={styles.modalCategoryHeader}>
+                    <Text style={styles.modalCategoryTitle}>{group.title}</Text>
+                    <Text style={styles.modalCategoryHint}>Chọn tối đa 1</Text>
+                  </View>
+                  {group.services.map((svc) => {
+                    const isChecked = modalSelectedIds.includes(svc.id);
+                    return (
+                      <TouchableOpacity
+                        key={svc.id}
+                        style={[
+                          styles.modalServiceBox,
+                          isChecked && styles.modalServiceBoxSelected,
+                        ]}
+                        onPress={() => handleToggleModalService(svc.id)}
+                        activeOpacity={0.8}
+                      >
+                        <View
+                          style={[
+                            styles.checkbox,
+                            isChecked && styles.checkboxChecked,
+                          ]}
+                        >
+                          {isChecked ? (
+                            <Text style={styles.checkboxMark}>✓</Text>
+                          ) : null}
+                        </View>
+                        <View style={styles.modalServiceInfo}>
+                          <Text style={styles.modalServiceName}>{svc.name}</Text>
+                          <Text style={styles.modalServiceMeta}>
+                            {svc.durationMinutes} phút
+                          </Text>
+                        </View>
+                        <Text style={styles.modalServicePrice}>
+                          {svc.priceFormatted}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ))}
+            </ScrollView>
+
+            {/* Tổng hợp & nút hành động */}
+            <View style={styles.modalFooter}>
+              <View style={styles.modalSummaryRow}>
+                <Text style={styles.modalSummaryLabel}>
+                  Đã chọn {modalSelectedServices.length} dịch vụ
+                </Text>
+                <Text style={styles.modalSummaryPrice}>
+                  {modalTotalPriceFormatted}
+                </Text>
+              </View>
+
+              <View style={styles.modalActionRow}>
+                <TouchableOpacity
+                  style={styles.modalCancelBtn}
+                  onPress={() => setIsServicePickerVisible(false)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.modalCancelBtnText}>Hủy</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.modalConfirmBtn,
+                    modalSelectedServices.length === 0 &&
+                      styles.modalConfirmBtnDisabled,
+                  ]}
+                  onPress={handleConfirmBookWithServices}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.modalConfirmBtnText}>Đặt lịch</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -346,6 +710,16 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
+  loadingServicesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 6,
+  },
+  loadingServicesText: {
+    color: '#8E9CAE',
+    fontSize: 13,
+  },
   servicePill: {
     backgroundColor: '#0E192D',
     borderWidth: 1,
@@ -439,5 +813,218 @@ const styles = StyleSheet.create({
     color: '#38BDF8',
     fontSize: 13.5,
     fontWeight: '700',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(5, 11, 23, 0.78)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 420,
+    maxHeight: '82%',
+    backgroundColor: '#111E35',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#1E3459',
+    padding: 18,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 14,
+  },
+  modalHeaderTextWrap: {
+    flex: 1,
+  },
+  modalTitle: {
+    color: '#FFFFFF',
+    fontSize: 16.5,
+    fontWeight: '800',
+    lineHeight: 22,
+  },
+  modalSubtitle: {
+    color: '#8E9CAE',
+    fontSize: 12.5,
+    marginTop: 4,
+  },
+  modalCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#182A4A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#253D66',
+  },
+  modalCloseText: {
+    color: '#CBD5E1',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  selectAllRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0C172B',
+    borderWidth: 1,
+    borderColor: '#1D3256',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 10,
+    gap: 10,
+  },
+  selectAllText: {
+    flex: 1,
+    color: '#E2E8F0',
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  selectCountBadge: {
+    color: '#38BDF8',
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  modalList: {
+    maxHeight: 290,
+  },
+  modalListContent: {
+    gap: 12,
+    paddingBottom: 4,
+  },
+  modalCategoryGroup: {
+    gap: 8,
+  },
+  modalCategoryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 2,
+  },
+  modalCategoryTitle: {
+    color: '#93C5FD',
+    fontSize: 12.5,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  modalCategoryHint: {
+    color: '#64748B',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  modalServiceBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0E192D',
+    borderWidth: 1,
+    borderColor: '#1D2F4E',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    gap: 10,
+  },
+  modalServiceBoxSelected: {
+    backgroundColor: 'rgba(37, 99, 235, 0.16)',
+    borderColor: '#3B82F6',
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: '#475569',
+    backgroundColor: '#0A1325',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxChecked: {
+    backgroundColor: '#3B82F6',
+    borderColor: '#3B82F6',
+  },
+  checkboxMark: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  modalServiceInfo: {
+    flex: 1,
+  },
+  modalServiceName: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  modalServiceMeta: {
+    color: '#8E9CAE',
+    fontSize: 12,
+  },
+  modalServicePrice: {
+    color: '#38BDF8',
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+  modalFooter: {
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#1C2F52',
+  },
+  modalSummaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  modalSummaryLabel: {
+    color: '#94A3B8',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  modalSummaryPrice: {
+    color: '#38BDF8',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  modalActionRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  modalCancelBtn: {
+    flex: 0.8,
+    backgroundColor: '#0E192D',
+    borderWidth: 1,
+    borderColor: '#253C63',
+    borderRadius: 14,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalCancelBtnText: {
+    color: '#CBD5E1',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  modalConfirmBtn: {
+    flex: 1.4,
+    backgroundColor: '#3B82F6',
+    borderRadius: 14,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalConfirmBtnDisabled: {
+    opacity: 0.5,
+  },
+  modalConfirmBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
   },
 });

@@ -12,13 +12,14 @@ import {
 } from 'react-native';
 import { ServiceItem } from '../types/service';
 import { AuthUser } from '../types/auth';
+import { HairStyleItem } from '../types/hairstyle';
 import {
   StaffMember,
   TimeSlot,
   AppointmentRecord,
 } from '../types/booking';
 import { MOCK_SERVICES } from '../services/mockData';
-import { fetchServices } from '../services/api';
+import { fetchServices, groupServicesByCategory } from '../services/api';
 import {
   fetchRecommendedStaffs,
   fetchAvailableTimeSlots,
@@ -28,6 +29,7 @@ import {
   MOCK_STAFF_MEMBERS,
 } from '../services/bookingApi';
 import { HairstyleAvatar } from '../components/HairstyleAvatar';
+import { AppIcon } from '../components/AppIcon';
 import { useToast } from '../components/Toast';
 import { useDialog } from '../components/CustomDialog';
 
@@ -36,7 +38,11 @@ export type BookingViewMode = 'wizard' | 'success' | 'my_appointments';
 interface BookingScreenProps {
   user: AuthUser | null;
   initialService?: ServiceItem | null;
+  initialServices?: ServiceItem[] | null;
+  initialHairStyle?: HairStyleItem | null;
   onClearInitialService?: () => void;
+  onClearInitialServices?: () => void;
+  onClearInitialHairStyle?: () => void;
   onNavigateHome?: () => void;
   initialViewMode?: BookingViewMode;
   onMenuPress?: () => void;
@@ -104,7 +110,11 @@ function getStaffAvatarType(staffName: string): string {
 export const BookingScreen: React.FC<BookingScreenProps> = ({
   user,
   initialService,
+  initialServices,
+  initialHairStyle,
   onClearInitialService,
+  onClearInitialServices,
+  onClearInitialHairStyle,
   onNavigateHome,
   initialViewMode,
   onMenuPress,
@@ -117,6 +127,8 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
   const [viewMode, setViewMode] = useState<BookingViewMode>(
     initialViewMode || 'wizard',
   );
+  const [activeHairStyle, setActiveHairStyle] =
+    useState<HairStyleItem | null>(initialHairStyle || null);
 
   useEffect(() => {
     if (initialViewMode) {
@@ -129,6 +141,7 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
   const [allServices, setAllServices] = useState<ServiceItem[]>(
     MOCK_SERVICES.slice(0, 8),
   );
+  const [servicesLoaded, setServicesLoaded] = useState<boolean>(false);
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([
     '1',
     '8',
@@ -166,43 +179,155 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
   // Tải danh sách dịch vụ từ Backend
   useEffect(() => {
     let mounted = true;
-    fetchServices({ page: 1, limit: 16, category: 'all', search: '' })
+    fetchServices({ page: 1, limit: 50, category: 'all', search: '' })
       .then((res) => {
         if (mounted && res.data.length > 0) {
-          setAllServices(res.data);
+          setAllServices((prev) => {
+            const incomingIds = new Set(res.data.map((s) => s.id));
+            const extras = prev.filter(
+              (p) => !incomingIds.has(p.id) && p.id.startsWith('hs_booking_'),
+            );
+            return [...extras, ...res.data];
+          });
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) {
+          setServicesLoaded(true);
+        }
+      });
     return () => {
       mounted = false;
     };
   }, []);
 
-  // Nếu người dùng bấm "Đặt lịch" từ một Dịch vụ hoặc Kiểu tóc cụ thể
+  // Nếu người dùng bấm "Đặt lịch với kiểu tóc này" từ AI Try-On hoặc Chi tiết kiểu tóc
   useEffect(() => {
-    if (initialService) {
-      const cleanId = initialService.id.replace('hs_booking_', '');
-      const matched = allServices.find(
-        (s) =>
-          s.id === cleanId ||
-          s.name.toLowerCase() === initialService.name.toLowerCase(),
+    if (!servicesLoaded || !initialHairStyle) return;
+
+    setActiveHairStyle(initialHairStyle);
+    setNote(`Đặt lịch mẫu tóc: ${initialHairStyle.name}`);
+
+    // Chỉ tự gợi ý nếu không có danh sách dịch vụ được chọn sẵn từ modal
+    if (
+      (!initialServices || initialServices.length === 0) &&
+      !initialService
+    ) {
+      const relatedNames = (initialHairStyle.relatedServices || []).map((n) =>
+        n.toLowerCase(),
       );
-      if (matched) {
-        setSelectedServiceIds([matched.id]);
-      } else {
-        setAllServices((prev) => {
-          if (prev.some((p) => p.id === initialService.id)) return prev;
-          return [initialService, ...prev];
-        });
-        setSelectedServiceIds([initialService.id]);
-      }
-      setViewMode('wizard');
-      setStep(1);
-      if (onClearInitialService) {
-        onClearInitialService();
+      const matchedServices = allServices.filter((svc) => {
+        const sName = svc.name.toLowerCase();
+        return (
+          relatedNames.some((r) => sName.includes(r) || r.includes(sName)) ||
+          (initialHairStyle.genderCategory === 'MALE' &&
+            sName.includes('cắt tóc nam')) ||
+          (initialHairStyle.genderCategory !== 'MALE' &&
+            sName.includes('cắt tóc nữ'))
+        );
+      });
+
+      if (matchedServices.length > 0) {
+        setSelectedServiceIds(matchedServices.slice(0, 2).map((s) => s.id));
       }
     }
-  }, [initialService, allServices, onClearInitialService]);
+
+    setViewMode('wizard');
+    setStep(1);
+    if (onClearInitialHairStyle) {
+      onClearInitialHairStyle();
+    }
+  }, [
+    servicesLoaded,
+    initialHairStyle,
+    initialService,
+    initialServices,
+    allServices,
+    onClearInitialHairStyle,
+  ]);
+
+  // Nếu người dùng chọn nhiều dịch vụ đi kèm từ Modal chi tiết kiểu tóc
+  useEffect(() => {
+    if (!servicesLoaded || !initialServices || initialServices.length === 0) {
+      return;
+    }
+
+    const missing: ServiceItem[] = [];
+    const resolvedIds: string[] = [];
+
+    initialServices.forEach((svc) => {
+      const cleanId = svc.id.replace('hs_booking_', '');
+      const matchedById = allServices.find((s) => s.id === cleanId);
+      const matchedByName = !matchedById
+        ? allServices.find(
+            (s) => s.name.toLowerCase() === svc.name.toLowerCase(),
+          )
+        : undefined;
+      const matched = matchedById || matchedByName;
+
+      if (matched) {
+        resolvedIds.push(matched.id);
+      } else {
+        missing.push(svc);
+        resolvedIds.push(svc.id);
+      }
+    });
+
+    if (missing.length > 0) {
+      setAllServices((prev) => {
+        const existingIds = new Set(prev.map((p) => p.id));
+        const toAdd = missing.filter((m) => !existingIds.has(m.id));
+        return toAdd.length > 0 ? [...toAdd, ...prev] : prev;
+      });
+    }
+
+    const seenCategories = new Set<string>();
+    const uniqueByCategoryIds: string[] = [];
+    Array.from(new Set(resolvedIds)).forEach((id) => {
+      const svc =
+        allServices.find((s) => s.id === id) ||
+        missing.find((m) => m.id === id);
+      const cat = svc?.category || 'other';
+      if (!seenCategories.has(cat)) {
+        seenCategories.add(cat);
+        uniqueByCategoryIds.push(id);
+      }
+    });
+
+    setSelectedServiceIds(uniqueByCategoryIds);
+    setViewMode('wizard');
+    setStep(1);
+    if (onClearInitialServices) {
+      onClearInitialServices();
+    }
+  }, [servicesLoaded, initialServices, allServices, onClearInitialServices]);
+
+  // Nếu người dùng bấm "Đặt lịch" từ một Dịch vụ hoặc Kiểu tóc cụ thể
+  useEffect(() => {
+    if (!servicesLoaded || !initialService) return;
+
+    const cleanId = initialService.id.replace('hs_booking_', '');
+    const matched =
+      allServices.find((s) => s.id === cleanId) ||
+      allServices.find(
+        (s) => s.name.toLowerCase() === initialService.name.toLowerCase(),
+      );
+    if (matched) {
+      setSelectedServiceIds([matched.id]);
+    } else {
+      setAllServices((prev) => {
+        if (prev.some((p) => p.id === initialService.id)) return prev;
+        return [initialService, ...prev];
+      });
+      setSelectedServiceIds([initialService.id]);
+    }
+    setViewMode('wizard');
+    setStep(1);
+    if (onClearInitialService) {
+      onClearInitialService();
+    }
+  }, [servicesLoaded, initialService, allServices, onClearInitialService]);
 
   // Các dịch vụ đã chọn + tổng tiền + tổng thời lượng
   const selectedServices = useMemo(() => {
@@ -308,12 +433,25 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
     }
   }, [viewMode, loadMyAppointments]);
 
+  const groupedAllServices = useMemo(
+    () => groupServicesByCategory(allServices),
+    [allServices],
+  );
+
   const toggleService = (id: string) => {
+    const target = allServices.find((s) => s.id === id);
+    const targetCategory = target?.category || 'other';
+
     setSelectedServiceIds((prev) => {
       if (prev.includes(id)) {
         return prev.filter((item) => item !== id);
       }
-      return [...prev, id];
+      // Mỗi category chỉ được chọn tối đa 1 dịch vụ (chọn dịch vụ mới sẽ thay thế dịch vụ cũ cùng nhóm)
+      const withoutSameCategory = prev.filter((existingId) => {
+        const existingSvc = allServices.find((s) => s.id === existingId);
+        return (existingSvc?.category || 'other') !== targetCategory;
+      });
+      return [...withoutSameCategory, id];
     });
   };
 
@@ -432,6 +570,7 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
         customerId: user?.customerId || '1',
         serviceIds: selectedServiceIds,
         staffId: selectedStaffId,
+        hairStyleId: activeHairStyle?.id || null,
         appointmentDate: selectedDate,
         startTime: selectedTime,
         discountAmount,
@@ -501,7 +640,32 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
     ];
 
     return (
-      <View style={styles.stepperRow}>
+      <View>
+        {activeHairStyle ? (
+          <View style={styles.selectedHairStyleBanner}>
+            <View style={styles.selectedHairStyleLeft}>
+              <Text style={styles.selectedHairStyleTag}>
+                ✨ KIỂU TÓC ĐÃ CHỌN TỪ AI TRY-ON
+              </Text>
+              <Text style={styles.selectedHairStyleName}>
+                {activeHairStyle.name} ({activeHairStyle.subtitle})
+              </Text>
+              {activeHairStyle.relatedServices?.length > 0 ? (
+                <Text style={styles.selectedHairStyleHint}>
+                  Dịch vụ gợi ý: {activeHairStyle.relatedServices.join(' · ')}
+                </Text>
+              ) : null}
+            </View>
+            <TouchableOpacity
+              style={styles.clearHairStyleBtn}
+              onPress={() => setActiveHairStyle(null)}
+              activeOpacity={0.75}
+            >
+              <Text style={styles.clearHairStyleBtnText}>✕</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+        <View style={styles.stepperRow}>
         {steps.map((item) => {
           const isActive = step === item.num;
           const isCompleted = step > item.num;
@@ -543,6 +707,7 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
             </TouchableOpacity>
           );
         })}
+        </View>
       </View>
     );
   };
@@ -558,39 +723,47 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
       {renderStepIndicator()}
 
       <View style={styles.serviceListContainer}>
-        {allServices.map((svc) => {
-          const isSelected = selectedServiceIds.includes(svc.id);
-          return (
-            <TouchableOpacity
-              key={svc.id}
-              style={[
-                styles.selectableServiceCard,
-                isSelected && styles.selectableServiceCardActive,
-              ]}
-              onPress={() => toggleService(svc.id)}
-              activeOpacity={0.82}
-            >
-              <View style={styles.serviceCardLeft}>
-                <Text style={styles.serviceItemName}>{svc.name}</Text>
-                <Text style={styles.serviceItemDuration}>
-                  ⏱ {svc.durationMinutes} phút
-                </Text>
-                <Text style={styles.serviceItemPrice}>
-                  {formatCurrency(svc.price)}
-                </Text>
-              </View>
+        {groupedAllServices.map((group) => (
+          <View key={group.category} style={styles.serviceCategorySection}>
+            <View style={styles.serviceCategoryHeader}>
+              <Text style={styles.serviceCategoryTitle}>{group.title}</Text>
+              <Text style={styles.serviceCategoryHint}>Chọn tối đa 1</Text>
+            </View>
+            {group.services.map((svc) => {
+              const isSelected = selectedServiceIds.includes(svc.id);
+              return (
+                <TouchableOpacity
+                  key={svc.id}
+                  style={[
+                    styles.selectableServiceCard,
+                    isSelected && styles.selectableServiceCardActive,
+                  ]}
+                  onPress={() => toggleService(svc.id)}
+                  activeOpacity={0.82}
+                >
+                  <View style={styles.serviceCardLeft}>
+                    <Text style={styles.serviceItemName}>{svc.name}</Text>
+                    <Text style={styles.serviceItemDuration}>
+                      ⏱ {svc.durationMinutes} phút
+                    </Text>
+                    <Text style={styles.serviceItemPrice}>
+                      {formatCurrency(svc.price)}
+                    </Text>
+                  </View>
 
-              <View
-                style={[
-                  styles.checkboxCircle,
-                  isSelected && styles.checkboxCircleChecked,
-                ]}
-              >
-                {isSelected && <Text style={styles.checkmarkText}>✓</Text>}
-              </View>
-            </TouchableOpacity>
-          );
-        })}
+                  <View
+                    style={[
+                      styles.checkboxCircle,
+                      isSelected && styles.checkboxCircleChecked,
+                    ]}
+                  >
+                    {isSelected && <Text style={styles.checkmarkText}>✓</Text>}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        ))}
       </View>
 
       {/* Thẻ Tóm tắt chuẩn ảnh 11 */}
@@ -647,13 +820,16 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
 
       {/* AI Smart Recommendation Banner */}
       <View style={styles.aiRecommendBanner}>
+        <View style={styles.aiRecommendIconWrap}>
+          <AppIcon name="sparkle" size={16} color="#38BDF8" />
+        </View>
         <Text style={styles.aiRecommendText}>
-          ✨ <Text style={styles.aiRecommendBold}>Đề xuất thông minh</Text> —
-          dựa trên chuyên môn, kinh nghiệm, đánh giá và lịch trống.
+          <Text style={styles.aiRecommendBold}>Đề xuất thông minh</Text> — dựa
+          trên chuyên môn, kinh nghiệm, đánh giá và lịch trống.
         </Text>
       </View>
 
-      {/* Tùy chọn "Bất kỳ nhân viên nào" theo yêu cầu bảng đặc tả */}
+      {/* Tùy chọn "Bất kỳ thành viên nào" */}
       <TouchableOpacity
         style={[
           styles.staffRecommendCard,
@@ -662,31 +838,31 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
         onPress={() => setSelectedStaffId('any')}
         activeOpacity={0.85}
       >
-        <View style={styles.staffCardTopRow}>
+        <View style={styles.anyStaffCompactRow}>
           <View style={styles.anyStaffIconCircle}>
-            <Text style={styles.anyStaffEmoji}>🎲</Text>
+            <AppIcon name="users" size={24} color="#38BDF8" />
           </View>
           <View style={styles.staffCardHeaderInfo}>
-            <Text style={styles.staffNameText}>Bất kỳ nhân viên nào</Text>
+            <Text style={styles.staffNameText}>Bất kỳ thành viên nào</Text>
             <Text style={styles.staffRoleText}>
-              Tự động phân công Stylist phù hợp & còn lịch trống
-            </Text>
-            <Text style={styles.staffRatingText}>
-              ★★★★★ <Text style={styles.staffRatingBold}>Tối ưu thời gian</Text>
+              Tự động phân công Stylist phù hợp và còn lịch trống
             </Text>
           </View>
           <View style={styles.matchBadge}>
             <Text style={styles.matchBadgeText}>Linh hoạt</Text>
           </View>
         </View>
-        <Text style={styles.staffReadyFooter}>
-          ✓ Tự động chọn thợ giỏi nhất · ✓ Nhiều khung giờ trống nhất
-        </Text>
       </TouchableOpacity>
 
-      {/* Danh sách nhân viên gợi ý chuẩn ảnh 12 */}
+      {/* Danh sách nhân viên gợi ý */}
       {staffList.map((st) => {
         const isSelected = selectedStaffId === st.id;
+        const cleanSpecialty = (
+          st.specialtyStatusText || 'Chuyên môn phù hợp'
+        ).replace(/^[✓✔]\s*/, '');
+        const cleanAvailability = (
+          st.availabilityStatusText || 'Còn lịch trống hôm nay'
+        ).replace(/^[✓✔]\s*/, '');
         return (
           <TouchableOpacity
             key={st.id}
@@ -708,12 +884,12 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
               <View style={styles.staffCardHeaderInfo}>
                 <Text style={styles.staffNameText}>{st.fullName}</Text>
                 <Text style={styles.staffRoleText}>{st.roleTitle}</Text>
-                <Text style={styles.staffRatingText}>
-                  ★★★★★{' '}
+                <View style={styles.staffRatingRow}>
+                  <AppIcon name="star" size={12} color="#FBBF24" />
                   <Text style={styles.staffRatingBold}>
                     {st.ratingAvg.toFixed(1)}
                   </Text>
-                </Text>
+                </View>
               </View>
 
               <View style={styles.matchBadge}>
@@ -733,10 +909,16 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
               />
             </View>
 
-            <Text style={styles.staffReadyFooter}>
-              {st.specialtyStatusText || '✓ Chuyên môn phù hợp'} ·{' '}
-              {st.availabilityStatusText || '✓ Còn lịch trống hôm nay'}
-            </Text>
+            <View style={styles.staffFooterMetaRow}>
+              <View style={styles.staffFooterItem}>
+                <AppIcon name="check" size={12} color="#10B981" />
+                <Text style={styles.staffReadyFooter}>{cleanSpecialty}</Text>
+              </View>
+              <View style={styles.staffFooterItem}>
+                <AppIcon name="check" size={12} color="#10B981" />
+                <Text style={styles.staffReadyFooter}>{cleanAvailability}</Text>
+              </View>
+            </View>
           </TouchableOpacity>
         );
       })}
@@ -748,7 +930,10 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
           onPress={() => setStep(1)}
           activeOpacity={0.8}
         >
-          <Text style={styles.backOutlineButtonText}>← Quay lại</Text>
+          <View style={styles.stepNavBtnContent}>
+            <AppIcon name="chevron-left" size={14} color="#CBD5E1" />
+            <Text style={styles.backOutlineButtonText}>Quay lại</Text>
+          </View>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -756,7 +941,10 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
           onPress={() => setStep(3)}
           activeOpacity={0.85}
         >
-          <Text style={styles.nextPrimaryButtonText}>Tiếp tục →</Text>
+          <View style={styles.stepNavBtnContent}>
+            <Text style={styles.nextPrimaryButtonText}>Tiếp tục</Text>
+            <AppIcon name="arrow-right" size={14} color="#FFFFFF" />
+          </View>
         </TouchableOpacity>
       </View>
     </View>
@@ -1687,8 +1875,32 @@ const styles = StyleSheet.create({
   },
   /* Bước 1: Danh sách dịch vụ */
   serviceListContainer: {
-    gap: 10,
+    gap: 16,
     marginBottom: 16,
+  },
+  serviceCategorySection: {
+    gap: 10,
+  },
+  serviceCategoryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+    paddingBottom: 2,
+    borderBottomWidth: 1,
+    borderBottomColor: '#1B2D4F',
+  },
+  serviceCategoryTitle: {
+    color: '#93C5FD',
+    fontSize: 13.5,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  serviceCategoryHint: {
+    color: '#64748B',
+    fontSize: 11.5,
+    fontWeight: '600',
   },
   selectableServiceCard: {
     flexDirection: 'row',
@@ -1816,6 +2028,9 @@ const styles = StyleSheet.create({
   },
   /* Bước 2: Đề xuất nhân viên */
   aiRecommendBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
     backgroundColor: '#131F3A',
     borderRadius: 16,
     borderWidth: 1,
@@ -1823,7 +2038,11 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 14,
   },
+  aiRecommendIconWrap: {
+    marginTop: 2,
+  },
   aiRecommendText: {
+    flex: 1,
     color: '#94A3B8',
     fontSize: 13.5,
     lineHeight: 20,
@@ -1848,6 +2067,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 12,
+  },
+  anyStaffCompactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   staffAvatarCircle: {
     width: 56,
@@ -1887,13 +2110,32 @@ const styles = StyleSheet.create({
     color: '#8C9BB5',
     marginBottom: 4,
   },
-  staffRatingText: {
-    fontSize: 13,
-    color: '#FBBF24',
+  staffRatingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   staffRatingBold: {
     color: '#FFFFFF',
+    fontSize: 13,
     fontWeight: '700',
+  },
+  staffFooterMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+  },
+  staffFooterItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  stepNavBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   matchBadge: {
     backgroundColor: '#1A3464',

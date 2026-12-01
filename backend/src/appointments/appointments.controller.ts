@@ -85,6 +85,31 @@ export class AppointmentsController {
   }
 
   /**
+   * PATCH /appointments/notifications/read-all?customerId=1
+   * Đánh dấu tất cả thông báo lịch hẹn của khách hàng là đã đọc trong DB
+   */
+  @Patch('notifications/read-all')
+  @HttpCode(HttpStatus.OK)
+  async markAllNotificationsRead(
+    @Query('customerId') queryCustomerId?: string,
+    @Body('customerId') bodyCustomerId?: string,
+  ) {
+    return this.appointmentsService.markAllNotificationsRead(
+      queryCustomerId || bodyCustomerId,
+    );
+  }
+
+  /**
+   * PATCH /appointments/:id/notification-read
+   * Đánh dấu thông báo của 1 lịch hẹn là đã đọc trong DB
+   */
+  @Patch(':id/notification-read')
+  @HttpCode(HttpStatus.OK)
+  async markNotificationRead(@Param('id') id: string) {
+    return this.appointmentsService.markNotificationRead(id);
+  }
+
+  /**
    * PATCH /appointments/:id/cancel
    * Khách hàng hủy lịch hẹn
    */

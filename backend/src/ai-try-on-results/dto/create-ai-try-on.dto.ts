@@ -1,13 +1,43 @@
-import { IsString, IsNotEmpty, IsOptional, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsBoolean,
+  MaxLength,
+  Equals,
+} from 'class-validator';
+import { Transform } from 'class-transformer';
 
-export class CreateAITryOnDto {
+export class UploadPortraitDto {
   @IsOptional()
   @IsString()
-  customerId?: string;
+  imageBase64?: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty({ message: 'hairStyleId không được để trống.' })
+  mimeType?: string;
+}
+
+export class CreateAITryOnDto {
+  @IsString()
+  @IsNotEmpty({ message: 'Vui lòng chọn kiểu tóc muốn thử (hairStyleId không được để trống).' })
   hairStyleId: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  imageKey?: string;
+
+  @IsOptional()
+  @IsString()
+  imageBase64?: string;
+
+  @Transform(({ value }) => value === true || value === 'true' || value === 1 || value === '1')
+  @IsBoolean({ message: 'Trường xác nhận đồng ý sử dụng ảnh (consentGiven) không hợp lệ.' })
+  @Equals(true, {
+    message: 'Bạn cần đồng ý cho phép sử dụng ảnh cá nhân để xử lý bằng AI.',
+  })
+  consentGiven: boolean;
 
   @IsOptional()
   @IsString()
@@ -16,9 +46,29 @@ export class CreateAITryOnDto {
 
   @IsOptional()
   @IsString()
-  originalImageUrl?: string;
+  customerId?: string;
+}
+
+export class GetTryOnHistoryQueryDto {
+  @IsOptional()
+  @IsString()
+  savedOnly?: string;
 
   @IsOptional()
   @IsString()
-  imageBase64?: string;
+  customerId?: string;
+}
+
+export class SignedMediaQueryDto {
+  @IsOptional()
+  @IsString()
+  uid?: string;
+
+  @IsOptional()
+  @IsString()
+  expires?: string;
+
+  @IsOptional()
+  @IsString()
+  sig?: string;
 }

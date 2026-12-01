@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { HairstyleAvatar } from '../components/HairstyleAvatar';
 import { FloatingBookingButton } from '../components/FloatingBookingButton';
+import { AppIcon } from '../components/AppIcon';
 import { useToast } from '../components/Toast';
 import { useCustomDialog } from '../components/CustomDialog';
 import { reviewApi } from '../services/reviewApi';
@@ -21,6 +22,8 @@ interface ReviewScreenProps {
   appointment?: AppointmentRecord | null;
   user?: AuthUser | null;
   onMenuPress?: () => void;
+  onNotificationPress?: () => void;
+  hasUnreadNotifications?: boolean;
   onBack?: () => void;
   onNavigateBooking?: () => void;
   onReviewSubmitted?: (review: ReviewItem) => void;
@@ -32,6 +35,8 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
   appointment,
   user,
   onMenuPress,
+  onNotificationPress,
+  hasUnreadNotifications = false,
   onBack,
   onNavigateBooking,
   onReviewSubmitted,
@@ -275,13 +280,18 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
 
         <TouchableOpacity
           style={styles.headerBtn}
-          onPress={() =>
-            toast.info('Bạn có 1 thông báo mới về dịch vụ sắp tới.', 'Thông báo')
+          onPress={
+            onNotificationPress ||
+            (() =>
+              toast.info(
+                'Bạn có 1 thông báo mới về dịch vụ sắp tới.',
+                'Thông báo',
+              ))
           }
           activeOpacity={0.7}
         >
-          <Text style={styles.bellIcon}>🔔</Text>
-          <View style={styles.bellBadge} />
+          <AppIcon name="bell" size={18} color="#94A3B8" />
+          {hasUnreadNotifications && <View style={styles.bellBadge} />}
         </TouchableOpacity>
       </View>
 
