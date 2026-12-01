@@ -143,8 +143,8 @@ function transformBackendHairStyle(
         : matchedPreset.description,
     imageUrl:
       typeof raw.imageUrl === 'string' && raw.imageUrl.trim() !== ''
-        ? resolveMediaUrl(raw.imageUrl.trim())
-        : '',
+        ? (resolveMediaUrl(raw.imageUrl.trim()) || undefined)
+        : undefined,
     avatarType: inferAvatarTypeFromName(name, genderCategory),
     relatedServices:
       backendRelatedServices.length > 0
@@ -163,7 +163,7 @@ function normalizeTryOnRecord(raw: AITryOnResultRecord): AITryOnResultRecord {
     hairStyleId: String(raw.hairStyleId),
     originalImageUrl:
       resolveMediaUrl(raw.originalImageUrl) || raw.originalImageUrl,
-    resultImageUrl: resolveMediaUrl(raw.resultImageUrl),
+    resultImageUrl: resolveMediaUrl(raw.resultImageUrl) || null,
     avatarType:
       raw.avatarType ||
       inferAvatarTypeFromName(raw.hairStyleName, raw.genderCategory),

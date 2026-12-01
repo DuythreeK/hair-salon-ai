@@ -25,7 +25,10 @@ export type SidebarNavTarget =
   | 'booking'
   | 'profile'
   | 'my_appointments'
-  | 'reviews';
+  | 'reviews'
+  | 'ai_chat'
+  | 'staff_appointments'
+  | 'staff_dashboard';
 
 interface SidebarDrawerProps {
   visible: boolean;
@@ -34,6 +37,7 @@ interface SidebarDrawerProps {
   onClose: () => void;
   onNavigate: (target: SidebarNavTarget) => void;
   onLogout?: () => void;
+  onSwitchRole?: () => void;
 }
 
 interface SidebarMenuItemConfig {
@@ -78,6 +82,13 @@ const SIDEBAR_MENU_ITEMS: SidebarMenuItemConfig[] = [
     defaultIconColor: '#FBBF24',
   },
   {
+    key: 'ai_chat',
+    label: 'Trợ lý AI Stylist',
+    subLabel: 'Chat tư vấn kiểu tóc & dịch vụ',
+    iconName: 'sparkle',
+    defaultIconColor: '#A78BFA',
+  },
+  {
     key: 'reviews',
     label: 'Đánh giá dịch vụ',
     subLabel: 'Chia sẻ trải nghiệm sau khi làm',
@@ -102,6 +113,7 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   onClose,
   onNavigate,
   onLogout,
+  onSwitchRole,
 }) => {
   const insets = useSafeAreaInsets();
   const topPadding = Math.max(
@@ -267,20 +279,78 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
               </Text>
               <View style={styles.badgeWrapper}>
                 <Text style={styles.badgeText}>
-                  {user?.membershipLevel
-                    ? `VIP ${user.membershipLevel} Member`
-                    : 'VIP Silver Member'}
+                  {user?.role === 'STAFF'
+                    ? `STYLIST · ${user.roleTitle || 'Nhân viên'}`
+                    : user?.membershipLevel
+                    ? `Khách hàng · VIP ${user.membershipLevel}`
+                    : 'Khách hàng thân thiết'}
                 </Text>
               </View>
             </View>
           </View>
+
+          {/* Quick Role Switcher Button */}
+          {onSwitchRole && (
+            <TouchableOpacity
+              style={styles.drawerRoleSwitchBtn}
+              activeOpacity={0.8}
+              onPress={() => {
+                onClose();
+                onSwitchRole();
+              }}
+            >
+              <Text style={styles.drawerRoleSwitchText}>
+                {user?.role === 'STAFF'
+                  ? '🔄 Chuyển sang tài khoản Khách hàng'
+                  : '🔄 Chuyển sang tài khoản Nhân viên (Stylist)'}
+              </Text>
+            </TouchableOpacity>
+          )}
 
           {/* Menu Items */}
           <ScrollView
             style={styles.menuScroll}
             showsVerticalScrollIndicator={false}
           >
-            {SIDEBAR_MENU_ITEMS.map((item) => {
+            {(user?.role === 'STAFF'
+              ? ([
+                  {
+                    key: 'staff_appointments',
+                    label: 'Lịch hẹn nhân viên',
+                    subLabel: 'Xem & xác nhận lịch của bạn',
+                    iconName: 'calendar',
+                    defaultIconColor: '#38BDF8',
+                  },
+                  {
+                    key: 'staff_dashboard',
+                    label: 'Hiệu suất & Đánh giá',
+                    subLabel: 'Xem doanh thu & nhận xét khách',
+                    iconText: '★',
+                    defaultIconColor: '#F59E0B',
+                  },
+                  {
+                    key: 'ai_chat',
+                    label: 'Trợ lý AI Stylist',
+                    subLabel: 'Chat tư vấn kiểu tóc & dịch vụ',
+                    iconName: 'sparkle',
+                    defaultIconColor: '#A78BFA',
+                  },
+                  {
+                    key: 'home',
+                    label: 'Xem app Khách hàng',
+                    subLabel: 'Giao diện khách đặt lịch',
+                    iconName: 'home',
+                    defaultIconColor: '#94A3B8',
+                  },
+                  {
+                    key: 'profile',
+                    label: 'Thông tin cá nhân',
+                    iconName: 'user',
+                    defaultIconColor: '#94A3B8',
+                  },
+                ] as SidebarMenuItemConfig[])
+              : SIDEBAR_MENU_ITEMS
+            ).map((item) => {
               const isActive = activeItem === item.key;
               return (
                 <TouchableOpacity
@@ -536,5 +606,22 @@ const styles = StyleSheet.create({
     color: '#EF4444',
     fontSize: 14.5,
     fontWeight: '700',
+  },
+  drawerRoleSwitchBtn: {
+    backgroundColor: '#112544',
+    borderWidth: 1,
+    borderColor: '#2563EB',
+    borderRadius: 8,
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+  },
+  drawerRoleSwitchText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#60A5FA',
+    textAlign: 'center',
   },
 });

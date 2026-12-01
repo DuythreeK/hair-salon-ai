@@ -78,10 +78,11 @@ export class AppointmentsService {
   /**
    * Chuyển đổi chuỗi giờ "HH:mm" hoặc "HH:mm:ss" sang tổng số phút từ 00:00
    */
-  private timeToMinutes(timeStr: string): number {
-    const parts = timeStr.trim().split(':').map(Number);
-    const hours = parts[0] || 0;
-    const minutes = parts[1] || 0;
+  private timeToMinutes(timeStr?: any): number {
+    if (!timeStr) return 0;
+    const parts = String(timeStr).trim().split(':').map(Number);
+    const hours = isNaN(parts[0]) ? 0 : parts[0];
+    const minutes = isNaN(parts[1]) ? 0 : parts[1];
     return hours * 60 + minutes;
   }
 
@@ -403,6 +404,26 @@ export class AppointmentsService {
   }
 
   /**
+   * Phân giải staffId từ ID bảng staffs hoặc userId của nhân viên
+   */
+  private async resolveStaffId(requestedStaffId?: string): Promise<string | null> {
+    if (!requestedStaffId || !/^\d+$/.test(requestedStaffId)) {
+      return null;
+    }
+    const byStaffId = await this.staffRepository.findOne({
+      where: { id: requestedStaffId },
+    });
+    if (byStaffId) return String(byStaffId.id);
+
+    const byUserId = await this.staffRepository.findOne({
+      where: { userId: requestedStaffId },
+    });
+    if (byUserId) return String(byUserId.id);
+
+    return requestedStaffId;
+  }
+
+  /**
    * API Tạo lịch hẹn mới (kiểm tra giờ quá khứ, kiểm tra trùng lịch, hỗ trợ chọn nhân viên hoặc 'bất kỳ')
    */
   async createAppointment(dto: CreateAppointmentDto) {
@@ -662,7 +683,81 @@ export class AppointmentsService {
   }
 
   /**
-   * Định dạng dữ liệu trả về của lịch hẹn đầy đủ thông tin cho UI
+   * Định dạng dữ liệu thực thể lịch hẹn đầy đủ thông tin cho UI
+   */
+  formatAppointmentEntity(
+    appt: Appointment,
+    discountAmount: number = 0,
+    note?: string,
+  ) {
+    const services = (appt.appointmentDetails || []).map((d) => ({
+      id: String(d.serviceId),
+      name: d.service?.name || `Dịch vụ #${d.serviceId}`,
+      price: Number(d.priceAtBooking ?? d.service?.price ?? 0),
+      durationMinutes: Number(d.service?.durationMinutes ?? 45),
+    }));
+
+    const totalDurationMinutes =
+      services.reduce((sum, s) => sum + s.durationMinutes, 0) ||
+      Math.max(
+        30,
+        this.timeToMinutes(appt.endTime) - this.timeToMinutes(appt.startTime),
+      );
+
+    const subtotalPrice =
+      services.reduce((sum, s) => sum + s.price, 0) || Number(appt.totalPrice || 0);
+
+    let apptDateStr = '';
+    const rawDate: unknown = appt.appointmentDate;
+    if (rawDate instanceof Date) {
+      const y = rawDate.getFullYear();
+      const m = String(rawDate.getMonth() + 1).padStart(2, '0');
+      const d = String(rawDate.getDate()).padStart(2, '0');
+      apptDateStr = `${y}-${m}-${d}`;
+    } else {
+      apptDateStr = String(rawDate || '').slice(0, 10);
+    }
+
+    const dateCompact = apptDateStr.replace(/-/g, '');
+    const bookingCode = `#HS-${dateCompact || 'BOOK'}-${String(appt.id).padStart(2, '0')}`;
+
+    const statusLabelMap: Record<string, string> = {
+      [AppointmentStatus.PENDING]: 'Chờ xác nhận',
+      [AppointmentStatus.CONFIRMED]: 'Đã xác nhận',
+      [AppointmentStatus.COMPLETED]: 'Hoàn thành',
+      [AppointmentStatus.CANCELLED]: 'Đã hủy',
+    };
+
+    return {
+      id: String(appt.id),
+      bookingCode,
+      customerId: String(appt.customerId),
+      customerName: appt.customer?.user?.fullName || 'Nguyễn Thị Mai',
+      staffId: String(appt.staffId),
+      staffName: appt.staff?.user?.fullName || `Stylist #${appt.staffId}`,
+      staffRole: appt.staff?.bio?.split('·')[0]?.trim() || 'Stylist cao cấp',
+      staffRating: Number(appt.staff?.ratingAvg ?? 4.9),
+      hairStyleId: appt.hairStyleId ? String(appt.hairStyleId) : null,
+      hairStyleName: appt.hairStyle?.name || null,
+      appointmentDate: apptDateStr,
+      startTime: String(appt.startTime || '09:00').slice(0, 5),
+      endTime: String(appt.endTime || '10:00').slice(0, 5),
+      totalDurationMinutes,
+      subtotalPrice,
+      discountAmount,
+      totalPrice: Number(appt.totalPrice || 0),
+      status: appt.status,
+      statusLabel: statusLabelMap[appt.status] || 'Chờ xác nhận',
+      isNotificationRead: Boolean((appt as any).isNotificationRead),
+      services,
+      note: note || '',
+      location: 'Hair Salon · 123 Nguyễn Huệ, Q.1',
+      createdAt: appt.createdAt,
+    };
+  }
+
+  /**
+   * Định dạng dữ liệu trả về của lịch hẹn theo ID
    */
   async formatAppointmentResponse(
     appointmentId: string,
@@ -688,69 +783,30 @@ export class AppointmentsService {
       );
     }
 
-    const services = (appt.appointmentDetails || []).map((d) => ({
-      id: String(d.serviceId),
-      name: d.service?.name || `Dịch vụ #${d.serviceId}`,
-      price: Number(d.priceAtBooking ?? d.service?.price ?? 0),
-      durationMinutes: Number(d.service?.durationMinutes ?? 45),
-    }));
-
-    const totalDurationMinutes =
-      services.reduce((sum, s) => sum + s.durationMinutes, 0) ||
-      Math.max(
-        30,
-        this.timeToMinutes(appt.endTime) - this.timeToMinutes(appt.startTime),
-      );
-
-    const subtotalPrice =
-      services.reduce((sum, s) => sum + s.price, 0) || Number(appt.totalPrice);
-
-    const dateCompact = String(appt.appointmentDate).replace(/-/g, '');
-    const bookingCode = `#HS-${dateCompact}-${String(appt.id).padStart(2, '0')}`;
-
-    const statusLabelMap: Record<string, string> = {
-      [AppointmentStatus.PENDING]: 'Chờ xác nhận',
-      [AppointmentStatus.CONFIRMED]: 'Đã xác nhận',
-      [AppointmentStatus.COMPLETED]: 'Hoàn thành',
-      [AppointmentStatus.CANCELLED]: 'Đã hủy',
-    };
-
-    return {
-      id: String(appt.id),
-      bookingCode,
-      customerId: String(appt.customerId),
-      customerName: appt.customer?.user?.fullName || 'Nguyễn Thị Mai',
-      staffId: String(appt.staffId),
-      staffName: appt.staff?.user?.fullName || `Stylist #${appt.staffId}`,
-      staffRole: appt.staff?.bio?.split('·')[0]?.trim() || 'Stylist cao cấp',
-      staffRating: Number(appt.staff?.ratingAvg ?? 4.9),
-      hairStyleId: appt.hairStyleId ? String(appt.hairStyleId) : null,
-      hairStyleName: appt.hairStyle?.name || null,
-      appointmentDate: appt.appointmentDate,
-      startTime: String(appt.startTime).slice(0, 5),
-      endTime: String(appt.endTime).slice(0, 5),
-      totalDurationMinutes,
-      subtotalPrice,
-      discountAmount,
-      totalPrice: Number(appt.totalPrice),
-      status: appt.status,
-      statusLabel: statusLabelMap[appt.status] || 'Chờ xác nhận',
-      isNotificationRead: Boolean(appt.isNotificationRead),
-      services,
-      note: note || '',
-      location: 'Hair Salon · 123 Nguyễn Huệ, Q.1',
-      createdAt: appt.createdAt,
-    };
+    return this.formatAppointmentEntity(appt, discountAmount, note);
   }
 
   /**
-   * Lấy danh sách lịch hẹn của khách hàng
+   * Lấy danh sách lịch hẹn linh hoạt theo khách hàng, nhân viên hoặc trạng thái
    */
-  async findMyHistory(customerId?: string) {
-    let whereCondition: any = {};
-    if (customerId && /^\d+$/.test(customerId)) {
-      const resolvedId = await this.resolveCustomerId(customerId);
-      whereCondition = { customerId: resolvedId };
+  async findAppointments(filters: {
+    customerId?: string;
+    staffId?: string;
+    status?: string;
+  }) {
+    const whereCondition: any = {};
+    if (filters.customerId && /^\d+$/.test(filters.customerId)) {
+      const resolvedCustomerId = await this.resolveCustomerId(filters.customerId);
+      whereCondition.customerId = resolvedCustomerId;
+    }
+    if (filters.staffId && /^\d+$/.test(filters.staffId)) {
+      const resolvedStaffId = await this.resolveStaffId(filters.staffId);
+      if (resolvedStaffId) {
+        whereCondition.staffId = resolvedStaffId;
+      }
+    }
+    if (filters.status && filters.status.trim() !== '') {
+      whereCondition.status = filters.status.trim();
     }
 
     const appointments = await this.appointmentRepository.find({
@@ -771,9 +827,14 @@ export class AppointmentsService {
       },
     });
 
-    return Promise.all(
-      appointments.map((a) => this.formatAppointmentResponse(String(a.id))),
-    );
+    return appointments.map((a) => this.formatAppointmentEntity(a));
+  }
+
+  /**
+   * Lấy danh sách lịch hẹn của khách hàng (hỗ trợ tương thích ngược)
+   */
+  async findMyHistory(customerId?: string) {
+    return this.findAppointments({ customerId });
   }
 
   /**

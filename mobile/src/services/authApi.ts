@@ -30,7 +30,7 @@ export const getCachedUser = (): AuthUser | null => {
 };
 
 // Fallback mock user if backend is offline during review
-const MOCK_FALLBACK_USER: AuthUser = {
+export const MOCK_FALLBACK_USER: AuthUser = {
   id: '1',
   fullName: 'Nguyễn Thị Mai',
   email: 'mai.nguyen@gmail.com',
@@ -38,6 +38,26 @@ const MOCK_FALLBACK_USER: AuthUser = {
   role: 'CUSTOMER',
   membershipLevel: 'Vàng',
   customerId: '1',
+};
+
+// Mock nhân viên Stylist mẫu phục vụ test phân quyền nhân viên
+export const MOCK_FALLBACK_STAFF_USER: AuthUser = {
+  id: '4',
+  fullName: 'Vũ Ngọc Lan',
+  email: 'lan.vu@hairsalon.vn',
+  phoneNumber: '0988 776 655',
+  role: 'STAFF',
+  staffId: '4',
+  roleTitle: 'Chuyên gia uốn tóc',
+  experienceYears: 9,
+  ratingAvg: 4.9,
+  bio: '9 năm kinh nghiệm uốn sóng lơi Hàn Quốc và duỗi phồng tự nhiên.',
+  specialties: ['Uốn xoăn sóng', 'Tóc dài gợn sóng', 'Uốn tóc', 'Duỗi tóc'],
+};
+
+export const DEMO_ACCOUNTS = {
+  customer: MOCK_FALLBACK_USER,
+  staff: MOCK_FALLBACK_STAFF_USER,
 };
 
 export const loginApi = async (params: LoginParams): Promise<AuthResponse> => {

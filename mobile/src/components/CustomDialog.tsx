@@ -321,6 +321,8 @@ export const useDialog = (): DialogContextType => {
   return context;
 };
 
+export const useCustomDialog = useDialog;
+
 const { width } = Dimensions.get('window');
 
 const styles = StyleSheet.create({

@@ -1404,6 +1404,17 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
           })}
         </ScrollView>
 
+        {apptFilter === 'completed' && (
+          <View style={styles.completedHeaderBanner}>
+            <Text style={styles.completedHeaderBannerTitle}>
+              🌟 CÁC LỊCH HẸN ĐÃ HOÀN THÀNH
+            </Text>
+            <Text style={styles.completedHeaderBannerDesc}>
+              Nhân viên đã phục vụ xong lịch hẹn của bạn. Hãy gửi đánh giá nhân viên và chất lượng dịch vụ bên dưới nhé!
+            </Text>
+          </View>
+        )}
+
         {loadingAppts ? (
           <View style={{ paddingVertical: 40, alignItems: 'center' }}>
             <ActivityIndicator size="large" color="#5591FF" />
@@ -1465,22 +1476,22 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                     </View>
                   </View>
 
-                  {appt.status === 'COMPLETED' && (
-                    <View style={{ marginTop: 12, alignItems: 'flex-end' }}>
-                      <TouchableOpacity
-                        style={styles.apptActionSolidBtn}
-                        onPress={() => {
-                          if (onOpenReview) {
-                            onOpenReview(appt);
-                          }
-                        }}
-                      >
-                        <Text style={styles.apptActionSolidText}>
-                          ★ Đánh giá dịch vụ
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  )}
+                      {appt.status === 'COMPLETED' && (
+                        <View style={{ marginTop: 12, alignItems: 'flex-end' }}>
+                          <TouchableOpacity
+                            style={[styles.apptActionSolidBtn, { backgroundColor: '#F59E0B' }]}
+                            onPress={() => {
+                              if (onOpenReview) {
+                                onOpenReview(appt);
+                              }
+                            }}
+                          >
+                            <Text style={[styles.apptActionSolidText, { color: '#000000', fontWeight: '800' }]}>
+                              ★ Đánh giá nhân viên & dịch vụ
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                      )}
                 </View>
               );
             })}
@@ -1573,20 +1584,20 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                         </TouchableOpacity>
                       ) : appt.status === 'COMPLETED' ? (
                         <TouchableOpacity
-                          style={styles.apptActionSolidBtn}
+                          style={[styles.apptActionSolidBtn, { backgroundColor: '#F59E0B' }]}
                           onPress={() => {
                             if (onOpenReview) {
                               onOpenReview(appt);
                             } else {
                               toast.success(
                                 `Cảm ơn bạn đã sử dụng dịch vụ cùng ${appt.staffName}!`,
-                                'Đánh giá dịch vụ',
+                                'Đánh giá nhân viên',
                               );
                             }
                           }}
                         >
-                          <Text style={styles.apptActionSolidText}>
-                            ★ Đánh giá
+                          <Text style={[styles.apptActionSolidText, { color: '#000000', fontWeight: '800' }]}>
+                            ★ Đánh giá nhân viên & dịch vụ
                           </Text>
                         </TouchableOpacity>
                       ) : null}
@@ -2792,6 +2803,25 @@ const styles = StyleSheet.create({
     color: '#CBD5E1',
     fontSize: 11,
     fontWeight: '700',
+  },
+  completedHeaderBanner: {
+    backgroundColor: '#0D2722',
+    borderWidth: 1,
+    borderColor: '#10B981',
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 14,
+  },
+  completedHeaderBannerTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#34D399',
+    marginBottom: 4,
+  },
+  completedHeaderBannerDesc: {
+    fontSize: 12,
+    color: '#A7F3D0',
+    lineHeight: 17,
   },
 });
 

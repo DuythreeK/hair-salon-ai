@@ -86,16 +86,6 @@ async function seedStaffsAndSkills() {
         skills: ['Tóc dài gợn sóng', 'Uốn xoăn sóng'],
       },
       {
-        fullName: 'Phạm Hoàng Nam',
-        email: 'hoangnam.stylist@salon.com',
-        phone: '0901111004',
-        experienceYears: 4,
-        ratingAvg: 4.6,
-        bio: 'Tạo mẫu tóc nam trẻ trung dẫn đầu xu hướng Hàn Quốc: Side part, Mullet.',
-        avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400',
-        skills: ['Side part', 'Mullet'],
-      },
-      {
         fullName: 'Vũ Ngọc Lan',
         email: 'ngoclan.perm@salon.com',
         phone: '0901111005',
@@ -104,6 +94,16 @@ async function seedStaffsAndSkills() {
         bio: 'Kinh nghiệm 9 năm uốn sóng bồng bềnh, giữ nếp lâu và phục hồi hư tổn.',
         avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400',
         skills: ['Uốn xoăn sóng', 'Tóc dài gợn sóng'],
+      },
+      {
+        fullName: 'Phạm Hoàng Nam',
+        email: 'hoangnam.stylist@salon.com',
+        phone: '0901111004',
+        experienceYears: 4,
+        ratingAvg: 4.6,
+        bio: 'Tạo mẫu tóc nam trẻ trung dẫn đầu xu hướng Hàn Quốc: Side part, Mullet.',
+        avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400',
+        skills: ['Side part', 'Mullet'],
       },
       {
         fullName: 'Đặng Tuấn Kiệt',

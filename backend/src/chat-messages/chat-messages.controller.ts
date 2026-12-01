@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, Param, BadRequestException } from '@nestjs/common';
+import { Controller, Post, Body, Get, Param, Query, BadRequestException } from '@nestjs/common';
 import { ChatMessagesService } from './chat-messages.service';
 import { SendChatMessageDto } from './dto/send-chat-message.dto';
 import { randomUUID } from 'crypto';
@@ -9,7 +9,7 @@ export class ChatMessagesController {
 
   /**
    * POST /chat-messages/send
-   * Khách chat với AI Stylist (Google Gemini API)
+   * Khách chat với AI Stylist (Google Gemini API) + gợi ý kiểu tóc & dịch vụ
    */
   @Post('send')
   async sendMessage(@Body() dto: SendChatMessageDto) {
@@ -25,8 +25,17 @@ export class ChatMessagesController {
   }
 
   /**
+   * GET /chat-messages/history?customerId=1
+   * Lấy lịch sử hội thoại gần nhất của khách hàng
+   */
+  @Get('history')
+  async getCustomerHistory(@Query('customerId') customerId?: string) {
+    return this.chatMessagesService.getLatestCustomerHistory(customerId);
+  }
+
+  /**
    * GET /chat-messages/session/:sessionId
-   * Lấy lịch sử hội thoại
+   * Lấy lịch sử hội thoại theo sessionId
    */
   @Get('session/:sessionId')
   async getSessionMessages(@Param('sessionId') sessionId: string) {

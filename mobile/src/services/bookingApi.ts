@@ -7,6 +7,7 @@ import {
   TimeSlot,
   AppointmentRecord,
   CreateAppointmentPayload,
+  AppointmentStatusType,
 } from '../types/booking';
 
 const STANDARD_SLOTS = [
@@ -107,6 +108,52 @@ export const MOCK_STAFF_MEMBERS: StaffMember[] = [
 
 // Dữ liệu lịch hẹn mẫu ban đầu (khớp ảnh 16 & 17)
 let localAppointmentsStore: AppointmentRecord[] = [
+  {
+    id: '1028',
+    bookingCode: '#HS-1028',
+    customerId: '1',
+    customerName: 'Nguyễn Thị Mai',
+    staffId: '4',
+    staffName: 'Vũ Ngọc Lan',
+    staffRole: 'Chuyên gia uốn',
+    staffRating: 4.9,
+    appointmentDate: '2026-11-29',
+    startTime: '14:00',
+    endTime: '16:00',
+    totalDurationMinutes: 120,
+    subtotalPrice: 800000,
+    discountAmount: 0,
+    totalPrice: 800000,
+    status: 'PENDING',
+    services: [
+      { id: '3', name: 'Uốn tóc', price: 800000, durationMinutes: 120 },
+    ],
+    note: 'Uốn sóng lơi nhẹ tự nhiên',
+    location: 'Hair Salon · 123 Nguyễn Huệ, Q.1',
+  },
+  {
+    id: '1025',
+    bookingCode: '#HS-1025',
+    customerId: '1',
+    customerName: 'Trần Thị Thu Thảo',
+    staffId: '4',
+    staffName: 'Vũ Ngọc Lan',
+    staffRole: 'Chuyên gia uốn',
+    staffRating: 4.9,
+    appointmentDate: '2026-11-29',
+    startTime: '10:00',
+    endTime: '11:00',
+    totalDurationMinutes: 60,
+    subtotalPrice: 500000,
+    discountAmount: 50000,
+    totalPrice: 450000,
+    status: 'CONFIRMED',
+    services: [
+      { id: '5', name: 'Phục hồi tóc', price: 500000, durationMinutes: 60 },
+    ],
+    note: 'Phục hồi keratin collagen',
+    location: 'Hair Salon · 123 Nguyễn Huệ, Q.1',
+  },
   {
     id: '1014',
     bookingCode: '#HS-1014',
@@ -667,3 +714,117 @@ export async function markAllAppointmentNotificationsReadApi(
   }
 }
 
+/**
+ * Lấy danh sách lịch hẹn của một nhân viên (Staff) hoặc toàn bộ salon ('all')
+ */
+export async function fetchStaffAppointmentsApi(
+  staffId: string = 'all',
+  status?: string,
+): Promise<AppointmentRecord[]> {
+  const isAll = !staffId || staffId === 'all' || staffId === '0';
+
+  try {
+    const response = await axios.get(`${API_BASE_URL}/appointments/staff-history`, {
+      params: {
+        ...(isAll ? {} : { staffId }),
+        ...(status && status !== 'all' ? { status } : {}),
+      },
+      timeout: 3500,
+    });
+    if (Array.isArray(response.data)) {
+      const serverIds = new Set(response.data.map((r: any) => String(r.id)));
+      const unmergedLocal = localAppointmentsStore.filter(
+        (l) => !serverIds.has(String(l.id)),
+      );
+      const combined = [
+        ...response.data,
+        ...unmergedLocal.filter((a) => {
+          if (!isAll && String(a.staffId) !== String(staffId)) return false;
+          if (status && status !== 'all') return a.status === status;
+          return true;
+        }),
+      ];
+      return combined;
+    }
+  } catch {
+    // Fallback sang local store khi offline
+  }
+
+  return localAppointmentsStore.filter((a) => {
+    if (!isAll && String(a.staffId) !== String(staffId)) {
+      return false;
+    }
+    if (status && status !== 'all') {
+      return a.status === status;
+    }
+    return true;
+  });
+}
+
+/**
+ * Cập nhật trạng thái lịch hẹn (PENDING, CONFIRMED, COMPLETED, CANCELLED)
+ */
+export async function updateAppointmentStatusApi(
+  appointmentId: string,
+  status: AppointmentStatusType,
+): Promise<AppointmentRecord> {
+  try {
+    const response = await axios.patch(
+      `${API_BASE_URL}/appointments/${appointmentId}/status`,
+      { status },
+      { timeout: 4000 },
+    );
+    if (response.data && response.data.id) {
+      localAppointmentsStore = localAppointmentsStore.map((a) =>
+        a.id === String(appointmentId)
+          ? { ...a, status, isNotificationRead: false }
+          : a,
+      );
+      return response.data;
+    }
+  } catch (error: any) {
+    if (error?.response?.status && error?.response?.data?.message) {
+      const msg = Array.isArray(error.response.data.message)
+        ? error.response.data.message.join(', ')
+        : error.response.data.message;
+      throw new Error(msg);
+    }
+  }
+
+  // Fallback cập nhật bộ nhớ cục bộ
+  const target = localAppointmentsStore.find(
+    (a) => a.id === String(appointmentId),
+  );
+  if (!target) {
+    throw new Error(`Không tìm thấy lịch hẹn #${appointmentId}`);
+  }
+
+  const updated: AppointmentRecord = {
+    ...target,
+    status,
+    isNotificationRead: false,
+  };
+
+  localAppointmentsStore = localAppointmentsStore.map((a) =>
+    a.id === String(appointmentId) ? updated : a,
+  );
+  return updated;
+}
+
+/**
+ * Nhân viên xác nhận lịch hẹn (PENDING -> CONFIRMED)
+ */
+export async function confirmAppointmentApi(
+  appointmentId: string,
+): Promise<AppointmentRecord> {
+  return updateAppointmentStatusApi(appointmentId, 'CONFIRMED');
+}
+
+/**
+ * Nhân viên tích đã hoàn thành lịch hẹn (CONFIRMED -> COMPLETED)
+ */
+export async function completeAppointmentApi(
+  appointmentId: string,
+): Promise<AppointmentRecord> {
+  return updateAppointmentStatusApi(appointmentId, 'COMPLETED');
+}

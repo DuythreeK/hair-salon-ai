@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { View, StyleSheet, StatusBar, Platform } from 'react-native';
 import {
   SafeAreaProvider,
@@ -16,12 +16,16 @@ import { ReviewScreen } from './src/screens/ReviewScreen';
 import { BottomTabBar, MainTabType } from './src/components/BottomTabBar';
 import { SidebarDrawer, SidebarNavTarget } from './src/components/SidebarDrawer';
 import { AITryOnModal } from './src/components/AITryOnModal';
+import { FloatingAIChatButton } from './src/components/FloatingAIChatButton';
+import { AIChatModal } from './src/components/AIChatModal';
 import { NotificationModal } from './src/components/NotificationModal';
 import { HairStyleItem } from './src/types/hairstyle';
 import { ServiceItem } from './src/types/service';
 import { AuthUser } from './src/types/auth';
 import { AppointmentRecord } from './src/types/booking';
+import { ChatSuggestionItem } from './src/types/chat';
 import { MOCK_HAIRSTYLES } from './src/services/mockHairstyles';
+import { MOCK_SERVICES } from './src/services/mockData';
 import {
   fetchMyAppointmentsApi,
   markAppointmentNotificationReadApi,
@@ -29,6 +33,10 @@ import {
 } from './src/services/bookingApi';
 import { ToastProvider, useToast } from './src/components/Toast';
 import { DialogProvider } from './src/components/CustomDialog';
+import { StaffAppointmentsScreen } from './src/screens/StaffAppointmentsScreen';
+import { StaffDashboardScreen } from './src/screens/StaffDashboardScreen';
+import { StaffBottomTabBar, StaffTabType } from './src/components/StaffBottomTabBar';
+import { MOCK_FALLBACK_STAFF_USER } from './src/services/authApi';
 
 const DEMO_USER: AuthUser = {
   id: '1',
@@ -50,13 +58,29 @@ function MainApp() {
   );
 
   const [currentTab, setCurrentTab] = useState<MainTabType>('home');
+  const [staffTab, setStaffTab] = useState<StaffTabType>('appointments');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(DEMO_USER);
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
+  const [isAIChatOpen, setIsAIChatOpen] = useState<boolean>(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState<boolean>(false);
   const [notificationIds, setNotificationIds] = useState<string[]>([]);
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
 
+  const handleToggleRole = () => {
+    if (currentUser?.role === 'STAFF') {
+      setCurrentUser(DEMO_USER);
+      setCurrentTab('home');
+      toast.info('Đã chuyển sang tài khoản Khách hàng (Nguyễn Thị Mai)', 'Phân quyền tài khoản');
+    } else {
+      setCurrentUser(MOCK_FALLBACK_STAFF_USER);
+      setStaffTab('appointments');
+      toast.success(
+        'Đã chuyển sang tài khoản Nhân viên Stylist (Vũ Ngọc Lan)',
+        'Phân quyền tài khoản',
+      );
+    }
+  };
   const syncNotificationIds = useCallback(async () => {
     try {
       const list = await fetchMyAppointmentsApi(currentUser?.customerId || '1');
@@ -187,18 +211,19 @@ function MainApp() {
   };
 
   const handleSidebarNavigate = (
-    target:
-      | 'home'
-      | 'services'
-      | 'hairstyles'
-      | 'booking'
-      | 'profile'
-      | 'my_appointments'
-      | 'reviews',
+    target: SidebarNavTarget,
   ) => {
     setIsSidebarOpen(false);
     setSelectedHairStyle(null);
-    if (target === 'reviews') {
+    if (target === 'ai_chat') {
+      setIsAIChatOpen(true);
+    } else if (target === 'staff_appointments') {
+      setIsReviewOpen(false);
+      setStaffTab('appointments');
+    } else if (target === 'staff_dashboard') {
+      setIsReviewOpen(false);
+      setStaffTab('dashboard');
+    } else if (target === 'reviews') {
       handleOpenReview(null);
     } else if (target === 'my_appointments') {
       setIsReviewOpen(false);
@@ -206,16 +231,43 @@ function MainApp() {
     } else {
       setIsReviewOpen(false);
       setBookingInitialMode('wizard');
-      setCurrentTab(target);
+      setCurrentTab(target as MainTabType);
     }
   };
 
-  const activeSidebarItem: SidebarNavTarget = isReviewOpen
+  const handleBookFromChatSuggestion = (suggestion: ChatSuggestionItem) => {
+    if (suggestion.type === 'hairstyle') {
+      const hs =
+        MOCK_HAIRSTYLES.find(
+          (h) =>
+            h.id === suggestion.id ||
+            h.name.toLowerCase() === suggestion.name.toLowerCase(),
+        ) || MOCK_HAIRSTYLES[0];
+      handleBookFromHairStyle(hs);
+      return;
+    }
+    const svc =
+      MOCK_SERVICES.find(
+        (s) =>
+          s.id === suggestion.id ||
+          s.name.toLowerCase() === suggestion.name.toLowerCase(),
+      ) || MOCK_SERVICES[0];
+    handleStartBookingWithService(svc);
+  };
+
+  const isStaffRole = currentUser?.role === 'STAFF';
+
+  const activeSidebarItem: SidebarNavTarget = isStaffRole
+    ? staffTab === 'appointments'
+      ? 'staff_appointments'
+      : staffTab === 'dashboard'
+      ? 'staff_dashboard'
+      : 'profile'
+    : isReviewOpen
     ? 'reviews'
     : currentTab === 'booking' && bookingInitialMode === 'my_appointments'
     ? 'my_appointments'
     : currentTab;
-
   return (
     <View style={[styles.container, { paddingTop: topPadding }]}>
       <StatusBar barStyle="light-content" />
@@ -235,6 +287,43 @@ function MainApp() {
               handleOpenBookingFlow();
             }}
           />
+        ) : isStaffRole && currentUser ? (
+          /* ================= GIAO DIỆN NHÂN VIÊN (STAFF ROLE) ================= */
+          staffTab === 'appointments' ? (
+            <StaffAppointmentsScreen
+              user={currentUser}
+              onMenuPress={() => setIsSidebarOpen(true)}
+              onNotificationPress={() => setIsNotificationOpen(true)}
+              hasUnreadNotifications={hasUnreadNotifications}
+              onSwitchToCustomerRole={handleToggleRole}
+            />
+          ) : staffTab === 'dashboard' ? (
+            <StaffDashboardScreen
+              user={currentUser}
+              onMenuPress={() => setIsSidebarOpen(true)}
+              onNotificationPress={() => setIsNotificationOpen(true)}
+              hasUnreadNotifications={hasUnreadNotifications}
+            />
+          ) : (
+            <ProfileScreen
+              user={currentUser}
+              refreshTryOnKey={tryOnRefreshKey}
+              onProfileUpdated={(updated) => setCurrentUser(updated)}
+              onLogout={() => {
+                setCurrentUser(null);
+                setAuthMode('login');
+              }}
+              onBookingPress={handleOpenBookingFlow}
+              onMenuPress={() => setIsSidebarOpen(true)}
+              onNotificationPress={() => setIsNotificationOpen(true)}
+              hasUnreadNotifications={hasUnreadNotifications}
+              onBookWithHairStyle={handleBookFromHairStyle}
+              onOpenSavedTryOns={() => {
+                setAiTryOnViewMode('saved_results');
+                setAiTryOnTarget(MOCK_HAIRSTYLES[0]);
+              }}
+            />
+          )
         ) : currentTab === 'home' ? (
           <HomeScreen
             onMenuPress={() => setIsSidebarOpen(true)}
@@ -293,7 +382,7 @@ function MainApp() {
             onOpenReview={handleOpenReview}
           />
         ) : currentUser ? (
-          /* Tab: Profile (Logged in) */
+          /* Tab: Profile (Logged in Customer) */
           <ProfileScreen
             user={currentUser}
             refreshTryOnKey={tryOnRefreshKey}
@@ -335,21 +424,35 @@ function MainApp() {
             onNotificationPress={() => setIsNotificationOpen(true)}
           />
         )}
+        {/* Floating AI Chat Button (nổi góc dưới phải, phía trên nút Đặt lịch) */}
+        {!isStaffRole && (
+          <FloatingAIChatButton
+            onPress={() => setIsAIChatOpen(true)}
+            bottomOffset={82}
+          />
+        )}
       </View>
 
       {/* Bottom Tab Bar (shown when not viewing hairstyle detail or review screen) */}
       {!selectedHairStyle && !isReviewOpen && (
-        <BottomTabBar
-          currentTab={currentTab}
-          onTabChange={(tab) => {
-            setIsReviewOpen(false);
-            setCurrentTab(tab);
-            setSelectedHairStyle(null);
-            if (tab === 'booking') {
-              setBookingInitialMode('wizard');
-            }
-          }}
-        />
+        isStaffRole ? (
+          <StaffBottomTabBar
+            currentTab={staffTab}
+            onTabChange={setStaffTab}
+          />
+        ) : (
+          <BottomTabBar
+            currentTab={currentTab}
+            onTabChange={(tab) => {
+              setIsReviewOpen(false);
+              setCurrentTab(tab);
+              setSelectedHairStyle(null);
+              if (tab === 'booking') {
+                setBookingInitialMode('wizard');
+              }
+            }}
+          />
+        )
       )}
 
       {/* Sidebar Drawer Navigation */}
@@ -359,6 +462,7 @@ function MainApp() {
         user={currentUser}
         onClose={() => setIsSidebarOpen(false)}
         onNavigate={handleSidebarNavigate}
+        onSwitchRole={handleToggleRole}
         onLogout={() => {
           setCurrentUser(null);
           setAuthMode('login');
@@ -419,6 +523,18 @@ function MainApp() {
         onOpenReview={(appt) => {
           handleOpenReview(appt);
         }}
+      />
+
+      {/* AI Chat Box Modal (Nổi, có lịch sử, trạng thái đang trả lời & thẻ gợi ý) */}
+      <AIChatModal
+        visible={isAIChatOpen}
+        user={currentUser}
+        onClose={() => setIsAIChatOpen(false)}
+        onSelectHairStyle={(hs) => {
+          setIsReviewOpen(false);
+          setSelectedHairStyle(hs);
+        }}
+        onBookSuggestion={handleBookFromChatSuggestion}
       />
     </View>
   );
