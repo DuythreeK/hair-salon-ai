@@ -235,5 +235,22 @@ export const reviewApi = {
       updatedServiceRating,
     };
   },
+
+  /**
+   * Lấy danh sách đánh giá của một nhân viên
+   */
+  getStaffReviews: async (staffId: string): Promise<ReviewItem[]> => {
+    try {
+      const res = await axios.get(`${API_BASE_URL}/reviews/staff/${staffId}`, {
+        timeout: 3000,
+      });
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        return res.data;
+      }
+    } catch {
+      // Fallback
+    }
+    return localReviewsStore.filter((r) => String(r.staffId) === String(staffId));
+  },
 };
 

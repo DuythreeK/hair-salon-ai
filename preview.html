@@ -40,6 +40,43 @@
       position: relative;
     }
 
+    .role-switcher-banner {
+      background: #0B172E;
+      border-bottom: 1px solid #1E3356;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+    }
+
+    .role-switch-pill {
+      display: flex;
+      gap: 4px;
+      background: #050B17;
+      padding: 3px 4px;
+      border-radius: 20px;
+      border: 1px solid #203B64;
+    }
+
+    .role-switch-btn {
+      background: transparent;
+      border: none;
+      color: #94A3B8;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .role-switch-btn.active {
+      background: #2563EB;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+    }
+
     /* Status Bar */
     .status-bar {
       height: 44px;
@@ -900,6 +937,15 @@
       </div>
     </div>
 
+    <!-- Role Switcher Banner: Phân quyền Customer & Staff -->
+    <div class="role-switcher-banner">
+      <span style="font-size: 11px; font-weight: 800; color: #94A3B8; letter-spacing: 0.5px;">VAI TRÒ:</span>
+      <div class="role-switch-pill">
+        <button id="roleBtnCustomer" class="role-switch-btn active" onclick="switchAppRole('CUSTOMER')">Khách hàng</button>
+        <button id="roleBtnStaff" class="role-switch-btn" onclick="switchAppRole('STAFF')">Nhân viên (Stylist)</button>
+      </div>
+    </div>
+
     <!-- Top App Navigation -->
     <div class="nav-bar">
       <button class="icon-btn" id="navLeftBtn" onclick="handleNavLeft()">
@@ -1048,6 +1094,58 @@
         </div>
       </div>
 
+      <!-- ================= SCREEN: GIAO DIỆN QUẢN LÝ CHO NHÂN VIÊN (STAFF) ================= -->
+      <div id="staffScreen" style="display: none;">
+        <div style="background: #0C1B33; border: 1px solid #1E3A66; border-radius: 16px; padding: 14px; margin-bottom: 14px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="width: 52px; height: 52px; border-radius: 50%; background: #1B3156; display: flex; align-items: center; justify-content: center; font-size: 26px;">
+              💇‍♀️
+            </div>
+            <div>
+              <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 2px;">
+                <span style="background: #1E3A8A; color: #93C5FD; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px;">NHÂN VIÊN / STYLIST</span>
+                <span style="background: #352815; color: #FBBF24; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px;">★ 4.9</span>
+              </div>
+              <div style="font-size: 16.5px; font-weight: 800;">Vũ Ngọc Lan</div>
+              <div style="font-size: 12px; color: #8C9BB5;">Chuyên gia uốn & tạo kiểu · 9 năm KN</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; gap: 6px; margin-bottom: 14px;">
+          <div style="flex: 1; background: #0D1A30; border: 1px solid #1A2F52; border-radius: 12px; padding: 10px 6px; text-align: center;">
+            <div id="staffCountPending" style="font-size: 18px; font-weight: 800; color: #FBBF24;">1</div>
+            <div style="font-size: 11px; color: #94A3B8;">Chờ duyệt</div>
+          </div>
+          <div style="flex: 1; background: #0D1A30; border: 1px solid #1A2F52; border-radius: 12px; padding: 10px 6px; text-align: center;">
+            <div id="staffCountConfirmed" style="font-size: 18px; font-weight: 800; color: #60A5FA;">1</div>
+            <div style="font-size: 11px; color: #94A3B8;">Đã nhận</div>
+          </div>
+          <div style="flex: 1; background: #0D1A30; border: 1px solid #1A2F52; border-radius: 12px; padding: 10px 6px; text-align: center;">
+            <div id="staffCountCompleted" style="font-size: 18px; font-weight: 800; color: #34D399;">1</div>
+            <div style="font-size: 11px; color: #94A3B8;">Đã xong</div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <h2 style="font-size: 14px; font-weight: 800; color: #94A3B8; letter-spacing: 0.5px;">LỊCH HẸN CẦN DUYỆT & THỰC HIỆN</h2>
+        </div>
+
+        <!-- Bộ lọc chọn Stylist -->
+        <div style="margin-bottom: 14px;">
+          <div style="font-size: 11px; font-weight: 700; color: #8C9BB5; margin-bottom: 6px;">XEM THEO NHÂN VIÊN:</div>
+          <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;" id="staffFilterPills">
+            <button class="tab-pill active" onclick="setStaffFilterRole('all', event)">Tất cả salon</button>
+            <button class="tab-pill" onclick="setStaffFilterRole('1', event)">Nguyễn Minh Anh</button>
+            <button class="tab-pill" onclick="setStaffFilterRole('4', event)">Vũ Ngọc Lan</button>
+            <button class="tab-pill" onclick="setStaffFilterRole('2', event)">Trần Quốc Bảo</button>
+            <button class="tab-pill" onclick="setStaffFilterRole('3', event)">Lê Thu Hà</button>
+          </div>
+        </div>
+
+        <div id="staffAppointmentsContainer"></div>
+      </div>
+
     </div>
 
     <!-- Floating Action Button -->
@@ -1186,10 +1284,37 @@
 
     let myAppointmentsList = [
       {
+        id: '1028',
+        bookingCode: '#HS-1028',
+        staffId: '4',
+        staffName: 'Vũ Ngọc Lan',
+        customerName: 'Nguyễn Thị Mai',
+        appointmentDate: defaultDateStr,
+        startTime: '14:00',
+        endTime: '16:00',
+        totalPrice: 800000,
+        status: 'PENDING',
+        services: [{ id: '3', name: 'Uốn tóc', price: 800000, durationMinutes: 120 }]
+      },
+      {
+        id: '1025',
+        bookingCode: '#HS-1025',
+        staffId: '4',
+        staffName: 'Vũ Ngọc Lan',
+        customerName: 'Trần Thị Thu Thảo',
+        appointmentDate: defaultDateStr,
+        startTime: '10:00',
+        endTime: '11:00',
+        totalPrice: 450000,
+        status: 'CONFIRMED',
+        services: [{ id: '5', name: 'Phục hồi tóc', price: 450000, durationMinutes: 60 }]
+      },
+      {
         id: '1014',
         bookingCode: '#HS-1014',
         staffId: '1',
         staffName: 'Nguyễn Minh Anh',
+        customerName: 'Nguyễn Thị Mai',
         appointmentDate: defaultDateStr,
         startTime: '09:30',
         endTime: '10:15',
@@ -1397,7 +1522,7 @@
       const totalDuration = selectedSvcs.reduce((sum, s) => sum + s.duration, 0);
 
       try {
-        const res = await fetch('/appointments', {
+        const res = await fetch(BACKEND_API + '/appointments', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1527,6 +1652,13 @@
             <button class="tab-pill ${bkApptFilter === 'cancelled' ? 'active' : ''}" onclick="bkApptFilter='cancelled'; renderBookingScreen();">Đã hủy</button>
           </div>
 
+          ${bkApptFilter === 'completed' ? `
+            <div style="background: #0E312D; border: 1px solid #10B981; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px;">
+              <div style="font-size: 13px; font-weight: 800; color: #34D399; margin-bottom: 3px;">🌟 CÁC LỊCH HẸN ĐÃ HOÀN THÀNH</div>
+              <div style="font-size: 11.5px; color: #A7F3D0; line-height: 16px;">Nhân viên đã phục vụ xong lịch hẹn. Hãy gửi đánh giá nhân viên và dịch vụ bên dưới để chia sẻ cảm nhận của bạn nhé!</div>
+            </div>
+          ` : ''}
+
           ${filtered.map(a => {
             const isConfirmed = a.status === 'CONFIRMED';
             const isCompleted = a.status === 'COMPLETED';
@@ -1547,7 +1679,7 @@
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <span style="${badgeStyle} padding: 4px 11px; border-radius: 14px; font-size: 12px; font-weight: 700;">${badgeLabel}</span>
                   ${(a.status === 'PENDING' || a.status === 'CONFIRMED') ? `<button class="btn-outline-pill" style="padding: 5px 13px; font-size: 12px;" onclick="cancelBookingById('${a.id}')">Hủy lịch</button>` : ''}
-                  ${(a.status === 'COMPLETED') ? `<button class="btn-primary-pill" style="padding: 5px 13px; font-size: 12px; background: #2563EB;" onclick="openReviewScreen('${a.id}')">★ Đánh giá</button>` : ''}
+                  ${(a.status === 'COMPLETED') ? `<button class="btn-primary-pill" style="padding: 6px 14px; font-size: 12px; font-weight: 800; background: #F59E0B; color: #000;" onclick="openReviewScreen('${a.id}')">★ Đánh giá nhân viên & dịch vụ</button>` : ''}
                 </div>
               </div>
             `;
@@ -2178,6 +2310,163 @@
       bkMode = 'wizard';
       bkStep = 1;
       switchMainTab('booking');
+    }
+
+    // ================= PHÂN QUYỀN VAI TRÒ & LOGIC NHÂN VIÊN =================
+    let currentAppRole = 'CUSTOMER'; // 'CUSTOMER' | 'STAFF'
+
+    function switchAppRole(role) {
+      currentAppRole = role;
+      document.getElementById('roleBtnCustomer').classList.toggle('active', role === 'CUSTOMER');
+      document.getElementById('roleBtnStaff').classList.toggle('active', role === 'STAFF');
+
+      if (role === 'STAFF') {
+        document.getElementById('servicesScreen').style.display = 'none';
+        document.getElementById('hairstylesScreen').style.display = 'none';
+        document.getElementById('hairstyleDetailScreen').style.display = 'none';
+        document.getElementById('bookingScreen').style.display = 'none';
+        document.getElementById('profileScreen').style.display = 'none';
+        document.getElementById('reviewScreen').style.display = 'none';
+        document.getElementById('staffScreen').style.display = 'block';
+        document.querySelector('.fab-button').style.display = 'none';
+        document.getElementById('topNavTitle').innerText = 'Lịch hẹn nhân viên';
+        renderStaffScreen();
+        // Cố gắng đồng bộ thêm từ backend DB nếu backend đang chạy
+        fetch(BACKEND_API + '/appointments/staff-history')
+          .then(res => res.json())
+          .then(data => {
+            if (Array.isArray(data) && data.length > 0) {
+              const serverIds = new Set(data.map(d => String(d.id)));
+              const locals = myAppointmentsList.filter(m => !serverIds.has(String(m.id)));
+              myAppointmentsList = [...data, ...locals];
+              renderStaffScreen();
+            }
+          })
+          .catch(() => {});
+      } else {
+        document.getElementById('staffScreen').style.display = 'none';
+        document.querySelector('.fab-button').style.display = 'flex';
+        switchMainTab('booking');
+        bkMode = 'my_appointments';
+        renderBookingScreen();
+      }
+    }
+
+    let currentStaffFilter = 'all';
+
+    function setStaffFilterRole(staffId, ev) {
+      currentStaffFilter = staffId;
+      const buttons = document.querySelectorAll('#staffFilterPills .tab-pill');
+      buttons.forEach(b => b.classList.remove('active'));
+      if (ev && ev.target) ev.target.classList.add('active');
+      renderStaffScreen();
+    }
+
+    function renderStaffScreen() {
+      const container = document.getElementById('staffAppointmentsContainer');
+      if (!container) return;
+
+      const staffAppts = myAppointmentsList.filter(a => {
+        if (currentStaffFilter === 'all') return true;
+        return String(a.staffId) === String(currentStaffFilter);
+      });
+
+      const pendingCount = staffAppts.filter(a => a.status === 'PENDING').length;
+      const confirmedCount = staffAppts.filter(a => a.status === 'CONFIRMED').length;
+      const completedCount = staffAppts.filter(a => a.status === 'COMPLETED').length;
+
+      document.getElementById('staffCountPending').innerText = pendingCount;
+      document.getElementById('staffCountConfirmed').innerText = confirmedCount;
+      document.getElementById('staffCountCompleted').innerText = completedCount;
+
+      if (staffAppts.length === 0) {
+        container.innerHTML = `<div style="text-align: center; color: #94A3B8; padding: 30px;">Không có lịch hẹn nào phù hợp với bộ lọc.</div>`;
+        return;
+      }
+
+      container.innerHTML = staffAppts.map(appt => {
+        const isPending = appt.status === 'PENDING';
+        const isConfirmed = appt.status === 'CONFIRMED';
+        const isCompleted = appt.status === 'COMPLETED';
+
+        const badgeBg = isPending ? '#352815' : isConfirmed ? '#142A4F' : '#0E312D';
+        const badgeBorder = isPending ? '#6B4E1E' : isConfirmed ? '#2B549A' : '#1A5C4E';
+        const badgeColor = isPending ? '#FBBF24' : isConfirmed ? '#60A5FA' : '#34D399';
+        const badgeText = isPending ? 'Chờ xác nhận' : isConfirmed ? 'Đã xác nhận' : 'Hoàn thành';
+
+        return `
+          <div class="bk-card" style="margin-bottom: 12px; border-left: 4px solid ${badgeColor};">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+              <div>
+                <span style="font-size: 13.5px; font-weight: 800; color: #FFF;">${appt.bookingCode || '#HS-' + appt.id}</span>
+                <span style="background: ${badgeBg}; border: 1px solid ${badgeBorder}; color: ${badgeColor}; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; margin-left: 6px;">${badgeText}</span>
+              </div>
+              <span style="font-size: 14.5px; font-weight: 800; color: #38BDF8;">${formatVND(appt.totalPrice)}</span>
+            </div>
+
+            <div style="font-size: 13px; color: #CBD5E1; margin-bottom: 3px;">
+              <strong>Khách hàng:</strong> ${appt.customerName || 'Nguyễn Thị Mai'} · 📞 0901 234 567
+            </div>
+            <div style="font-size: 12.5px; color: #38BDF8; margin-bottom: 4px;">
+              Stylist được đặt: <strong>${appt.staffName || 'Nguyễn Minh Anh'}</strong>
+            </div>
+            <div style="font-size: 13px; color: #94A3B8; margin-bottom: 8px;">
+              ✂ Dịch vụ: <strong>${appt.services.map(s => s.name).join(' + ')}</strong>
+            </div>
+            <div style="font-size: 12px; color: #60A5FA; margin-bottom: 12px;">
+              ⏱ Giờ hẹn: ${appt.startTime} – ${appt.endTime} (${formatShortDate(appt.appointmentDate)})
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+              ${isPending ? `
+                <button class="btn-primary-pill" style="flex: 1; padding: 10px; font-size: 13px; font-weight: 800; background: #F59E0B; color: #000;" onclick="staffConfirmAppointment('${appt.id}')">
+                  ✓ Xác nhận lịch hẹn
+                </button>
+              ` : ''}
+
+              ${isConfirmed ? `
+                <button class="btn-primary-pill" style="flex: 1; padding: 10px; font-size: 13px; font-weight: 800; background: #10B981; color: #FFF;" onclick="staffCompleteAppointment('${appt.id}')">
+                  ✔ Tích đã hoàn thành lịch
+                </button>
+              ` : ''}
+
+              ${isCompleted ? `
+                <div style="flex: 1; background: #0A221C; border: 1px solid #10B981; border-radius: 12px; padding: 8px; text-align: center; font-size: 12px; color: #34D399; font-weight: 700;">
+                  ✓ Đã phục vụ xong · Khách hàng có thể đánh giá
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    const BACKEND_API = (window.location.protocol === 'file:') ? 'http://localhost:3000' : '';
+
+    async function staffConfirmAppointment(id) {
+      myAppointmentsList = myAppointmentsList.map(a => a.id === String(id) ? { ...a, status: 'CONFIRMED' } : a);
+      try {
+        await fetch(BACKEND_API + '/appointments/' + id + '/status', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'CONFIRMED' })
+        });
+      } catch (e) {}
+      alert('Nhân viên đã xác nhận lịch hẹn thành công!');
+      renderStaffScreen();
+    }
+
+    async function staffCompleteAppointment(id) {
+      myAppointmentsList = myAppointmentsList.map(a => a.id === String(id) ? { ...a, status: 'COMPLETED' } : a);
+      try {
+        await fetch(BACKEND_API + '/appointments/' + id + '/status', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'COMPLETED' })
+        });
+      } catch (e) {}
+      alert('Đã tích hoàn thành lịch hẹn!\nKhách hàng giờ đây có thể vào mục "Lịch hẹn đã hoàn thành" để đánh giá nhân viên phục vụ.');
+      renderStaffScreen();
     }
 
     // Khởi tạo ứng dụng ở màn hình Đặt lịch

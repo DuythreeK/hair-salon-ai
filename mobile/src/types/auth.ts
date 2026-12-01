@@ -7,6 +7,12 @@ export interface AuthUser {
   avatarUrl?: string | null;
   membershipLevel?: string;
   customerId?: string;
+  staffId?: string;
+  roleTitle?: string;
+  experienceYears?: number;
+  ratingAvg?: number;
+  bio?: string;
+  specialties?: string[];
   createdAt?: string;
   updatedAt?: string;
 }

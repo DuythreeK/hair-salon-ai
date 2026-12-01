@@ -38,21 +38,41 @@ export class AppointmentsController {
   }
 
   /**
-   * GET /appointments/my-history?customerId=1
-   * Lấy lịch sử và trạng thái các lịch hẹn của khách hàng
+   * GET /appointments/staff-history?staffId=1&status=PENDING
+   * Lấy danh sách lịch hẹn của nhân viên để duyệt và theo dõi
    */
-  @Get('my-history')
-  async getMyHistory(@Query('customerId') customerId?: string) {
-    return this.appointmentsService.findMyHistory(customerId);
+  @Get('staff-history')
+  async getStaffHistory(
+    @Query('staffId') staffId?: string,
+    @Query('status') status?: string,
+  ) {
+    return this.appointmentsService.findAppointments({ staffId, status });
   }
 
   /**
-   * GET /appointments?customerId=1
-   * Lấy danh sách lịch hẹn
+   * GET /appointments/my-history?customerId=1
+   * Lấy lịch sử và trạng thái các lịch hẹn của khách hàng hoặc nhân viên
+   */
+  @Get('my-history')
+  async getMyHistory(
+    @Query('customerId') customerId?: string,
+    @Query('staffId') staffId?: string,
+    @Query('status') status?: string,
+  ) {
+    return this.appointmentsService.findAppointments({ customerId, staffId, status });
+  }
+
+  /**
+   * GET /appointments?customerId=1&staffId=1&status=PENDING
+   * Lấy danh sách lịch hẹn linh hoạt theo khách hàng hoặc nhân viên
    */
   @Get()
-  async findAll(@Query('customerId') customerId?: string) {
-    return this.appointmentsService.findMyHistory(customerId);
+  async findAll(
+    @Query('customerId') customerId?: string,
+    @Query('staffId') staffId?: string,
+    @Query('status') status?: string,
+  ) {
+    return this.appointmentsService.findAppointments({ customerId, staffId, status });
   }
 
   /**

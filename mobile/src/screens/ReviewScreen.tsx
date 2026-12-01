@@ -146,7 +146,7 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
       dialog.alert(
         'Không có quyền',
         'Bạn không thể đánh giá lịch hẹn của khách hàng khác.',
-        'error',
+        'danger',
       );
       return;
     }
@@ -190,7 +190,7 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
       dialog.alert(
         'Lỗi gửi đánh giá',
         err.message || 'Không thể gửi đánh giá lúc này. Vui lòng thử lại sau.',
-        'error',
+        'danger',
       );
     } finally {
       setIsSubmitting(false);

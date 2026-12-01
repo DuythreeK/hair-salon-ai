@@ -23,6 +23,10 @@ import { AppointmentRecord } from './src/types/booking';
 import { MOCK_HAIRSTYLES } from './src/services/mockHairstyles';
 import { ToastProvider, useToast } from './src/components/Toast';
 import { DialogProvider } from './src/components/CustomDialog';
+import { StaffAppointmentsScreen } from './src/screens/StaffAppointmentsScreen';
+import { StaffDashboardScreen } from './src/screens/StaffDashboardScreen';
+import { StaffBottomTabBar, StaffTabType } from './src/components/StaffBottomTabBar';
+import { MOCK_FALLBACK_STAFF_USER } from './src/services/authApi';
 
 const DEMO_USER: AuthUser = {
   id: '1',
@@ -44,9 +48,53 @@ function MainApp() {
   );
 
   const [currentTab, setCurrentTab] = useState<MainTabType>('home');
+  const [staffTab, setStaffTab] = useState<StaffTabType>('appointments');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(DEMO_USER);
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
+<<<<<<< Updated upstream
+=======
+  const [isNotificationOpen, setIsNotificationOpen] = useState<boolean>(false);
+  const [notificationIds, setNotificationIds] = useState<string[]>([]);
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
+
+  const handleToggleRole = () => {
+    if (currentUser?.role === 'STAFF') {
+      setCurrentUser(DEMO_USER);
+      setCurrentTab('home');
+      toast.info('Đã chuyển sang tài khoản Khách hàng (Nguyễn Thị Mai)', 'Phân quyền tài khoản');
+    } else {
+      setCurrentUser(MOCK_FALLBACK_STAFF_USER);
+      setStaffTab('appointments');
+      toast.success(
+        'Đã chuyển sang tài khoản Nhân viên Stylist (Vũ Ngọc Lan)',
+        'Phân quyền tài khoản',
+      );
+    }
+  };
+
+  const syncNotificationIds = useCallback(async () => {
+    try {
+      const list = await fetchMyAppointmentsApi(currentUser?.customerId || '1');
+      const allIds = list.map((a) => `${a.id}_${a.status}`);
+      const dbReadIds = list
+        .filter((a) => Boolean(a.isNotificationRead))
+        .map((a) => `${a.id}_${a.status}`);
+      setNotificationIds(allIds);
+      setReadNotificationIds(dbReadIds);
+    } catch {
+      // Ignore sync error
+    }
+  }, [currentUser?.customerId]);
+
+  useEffect(() => {
+    syncNotificationIds();
+  }, [syncNotificationIds, currentTab]);
+
+  const hasUnreadNotifications = notificationIds.some(
+    (id) => !readNotificationIds.includes(id),
+  );
+>>>>>>> Stashed changes
   const [bookingInitialMode, setBookingInitialMode] =
     useState<BookingViewMode>('wizard');
 
@@ -120,18 +168,17 @@ function MainApp() {
   };
 
   const handleSidebarNavigate = (
-    target:
-      | 'home'
-      | 'services'
-      | 'hairstyles'
-      | 'booking'
-      | 'profile'
-      | 'my_appointments'
-      | 'reviews',
+    target: SidebarNavTarget,
   ) => {
     setIsSidebarOpen(false);
     setSelectedHairStyle(null);
-    if (target === 'reviews') {
+    if (target === 'staff_appointments') {
+      setIsReviewOpen(false);
+      setStaffTab('appointments');
+    } else if (target === 'staff_dashboard') {
+      setIsReviewOpen(false);
+      setStaffTab('dashboard');
+    } else if (target === 'reviews') {
       handleOpenReview(null);
     } else if (target === 'my_appointments') {
       setIsReviewOpen(false);
@@ -139,10 +186,27 @@ function MainApp() {
     } else {
       setIsReviewOpen(false);
       setBookingInitialMode('wizard');
-      setCurrentTab(target);
+      setCurrentTab(target as MainTabType);
     }
   };
 
+<<<<<<< Updated upstream
+=======
+  const isStaffRole = currentUser?.role === 'STAFF';
+
+  const activeSidebarItem: SidebarNavTarget = isStaffRole
+    ? staffTab === 'appointments'
+      ? 'staff_appointments'
+      : staffTab === 'dashboard'
+      ? 'staff_dashboard'
+      : 'profile'
+    : isReviewOpen
+    ? 'reviews'
+    : currentTab === 'booking' && bookingInitialMode === 'my_appointments'
+    ? 'my_appointments'
+    : currentTab;
+
+>>>>>>> Stashed changes
   return (
     <View style={[styles.container, { paddingTop: topPadding }]}>
       <StatusBar barStyle="light-content" />
@@ -160,6 +224,43 @@ function MainApp() {
               handleOpenBookingFlow();
             }}
           />
+        ) : isStaffRole && currentUser ? (
+          /* ================= GIAO DIỆN NHÂN VIÊN (STAFF ROLE) ================= */
+          staffTab === 'appointments' ? (
+            <StaffAppointmentsScreen
+              user={currentUser}
+              onMenuPress={() => setIsSidebarOpen(true)}
+              onNotificationPress={() => setIsNotificationOpen(true)}
+              hasUnreadNotifications={hasUnreadNotifications}
+              onSwitchToCustomerRole={handleToggleRole}
+            />
+          ) : staffTab === 'dashboard' ? (
+            <StaffDashboardScreen
+              user={currentUser}
+              onMenuPress={() => setIsSidebarOpen(true)}
+              onNotificationPress={() => setIsNotificationOpen(true)}
+              hasUnreadNotifications={hasUnreadNotifications}
+            />
+          ) : (
+            <ProfileScreen
+              user={currentUser}
+              refreshTryOnKey={tryOnRefreshKey}
+              onProfileUpdated={(updated) => setCurrentUser(updated)}
+              onLogout={() => {
+                setCurrentUser(null);
+                setAuthMode('login');
+              }}
+              onBookingPress={handleOpenBookingFlow}
+              onMenuPress={() => setIsSidebarOpen(true)}
+              onNotificationPress={() => setIsNotificationOpen(true)}
+              hasUnreadNotifications={hasUnreadNotifications}
+              onBookWithHairStyle={handleBookFromHairStyle}
+              onOpenSavedTryOns={() => {
+                setAiTryOnViewMode('saved_results');
+                setAiTryOnTarget(MOCK_HAIRSTYLES[0]);
+              }}
+            />
+          )
         ) : currentTab === 'home' ? (
           <HomeScreen
             onMenuPress={() => setIsSidebarOpen(true)}
@@ -203,7 +304,7 @@ function MainApp() {
             onOpenReview={handleOpenReview}
           />
         ) : currentUser ? (
-          /* Tab: Profile (Logged in) */
+          /* Tab: Profile (Logged in Customer) */
           <ProfileScreen
             user={currentUser}
             onProfileUpdated={(updated) => setCurrentUser(updated)}
@@ -239,17 +340,24 @@ function MainApp() {
 
       {/* Bottom Tab Bar (shown when not viewing hairstyle detail or review screen) */}
       {!selectedHairStyle && !isReviewOpen && (
-        <BottomTabBar
-          currentTab={currentTab}
-          onTabChange={(tab) => {
-            setIsReviewOpen(false);
-            setCurrentTab(tab);
-            setSelectedHairStyle(null);
-            if (tab === 'booking') {
-              setBookingInitialMode('wizard');
-            }
-          }}
-        />
+        isStaffRole ? (
+          <StaffBottomTabBar
+            currentTab={staffTab}
+            onTabChange={setStaffTab}
+          />
+        ) : (
+          <BottomTabBar
+            currentTab={currentTab}
+            onTabChange={(tab) => {
+              setIsReviewOpen(false);
+              setCurrentTab(tab);
+              setSelectedHairStyle(null);
+              if (tab === 'booking') {
+                setBookingInitialMode('wizard');
+              }
+            }}
+          />
+        )
       )}
 
       {/* Sidebar Drawer Navigation */}
@@ -258,6 +366,7 @@ function MainApp() {
         user={currentUser}
         onClose={() => setIsSidebarOpen(false)}
         onNavigate={handleSidebarNavigate}
+        onSwitchRole={handleToggleRole}
         onLogout={() => {
           setCurrentUser(null);
           setAuthMode('login');

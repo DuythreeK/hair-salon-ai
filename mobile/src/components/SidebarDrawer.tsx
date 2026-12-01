@@ -12,7 +12,22 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthUser } from '../types/auth';
+<<<<<<< Updated upstream
 import { AppIcon } from './AppIcon';
+=======
+import { AppIcon, IconName } from './AppIcon';
+
+export type SidebarNavTarget =
+  | 'home'
+  | 'services'
+  | 'hairstyles'
+  | 'booking'
+  | 'profile'
+  | 'my_appointments'
+  | 'reviews'
+  | 'staff_appointments'
+  | 'staff_dashboard';
+>>>>>>> Stashed changes
 
 interface SidebarDrawerProps {
   visible: boolean;
@@ -20,6 +35,7 @@ interface SidebarDrawerProps {
   onClose: () => void;
   onNavigate: (target: 'home' | 'services' | 'hairstyles' | 'booking' | 'profile' | 'my_appointments' | 'reviews') => void;
   onLogout?: () => void;
+  onSwitchRole?: () => void;
 }
 
 export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
@@ -28,6 +44,7 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   onClose,
   onNavigate,
   onLogout,
+  onSwitchRole,
 }) => {
   const insets = useSafeAreaInsets();
   const topPadding = Math.max(
@@ -73,15 +90,36 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
               </Text>
               <View style={styles.badgeWrapper}>
                 <Text style={styles.badgeText}>
-                  {user?.membershipLevel
-                    ? `VIP ${user.membershipLevel} Member`
-                    : 'VIP Silver Member'}
+                  {user?.role === 'STAFF'
+                    ? `STYLIST · ${user.roleTitle || 'Nhân viên'}`
+                    : user?.membershipLevel
+                    ? `Khách hàng · VIP ${user.membershipLevel}`
+                    : 'Khách hàng thân thiết'}
                 </Text>
               </View>
             </View>
           </View>
 
+          {/* Quick Role Switcher Button */}
+          {onSwitchRole && (
+            <TouchableOpacity
+              style={styles.drawerRoleSwitchBtn}
+              activeOpacity={0.8}
+              onPress={() => {
+                onClose();
+                onSwitchRole();
+              }}
+            >
+              <Text style={styles.drawerRoleSwitchText}>
+                {user?.role === 'STAFF'
+                  ? '🔄 Chuyển sang tài khoản Khách hàng'
+                  : '🔄 Chuyển sang tài khoản Nhân viên (Stylist)'}
+              </Text>
+            </TouchableOpacity>
+          )}
+
           {/* Menu Items */}
+<<<<<<< Updated upstream
           <ScrollView style={styles.menuScroll} showsVerticalScrollIndicator={false}>
             <TouchableOpacity
               style={styles.menuItem}
@@ -94,6 +132,76 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
               <Text style={styles.itemLabel}>Trang chủ</Text>
               <AppIcon name="arrow-right" size={12} color="#475569" />
             </TouchableOpacity>
+=======
+          <ScrollView
+            style={styles.menuScroll}
+            showsVerticalScrollIndicator={false}
+          >
+            {(user?.role === 'STAFF'
+              ? [
+                  {
+                    key: 'staff_appointments' as SidebarNavTarget,
+                    label: 'Lịch hẹn nhân viên',
+                    subLabel: 'Xem & xác nhận lịch của bạn',
+                    iconName: 'calendar' as IconName,
+                    defaultIconColor: '#38BDF8',
+                  },
+                  {
+                    key: 'staff_dashboard' as SidebarNavTarget,
+                    label: 'Hiệu suất & Đánh giá',
+                    subLabel: 'Xem doanh thu & nhận xét khách',
+                    iconText: '★',
+                    defaultIconColor: '#F59E0B',
+                  },
+                  {
+                    key: 'home' as SidebarNavTarget,
+                    label: 'Xem app Khách hàng',
+                    subLabel: 'Giao diện khách đặt lịch',
+                    iconName: 'home' as IconName,
+                    defaultIconColor: '#94A3B8',
+                  },
+                  {
+                    key: 'profile' as SidebarNavTarget,
+                    label: 'Thông tin cá nhân',
+                    iconName: 'user' as IconName,
+                    defaultIconColor: '#94A3B8',
+                  },
+                ]
+              : SIDEBAR_MENU_ITEMS
+            ).map((item) => {
+              const isActive = activeItem === item.key;
+              return (
+                <TouchableOpacity
+                  key={item.key}
+                  style={[styles.menuItem, isActive && styles.menuItemActive]}
+                  onPress={() => handleNavigate(item.key)}
+                  activeOpacity={0.7}
+                >
+                  <View
+                    style={[
+                      styles.iconCircle,
+                      isActive && styles.iconCircleActive,
+                    ]}
+                  >
+                    {item.iconName ? (
+                      <AppIcon
+                        name={item.iconName}
+                        size={18}
+                        color={isActive ? '#38BDF8' : item.defaultIconColor}
+                        focused={isActive}
+                      />
+                    ) : (
+                      <Text
+                        style={[
+                          styles.menuIconText,
+                          isActive && styles.menuIconTextActive,
+                        ]}
+                      >
+                        {item.iconText}
+                      </Text>
+                    )}
+                  </View>
+>>>>>>> Stashed changes
 
             {/* Mục nổi bật: Lịch hẹn của tôi */}
             <TouchableOpacity
@@ -351,5 +459,22 @@ const styles = StyleSheet.create({
     color: '#EF4444',
     fontSize: 14.5,
     fontWeight: '700',
+  },
+  drawerRoleSwitchBtn: {
+    backgroundColor: '#112544',
+    borderWidth: 1,
+    borderColor: '#2563EB',
+    borderRadius: 8,
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+  },
+  drawerRoleSwitchText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#60A5FA',
+    textAlign: 'center',
   },
 });
