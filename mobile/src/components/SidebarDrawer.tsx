@@ -12,9 +12,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthUser } from '../types/auth';
-<<<<<<< Updated upstream
-import { AppIcon } from './AppIcon';
-=======
 import { AppIcon, IconName } from './AppIcon';
 
 export type SidebarNavTarget =
@@ -25,21 +22,23 @@ export type SidebarNavTarget =
   | 'profile'
   | 'my_appointments'
   | 'reviews'
+  | 'ai_chat'
   | 'staff_appointments'
   | 'staff_dashboard';
->>>>>>> Stashed changes
 
 interface SidebarDrawerProps {
   visible: boolean;
+  activeItem?: SidebarNavTarget;
   user?: AuthUser | null;
   onClose: () => void;
-  onNavigate: (target: 'home' | 'services' | 'hairstyles' | 'booking' | 'profile' | 'my_appointments' | 'reviews') => void;
+  onNavigate: (target: SidebarNavTarget) => void;
   onLogout?: () => void;
   onSwitchRole?: () => void;
 }
 
 export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   visible,
+  activeItem,
   user,
   onClose,
   onNavigate,
@@ -119,10 +118,56 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
           )}
 
           {/* Menu Items */}
-<<<<<<< Updated upstream
           <ScrollView style={styles.menuScroll} showsVerticalScrollIndicator={false}>
+            {user?.role === 'STAFF' && (
+              <>
+                <TouchableOpacity
+                  style={[
+                    styles.menuItem,
+                    activeItem === 'staff_appointments' && styles.menuItemHighlight,
+                  ]}
+                  onPress={() => onNavigate('staff_appointments')}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.iconCircle, styles.iconCircleHighlight]}>
+                    <AppIcon name="calendar" size={18} color="#38BDF8" />
+                  </View>
+                  <View style={styles.itemLabelContainer}>
+                    <Text style={[styles.itemLabel, styles.itemLabelHighlight]}>
+                      Lịch hẹn nhân viên
+                    </Text>
+                    <Text style={styles.itemSubLabel}>Xem & xác nhận lịch của bạn</Text>
+                  </View>
+                  <AppIcon name="arrow-right" size={12} color="#38BDF8" />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.menuItem,
+                    activeItem === 'staff_dashboard' && styles.menuItemHighlight,
+                  ]}
+                  onPress={() => onNavigate('staff_dashboard')}
+                  activeOpacity={0.7}
+                >
+                  <View
+                    style={[
+                      styles.iconCircle,
+                      { backgroundColor: 'rgba(245, 158, 11, 0.15)' },
+                    ]}
+                  >
+                    <Text style={{ fontSize: 16, color: '#F59E0B' }}>★</Text>
+                  </View>
+                  <View style={styles.itemLabelContainer}>
+                    <Text style={styles.itemLabel}>Hiệu suất & Đánh giá</Text>
+                    <Text style={styles.itemSubLabel}>Xem doanh thu & nhận xét khách</Text>
+                  </View>
+                  <AppIcon name="arrow-right" size={12} color="#475569" />
+                </TouchableOpacity>
+              </>
+            )}
+
             <TouchableOpacity
-              style={styles.menuItem}
+              style={[styles.menuItem, activeItem === 'home' && styles.menuItemHighlight]}
               onPress={() => onNavigate('home')}
               activeOpacity={0.7}
             >
@@ -132,76 +177,28 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
               <Text style={styles.itemLabel}>Trang chủ</Text>
               <AppIcon name="arrow-right" size={12} color="#475569" />
             </TouchableOpacity>
-=======
-          <ScrollView
-            style={styles.menuScroll}
-            showsVerticalScrollIndicator={false}
-          >
-            {(user?.role === 'STAFF'
-              ? [
-                  {
-                    key: 'staff_appointments' as SidebarNavTarget,
-                    label: 'Lịch hẹn nhân viên',
-                    subLabel: 'Xem & xác nhận lịch của bạn',
-                    iconName: 'calendar' as IconName,
-                    defaultIconColor: '#38BDF8',
-                  },
-                  {
-                    key: 'staff_dashboard' as SidebarNavTarget,
-                    label: 'Hiệu suất & Đánh giá',
-                    subLabel: 'Xem doanh thu & nhận xét khách',
-                    iconText: '★',
-                    defaultIconColor: '#F59E0B',
-                  },
-                  {
-                    key: 'home' as SidebarNavTarget,
-                    label: 'Xem app Khách hàng',
-                    subLabel: 'Giao diện khách đặt lịch',
-                    iconName: 'home' as IconName,
-                    defaultIconColor: '#94A3B8',
-                  },
-                  {
-                    key: 'profile' as SidebarNavTarget,
-                    label: 'Thông tin cá nhân',
-                    iconName: 'user' as IconName,
-                    defaultIconColor: '#94A3B8',
-                  },
-                ]
-              : SIDEBAR_MENU_ITEMS
-            ).map((item) => {
-              const isActive = activeItem === item.key;
-              return (
-                <TouchableOpacity
-                  key={item.key}
-                  style={[styles.menuItem, isActive && styles.menuItemActive]}
-                  onPress={() => handleNavigate(item.key)}
-                  activeOpacity={0.7}
-                >
-                  <View
-                    style={[
-                      styles.iconCircle,
-                      isActive && styles.iconCircleActive,
-                    ]}
-                  >
-                    {item.iconName ? (
-                      <AppIcon
-                        name={item.iconName}
-                        size={18}
-                        color={isActive ? '#38BDF8' : item.defaultIconColor}
-                        focused={isActive}
-                      />
-                    ) : (
-                      <Text
-                        style={[
-                          styles.menuIconText,
-                          isActive && styles.menuIconTextActive,
-                        ]}
-                      >
-                        {item.iconText}
-                      </Text>
-                    )}
-                  </View>
->>>>>>> Stashed changes
+
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => onNavigate('ai_chat')}
+              activeOpacity={0.7}
+            >
+              <View
+                style={[
+                  styles.iconCircle,
+                  { backgroundColor: 'rgba(124, 58, 237, 0.2)' },
+                ]}
+              >
+                <AppIcon name="sparkle" size={18} color="#A78BFA" />
+              </View>
+              <View style={styles.itemLabelContainer}>
+                <Text style={[styles.itemLabel, { color: '#C4B5FD' }]}>
+                  Trợ lý AI Stylist
+                </Text>
+                <Text style={styles.itemSubLabel}>Chat tư vấn kiểu tóc & dịch vụ</Text>
+              </View>
+              <AppIcon name="arrow-right" size={12} color="#A78BFA" />
+            </TouchableOpacity>
 
             {/* Mục nổi bật: Lịch hẹn của tôi */}
             <TouchableOpacity

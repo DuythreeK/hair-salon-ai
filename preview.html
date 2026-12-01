@@ -1148,6 +1148,52 @@
 
     </div>
 
+    <!-- Floating AI Chat Button -->
+    <button id="aiChatFabBtn" onclick="openAiChatModal()" style="position: absolute; right: 18px; bottom: 132px; background: linear-gradient(135deg, #7C3AED, #6D28D9); border: 1px solid #A78BFA; color: #FFF; padding: 10px 14px; border-radius: 24px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; box-shadow: 0 6px 18px rgba(124, 58, 237, 0.45); cursor: pointer; z-index: 25;">
+      <span>✨</span>
+      <span>AI Tư vấn</span>
+      <span style="width: 7px; height: 7px; border-radius: 50%; background: #34D399; border: 1px solid #FFF;"></span>
+    </button>
+
+    <!-- AI Chat Modal -->
+    <div id="aiChatModal" style="display: none; position: absolute; inset: 0; background: rgba(2, 6, 23, 0.85); z-index: 60; flex-direction: column; justify-content: flex-end;">
+      <div style="height: 88%; background: #0A1325; border-top-left-radius: 24px; border-top-right-radius: 24px; border-top: 1px solid #1E3A5F; display: flex; flex-direction: column; overflow: hidden;">
+        <!-- Header -->
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #0F1D36; border-bottom: 1px solid #1E3356;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 38px; height: 38px; border-radius: 50%; background: #7C3AED; display: flex; align-items: center; justify-content: center; font-size: 18px; position: relative;">
+              ✨
+              <span style="position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; border-radius: 50%; background: #10B981; border: 2px solid #0F1D36;"></span>
+            </div>
+            <div>
+              <div style="font-size: 15px; font-weight: 800; color: #FFF;">AI Hair Stylist</div>
+              <div id="aiChatHeaderStatus" style="font-size: 11px; color: #94A3B8;">Tư vấn kiểu tóc & đặt lịch nhanh</div>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button onclick="resetAiChatSession()" style="background: #172A4D; border: 1px solid #2B4C80; color: #38BDF8; padding: 5px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 700; cursor: pointer;">+ Mới</button>
+            <button onclick="closeAiChatModal()" style="width: 30px; height: 30px; border-radius: 50%; background: #1A2742; border: none; color: #CBD5E1; font-size: 14px; font-weight: 700; cursor: pointer;">✕</button>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div id="aiChatMessages" style="flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px;"></div>
+
+        <!-- Quick Prompts -->
+        <div style="border-top: 1px solid #162848; background: #0B162C; padding: 8px 12px; display: flex; gap: 8px; overflow-x: auto;">
+          <button class="tab-pill" style="white-space: nowrap; font-size: 11.5px; padding: 5px 10px;" onclick="sendAiChatMessage('Mặt tròn hợp kiểu tóc nào?')">Mặt tròn hợp tóc nào?</button>
+          <button class="tab-pill" style="white-space: nowrap; font-size: 11.5px; padding: 5px 10px;" onclick="sendAiChatMessage('Gợi ý kiểu tóc nam gọn gàng')">Tóc nam gọn gàng</button>
+          <button class="tab-pill" style="white-space: nowrap; font-size: 11.5px; padding: 5px 10px;" onclick="sendAiChatMessage('Tóc hư tổn nên làm dịch vụ gì?')">Phục hồi tóc hư tổn</button>
+        </div>
+
+        <!-- Input -->
+        <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px 14px; background: #0A1325;">
+          <input id="aiChatInput" type="text" placeholder="Hỏi AI về kiểu tóc, giá dịch vụ..." onkeydown="if(event.key==='Enter') sendAiChatMessage()" style="flex: 1; background: #112240; border: 1px solid #233E6B; border-radius: 18px; padding: 10px 14px; color: #FFF; font-size: 13px; outline: none;">
+          <button onclick="sendAiChatMessage()" style="background: #7C3AED; border: none; color: #FFF; padding: 10px 16px; border-radius: 18px; font-size: 13px; font-weight: 800; cursor: pointer;">Gửi</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Floating Action Button -->
     <button class="fab-button" onclick="handleFab()">
       <span>✂</span>
@@ -2467,6 +2513,169 @@
       } catch (e) {}
       alert('Đã tích hoàn thành lịch hẹn!\nKhách hàng giờ đây có thể vào mục "Lịch hẹn đã hoàn thành" để đánh giá nhân viên phục vụ.');
       renderStaffScreen();
+    }
+
+    // ================= AI CHAT BOX (NỔI, LỊCH SỬ, TYPING, THẺ GỢI Ý) =================
+    let aiChatSessionId = 'preview-session-' + Date.now();
+    let aiChatIsTyping = false;
+    let aiChatMessages = [
+      {
+        id: 'w1',
+        role: 'ASSISTANT',
+        content: 'Xin chào! Tôi là Trợ lý AI Stylist của Hair Salon AI ✨\nBạn muốn tư vấn kiểu tóc hợp khuôn mặt, chọn dịch vụ hay đặt lịch hôm nay?',
+        suggestions: [
+          { type: 'hairstyle', id: 'hs1', name: 'Layer nữ', subtitle: 'Nữ · Trung bình · Mặt tròn/dài', price: 150000 },
+          { type: 'service', id: 's1', name: 'Cắt tóc nữ', subtitle: '45 phút · Cắt tạo kiểu', price: 150000 }
+        ],
+        time: 'Bây giờ'
+      }
+    ];
+
+    function openAiChatModal() {
+      document.getElementById('aiChatModal').style.display = 'flex';
+      renderAiChatMessages();
+    }
+
+    function closeAiChatModal() {
+      document.getElementById('aiChatModal').style.display = 'none';
+    }
+
+    function resetAiChatSession() {
+      if (aiChatIsTyping) return;
+      aiChatSessionId = 'preview-session-' + Date.now();
+      aiChatMessages = [aiChatMessages[0]];
+      renderAiChatMessages();
+    }
+
+    function buildPreviewSuggestions(text) {
+      const lower = text.toLowerCase();
+      const items = [];
+      if (lower.includes('nam') || lower.includes('undercut') || lower.includes('fade')) {
+        items.push({ type: 'hairstyle', id: 'hs5', name: 'Undercut', subtitle: 'Nam · Ngắn · Gọn gàng', price: 100000 });
+        items.push({ type: 'service', id: 's2', name: 'Cắt tóc nam', subtitle: '30 phút · Cắt & tạo kiểu', price: 100000 });
+      } else if (lower.includes('hư tổn') || lower.includes('phục hồi') || lower.includes('dưỡng')) {
+        items.push({ type: 'service', id: 's5', name: 'Phục hồi tóc', subtitle: '60 phút · Nano Keratin', price: 500000 });
+        items.push({ type: 'service', id: 's6', name: 'Gội đầu dưỡng sinh', subtitle: '40 phút · Thảo dược', price: 120000 });
+      } else {
+        items.push({ type: 'hairstyle', id: 'hs1', name: 'Layer nữ', subtitle: 'Nữ · Mặt tròn & dài', price: 150000 });
+        items.push({ type: 'service', id: 's3', name: 'Uốn tóc', subtitle: '120 phút · Sóng lơi tự nhiên', price: 800000 });
+      }
+      return items;
+    }
+
+    function bookFromAiChatCard(type, id) {
+      closeAiChatModal();
+      switchMainTab('booking');
+      bkMode = 'wizard';
+      if (type === 'service' && id) {
+        bkSelectedServiceIds = [id];
+        bkStep = 2;
+      } else {
+        bkStep = 1;
+      }
+      renderBookingScreen();
+    }
+
+    function renderAiChatMessages() {
+      const box = document.getElementById('aiChatMessages');
+      if (!box) return;
+      let html = aiChatMessages.map(m => {
+        const isUser = m.role === 'USER';
+        const cardsHtml = (!isUser && m.suggestions && m.suggestions.length)
+          ? `<div style="display: flex; gap: 8px; overflow-x: auto; padding-top: 8px; max-width: 100%;">
+              ${m.suggestions.map(s => `
+                <div style="min-width: 195px; background: #0F1E38; border: 1px solid #244270; border-radius: 14px; padding: 10px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                    <span style="font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: ${s.type === 'hairstyle' ? 'rgba(124,58,237,0.22)' : 'rgba(14,165,233,0.18)'}; color: ${s.type === 'hairstyle' ? '#C4B5FD' : '#7DD3FC'};">
+                      ${s.type === 'hairstyle' ? '✨ Kiểu tóc' : '✂ Dịch vụ'}
+                    </span>
+                    <span style="font-size: 12px; font-weight: 800; color: #38BDF8;">${formatVND(s.price)}</span>
+                  </div>
+                  <div style="font-size: 13.5px; font-weight: 700; color: #FFF; margin-bottom: 2px;">${s.name}</div>
+                  <div style="font-size: 11px; color: #94A3B8; margin-bottom: 8px;">${s.subtitle}</div>
+                  <button onclick="bookFromAiChatCard('${s.type}', '${s.id}')" style="width: 100%; background: #2563EB; border: none; color: #FFF; padding: 6px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">Đặt lịch ngay</button>
+                </div>
+              `).join('')}
+            </div>`
+          : '';
+
+        return `
+          <div style="display: flex; flex-direction: column; align-items: ${isUser ? 'flex-end' : 'flex-start'};">
+            <div style="max-width: 85%; padding: 10px 13px; border-radius: 16px; font-size: 13px; line-height: 1.45; white-space: pre-line; background: ${isUser ? '#2563EB' : '#112240'}; border: ${isUser ? 'none' : '1px solid #1E3A5F'}; color: ${isUser ? '#FFF' : '#E2E8F0'};">
+              ${m.content}
+              <div style="font-size: 10px; color: ${isUser ? 'rgba(255,255,255,0.7)' : '#64748B'}; margin-top: 4px; text-align: ${isUser ? 'right' : 'left'};">${m.time || ''}</div>
+            </div>
+            ${cardsHtml}
+          </div>
+        `;
+      }).join('');
+
+      if (aiChatIsTyping) {
+        html += `
+          <div style="display: flex; align-items: flex-start;">
+            <div style="background: #112240; border: 1px solid #1E3A5F; border-radius: 16px; padding: 10px 14px; font-size: 12.5px; color: #A78BFA; font-style: italic;">
+              ✨ AI Stylist đang trả lời...
+            </div>
+          </div>
+        `;
+      }
+
+      box.innerHTML = html;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendAiChatMessage(preset) {
+      if (aiChatIsTyping) return;
+      const input = document.getElementById('aiChatInput');
+      const text = (preset || input.value || '').trim();
+      if (!text) return;
+      if (!preset) input.value = '';
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      aiChatMessages.push({ id: 'u-' + Date.now(), role: 'USER', content: text, time: timeStr });
+      aiChatIsTyping = true;
+      document.getElementById('aiChatHeaderStatus').innerText = 'Đang phân tích & trả lời...';
+      renderAiChatMessages();
+
+      let replyText = '';
+      let suggestions = null;
+      try {
+        const res = await fetch(BACKEND_API + '/chat-messages/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ customerId: '1', sessionId: aiChatSessionId, content: text })
+        });
+        const data = await res.json();
+        if (res.ok && data.aiResponse) {
+          replyText = data.aiResponse;
+          if (data.suggestions && (data.suggestions.hairStyles?.length || data.suggestions.services?.length)) {
+            suggestions = [...(data.suggestions.hairStyles || []), ...(data.suggestions.services || [])];
+          }
+        }
+      } catch (e) {}
+
+      if (!replyText) {
+        await new Promise(r => setTimeout(r, 650));
+        if (text.toLowerCase().includes('nam')) {
+          replyText = 'Với phong cách nam gọn gàng, Undercut hoặc Fade nam đang rất thịnh hành tại salon. Bạn có thể bấm Đặt lịch ngay trên thẻ gợi ý bên dưới!';
+        } else if (text.toLowerCase().includes('hư tổn') || text.toLowerCase().includes('phục hồi')) {
+          replyText = 'Tóc khô xơ/hư tổn nên làm liệu trình Phục hồi tóc Nano Keratin (60 phút) kết hợp Gội đầu dưỡng sinh để tóc bóng mượt trở lại.';
+        } else {
+          replyText = 'Với dáng mặt tròn hoặc muốn trẻ trung tự nhiên, Layer nữ kết hợp uốn sóng lơi sẽ giúp gương mặt thanh thoát hơn rất nhiều!';
+        }
+      }
+
+      aiChatIsTyping = false;
+      document.getElementById('aiChatHeaderStatus').innerText = 'Tư vấn kiểu tóc & đặt lịch nhanh';
+      aiChatMessages.push({
+        id: 'b-' + Date.now(),
+        role: 'ASSISTANT',
+        content: replyText,
+        suggestions: suggestions || buildPreviewSuggestions(text + ' ' + replyText),
+        time: timeStr
+      });
+      renderAiChatMessages();
     }
 
     // Khởi tạo ứng dụng ở màn hình Đặt lịch

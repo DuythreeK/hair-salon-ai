@@ -668,8 +668,6 @@ export async function cancelAppointmentApi(
   return updated;
 }
 
-<<<<<<< Updated upstream
-=======
 /**
  * Đánh dấu thông báo của 1 lịch hẹn là đã đọc trong DB
  */
@@ -830,5 +828,3 @@ export async function completeAppointmentApi(
 ): Promise<AppointmentRecord> {
   return updateAppointmentStatusApi(appointmentId, 'COMPLETED');
 }
-
->>>>>>> Stashed changes

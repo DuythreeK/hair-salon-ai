@@ -748,7 +748,7 @@ export class AppointmentsService {
       totalPrice: Number(appt.totalPrice || 0),
       status: appt.status,
       statusLabel: statusLabelMap[appt.status] || 'Chờ xác nhận',
-      isNotificationRead: Boolean(appt.isNotificationRead),
+      isNotificationRead: Boolean((appt as any).isNotificationRead),
       services,
       note: note || '',
       location: 'Hair Salon · 123 Nguyễn Huệ, Q.1',
@@ -783,62 +783,7 @@ export class AppointmentsService {
       );
     }
 
-<<<<<<< Updated upstream
-    const services = (appt.appointmentDetails || []).map((d) => ({
-      id: String(d.serviceId),
-      name: d.service?.name || `Dịch vụ #${d.serviceId}`,
-      price: Number(d.priceAtBooking ?? d.service?.price ?? 0),
-      durationMinutes: Number(d.service?.durationMinutes ?? 45),
-    }));
-
-    const totalDurationMinutes =
-      services.reduce((sum, s) => sum + s.durationMinutes, 0) ||
-      Math.max(
-        30,
-        this.timeToMinutes(appt.endTime) - this.timeToMinutes(appt.startTime),
-      );
-
-    const subtotalPrice =
-      services.reduce((sum, s) => sum + s.price, 0) || Number(appt.totalPrice);
-
-    const dateCompact = String(appt.appointmentDate).replace(/-/g, '');
-    const bookingCode = `#HS-${dateCompact}-${String(appt.id).padStart(2, '0')}`;
-
-    const statusLabelMap: Record<string, string> = {
-      [AppointmentStatus.PENDING]: 'Chờ xác nhận',
-      [AppointmentStatus.CONFIRMED]: 'Đã xác nhận',
-      [AppointmentStatus.COMPLETED]: 'Hoàn thành',
-      [AppointmentStatus.CANCELLED]: 'Đã hủy',
-    };
-
-    return {
-      id: String(appt.id),
-      bookingCode,
-      customerId: String(appt.customerId),
-      customerName: appt.customer?.user?.fullName || 'Nguyễn Thị Mai',
-      staffId: String(appt.staffId),
-      staffName: appt.staff?.user?.fullName || `Stylist #${appt.staffId}`,
-      staffRole: appt.staff?.bio?.split('·')[0]?.trim() || 'Stylist cao cấp',
-      staffRating: Number(appt.staff?.ratingAvg ?? 4.9),
-      hairStyleId: appt.hairStyleId ? String(appt.hairStyleId) : null,
-      hairStyleName: appt.hairStyle?.name || null,
-      appointmentDate: appt.appointmentDate,
-      startTime: String(appt.startTime).slice(0, 5),
-      endTime: String(appt.endTime).slice(0, 5),
-      totalDurationMinutes,
-      subtotalPrice,
-      discountAmount,
-      totalPrice: Number(appt.totalPrice),
-      status: appt.status,
-      statusLabel: statusLabelMap[appt.status] || 'Chờ xác nhận',
-      services,
-      note: note || '',
-      location: 'Hair Salon · 123 Nguyễn Huệ, Q.1',
-      createdAt: appt.createdAt,
-    };
-=======
     return this.formatAppointmentEntity(appt, discountAmount, note);
->>>>>>> Stashed changes
   }
 
   /**

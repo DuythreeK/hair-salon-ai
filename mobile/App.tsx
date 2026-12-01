@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { View, StyleSheet, StatusBar, Platform } from 'react-native';
 import {
   SafeAreaProvider,
@@ -14,13 +14,22 @@ import { RegisterScreen } from './src/screens/RegisterScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { ReviewScreen } from './src/screens/ReviewScreen';
 import { BottomTabBar, MainTabType } from './src/components/BottomTabBar';
-import { SidebarDrawer } from './src/components/SidebarDrawer';
+import { SidebarDrawer, SidebarNavTarget } from './src/components/SidebarDrawer';
 import { AITryOnModal } from './src/components/AITryOnModal';
+import { FloatingAIChatButton } from './src/components/FloatingAIChatButton';
+import { AIChatModal } from './src/components/AIChatModal';
 import { HairStyleItem } from './src/types/hairstyle';
 import { ServiceItem } from './src/types/service';
 import { AuthUser } from './src/types/auth';
 import { AppointmentRecord } from './src/types/booking';
+import { ChatSuggestionItem } from './src/types/chat';
 import { MOCK_HAIRSTYLES } from './src/services/mockHairstyles';
+import { MOCK_SERVICES } from './src/services/mockData';
+import {
+  fetchMyAppointmentsApi,
+  markAppointmentNotificationReadApi,
+  markAllAppointmentNotificationsReadApi,
+} from './src/services/bookingApi';
 import { ToastProvider, useToast } from './src/components/Toast';
 import { DialogProvider } from './src/components/CustomDialog';
 import { StaffAppointmentsScreen } from './src/screens/StaffAppointmentsScreen';
@@ -52,8 +61,7 @@ function MainApp() {
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(DEMO_USER);
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
-<<<<<<< Updated upstream
-=======
+  const [isAIChatOpen, setIsAIChatOpen] = useState<boolean>(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState<boolean>(false);
   const [notificationIds, setNotificationIds] = useState<string[]>([]);
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
@@ -94,7 +102,6 @@ function MainApp() {
   const hasUnreadNotifications = notificationIds.some(
     (id) => !readNotificationIds.includes(id),
   );
->>>>>>> Stashed changes
   const [bookingInitialMode, setBookingInitialMode] =
     useState<BookingViewMode>('wizard');
 
@@ -172,7 +179,9 @@ function MainApp() {
   ) => {
     setIsSidebarOpen(false);
     setSelectedHairStyle(null);
-    if (target === 'staff_appointments') {
+    if (target === 'ai_chat') {
+      setIsAIChatOpen(true);
+    } else if (target === 'staff_appointments') {
       setIsReviewOpen(false);
       setStaffTab('appointments');
     } else if (target === 'staff_dashboard') {
@@ -190,8 +199,26 @@ function MainApp() {
     }
   };
 
-<<<<<<< Updated upstream
-=======
+  const handleBookFromChatSuggestion = (suggestion: ChatSuggestionItem) => {
+    if (suggestion.type === 'hairstyle') {
+      const hs =
+        MOCK_HAIRSTYLES.find(
+          (h) =>
+            h.id === suggestion.id ||
+            h.name.toLowerCase() === suggestion.name.toLowerCase(),
+        ) || MOCK_HAIRSTYLES[0];
+      handleBookFromHairStyle(hs);
+      return;
+    }
+    const svc =
+      MOCK_SERVICES.find(
+        (s) =>
+          s.id === suggestion.id ||
+          s.name.toLowerCase() === suggestion.name.toLowerCase(),
+      ) || MOCK_SERVICES[0];
+    handleOpenBookingFlow(svc);
+  };
+
   const isStaffRole = currentUser?.role === 'STAFF';
 
   const activeSidebarItem: SidebarNavTarget = isStaffRole
@@ -205,8 +232,6 @@ function MainApp() {
     : currentTab === 'booking' && bookingInitialMode === 'my_appointments'
     ? 'my_appointments'
     : currentTab;
-
->>>>>>> Stashed changes
   return (
     <View style={[styles.container, { paddingTop: topPadding }]}>
       <StatusBar barStyle="light-content" />
@@ -336,6 +361,13 @@ function MainApp() {
             onMenuPress={() => setIsSidebarOpen(true)}
           />
         )}
+        {/* Floating AI Chat Button (nổi góc dưới phải, phía trên nút Đặt lịch) */}
+        {!isStaffRole && (
+          <FloatingAIChatButton
+            onPress={() => setIsAIChatOpen(true)}
+            bottomOffset={82}
+          />
+        )}
       </View>
 
       {/* Bottom Tab Bar (shown when not viewing hairstyle detail or review screen) */}
@@ -363,6 +395,7 @@ function MainApp() {
       {/* Sidebar Drawer Navigation */}
       <SidebarDrawer
         visible={isSidebarOpen}
+        activeItem={activeSidebarItem}
         user={currentUser}
         onClose={() => setIsSidebarOpen(false)}
         onNavigate={handleSidebarNavigate}
@@ -384,6 +417,18 @@ function MainApp() {
           setAiTryOnTarget(null);
           handleBookFromHairStyle(hs);
         }}
+      />
+
+      {/* AI Chat Box Modal (Nổi, có lịch sử, trạng thái đang trả lời & thẻ gợi ý) */}
+      <AIChatModal
+        visible={isAIChatOpen}
+        user={currentUser}
+        onClose={() => setIsAIChatOpen(false)}
+        onSelectHairStyle={(hs) => {
+          setIsReviewOpen(false);
+          setSelectedHairStyle(hs);
+        }}
+        onBookSuggestion={handleBookFromChatSuggestion}
       />
     </View>
   );

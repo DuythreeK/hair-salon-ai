@@ -2516,8 +2516,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#FFFFFF',
   },
-<<<<<<< Updated upstream
-=======
   selectedHairStyleBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2583,6 +2581,5 @@ const styles = StyleSheet.create({
     color: '#A7F3D0',
     lineHeight: 17,
   },
->>>>>>> Stashed changes
 });
 
