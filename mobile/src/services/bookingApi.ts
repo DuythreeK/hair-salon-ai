@@ -604,16 +604,16 @@ export async function fetchMyAppointmentsApi(
       `${API_BASE_URL}/appointments/my-history`,
       {
         params: customerId ? { customerId } : undefined,
-        timeout: 3500,
+        timeout: 4500,
       },
     );
-    if (Array.isArray(response.data) && response.data.length > 0) {
+    if (Array.isArray(response.data)) {
       return response.data;
     }
   } catch {
-    // Fallback to localAppointmentsStore
+    // Fallback to empty list if backend unreachable
   }
-  return [...localAppointmentsStore];
+  return [];
 }
 
 /**
@@ -723,42 +723,19 @@ export async function fetchStaffAppointmentsApi(
 ): Promise<AppointmentRecord[]> {
   const isAll = !staffId || staffId === 'all' || staffId === '0';
 
-  try {
-    const response = await axios.get(`${API_BASE_URL}/appointments/staff-history`, {
-      params: {
-        ...(isAll ? {} : { staffId }),
-        ...(status && status !== 'all' ? { status } : {}),
-      },
-      timeout: 3500,
-    });
-    if (Array.isArray(response.data)) {
-      const serverIds = new Set(response.data.map((r: any) => String(r.id)));
-      const unmergedLocal = localAppointmentsStore.filter(
-        (l) => !serverIds.has(String(l.id)),
-      );
-      const combined = [
-        ...response.data,
-        ...unmergedLocal.filter((a) => {
-          if (!isAll && String(a.staffId) !== String(staffId)) return false;
-          if (status && status !== 'all') return a.status === status;
-          return true;
-        }),
-      ];
-      return combined;
-    }
-  } catch {
-    // Fallback sang local store khi offline
+  const response = await axios.get(`${API_BASE_URL}/appointments/staff-history`, {
+    params: {
+      ...(isAll ? {} : { staffId }),
+      ...(status && status !== 'all' ? { status } : {}),
+    },
+    timeout: 4500,
+  });
+
+  if (Array.isArray(response.data)) {
+    return response.data;
   }
 
-  return localAppointmentsStore.filter((a) => {
-    if (!isAll && String(a.staffId) !== String(staffId)) {
-      return false;
-    }
-    if (status && status !== 'all') {
-      return a.status === status;
-    }
-    return true;
-  });
+  return [];
 }
 
 /**

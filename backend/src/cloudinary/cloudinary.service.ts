@@ -50,6 +50,7 @@ export class CloudinaryService {
       folder: string;
       publicId: string;
       overwrite?: boolean;
+      format?: string;
     },
   ): Promise<CloudinaryUploadResult> {
     if (!this.configured) {
@@ -62,6 +63,7 @@ export class CloudinaryService {
           folder: options.folder,
           public_id: options.publicId,
           resource_type: 'image',
+          format: options.format ?? 'jpg',
           overwrite: options.overwrite ?? true,
         },
         (error, result?: UploadApiResponse) => {

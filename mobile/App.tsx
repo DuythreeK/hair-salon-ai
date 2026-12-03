@@ -1,5 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { View, StyleSheet, StatusBar, Platform } from 'react-native';
+import axios from 'axios';
+import { API_BASE_URL } from './src/services/api';
 import {
   SafeAreaProvider,
   useSafeAreaInsets,
@@ -70,19 +72,53 @@ function MainApp() {
   const [notificationIds, setNotificationIds] = useState<string[]>([]);
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
 
-  const handleToggleRole = () => {
+  const handleToggleRole = async () => {
     if (currentUser?.role === 'STAFF') {
       setCurrentUser(DEMO_USER);
       setCurrentTab('home');
       toast.info('Đã chuyển sang tài khoản Khách hàng (Nguyễn Thị Mai)', 'Phân quyền tài khoản');
-    } else {
-      setCurrentUser(MOCK_FALLBACK_STAFF_USER);
-      setStaffTab('appointments');
-      toast.success(
-        'Đã chuyển sang tài khoản Nhân viên Stylist (Vũ Ngọc Lan)',
-        'Phân quyền tài khoản',
-      );
+      return;
     }
+
+    try {
+      const res = await axios.get(`${API_BASE_URL}/staffs`, { timeout: 4000 });
+      const list = Array.isArray(res.data)
+        ? res.data
+        : Array.isArray(res.data?.data)
+        ? res.data.data
+        : [];
+      const firstStaff = list[0];
+      if (firstStaff) {
+        const realStaffUser: AuthUser = {
+          id: String(firstStaff.userId || firstStaff.id),
+          staffId: String(firstStaff.id),
+          fullName: firstStaff.fullName || `Nhân viên #${firstStaff.id}`,
+          email: firstStaff.email || '',
+          phoneNumber: firstStaff.phoneNumber || '',
+          role: 'STAFF',
+          avatarUrl: firstStaff.avatarUrl || undefined,
+          roleTitle: firstStaff.bio || firstStaff.roleTitle || 'Stylist tại salon',
+          experienceYears: Number(firstStaff.experienceYears || 0),
+          ratingAvg: Number(firstStaff.ratingAvg || 4.8),
+        };
+        setCurrentUser(realStaffUser);
+        setStaffTab('appointments');
+        toast.success(
+          `Đã chuyển sang tài khoản Nhân viên (${realStaffUser.fullName})`,
+          'Phân quyền tài khoản',
+        );
+        return;
+      }
+    } catch {
+      // Fallback if backend unreachable
+    }
+
+    setCurrentUser(MOCK_FALLBACK_STAFF_USER);
+    setStaffTab('appointments');
+    toast.success(
+      `Đã chuyển sang tài khoản Nhân viên (${MOCK_FALLBACK_STAFF_USER.fullName})`,
+      'Phân quyền tài khoản',
+    );
   };
   const syncNotificationIds = useCallback(async () => {
     try {

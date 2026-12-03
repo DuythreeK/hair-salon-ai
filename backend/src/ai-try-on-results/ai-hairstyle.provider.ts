@@ -23,6 +23,7 @@ export interface AIHairstyleGenerateInput {
   hairStyleName: string;
   hairStyleDescription?: string | null;
   referenceImageUrl?: string | null;
+  customizationOptions?: Record<string, string>;
 }
 
 export interface AIHairstyleGenerateOutput {
@@ -180,17 +181,141 @@ export class AIHairstyleProvider {
    * - Ngắn gọn, trực tiếp (~50-75 từ) để nằm trọn trong vùng chú ý của CLIP + T5.
    * - 100% mô tả khẳng định (tuyệt đối không dùng từ phủ định như "NO bob / NOT short" vì diffusion model sẽ sinh ngược theo từ khóa bị cấm).
    */
+  /**
+   * Chuyển đổi các tùy chọn chi tiết (màu tóc, độ dài, kiểu mái, kiểu fade, độ phồng...) sang tiếng Anh khẳng định cho FLUX.1-Kontext
+   */
+  private translateCustomizationOptions(
+    options?: Record<string, string>,
+  ): string {
+    if (!options || typeof options !== 'object') return '';
+
+    const VALUE_MAP: Record<string, string> = {
+      // Màu tóc
+      'đen': 'natural jet black hair color',
+      'nâu đen': 'dark espresso brown-black hair color',
+      'nâu chocolate': 'rich glossy chocolate brown hair color',
+      'nâu hạt dẻ': 'warm chestnut brown hair color',
+      'nâu khói': 'trendy smoky ash brown hair color',
+      'bạch kim': 'bright platinum blonde hair color',
+      'vàng bạch kim': 'bright platinum blonde hair color',
+      'vàng sáng': 'luminous light golden blonde hair color',
+      'vàng mật ong': 'warm honey blonde hair color',
+      'xám khói': 'cool smoky silver-gray ash hair color',
+      'đỏ rượu vang': 'deep glossy burgundy wine-red hair color',
+
+      // Độ dài
+      'rất ngắn': 'very short cropped top length',
+      'ngắn': 'short neat length',
+      'trung bình': 'medium balanced length',
+      'dài': 'longer flowing length',
+      'ngang vai': 'shoulder-length cut',
+      'qua vai': 'past-shoulder medium-long length',
+      'dài ngang lưng': 'mid-back long length',
+      'dài qua lưng': 'past mid-back extra-long length',
+      'rất dài': 'ultra-long waist-length flowing hair',
+      'bob ngang cằm': 'chin-length bob',
+      'bob ngang hàm': 'jaw-length bob',
+      'bob ngang cổ': 'neck-length bob',
+
+      // Kiểu vuốt / kiểu tóc trên
+      'vuốt ngược (slick back)': 'styled sleekly backward in a classic slick-back',
+      'vuốt dựng (quiff)': 'styled upward with voluminous textured quiff lift',
+      'vuốt lệch (side swept)': 'styled neatly swept to the side',
+      'textured': 'styled with choppy matte textured separation on top',
+      'buzz cut': 'ultra-short uniform buzz cut on top',
+      'crew cut': 'neat classic tapered crew cut on top',
+      'textured crop': 'modern textured French crop with short choppy fringe',
+      'quiff': 'voluminous brushed-up quiff on top',
+      'side part': 'clean classic side-parted top styling',
+
+      // Kiểu Fade & Đường viền
+      'low fade': 'clean low fade tapering near the ears',
+      'mid fade': 'crisp mid fade tapering halfway up the sides',
+      'high fade': 'sharp high fade tapering high on the temples',
+      'skin fade': 'ultra-clean skin fade blending down to bare skin',
+      'taper fade': 'smooth classic taper fade at the temples and nape',
+      'tự nhiên': 'natural soft organic hairline and finish',
+      'line up': 'crisp razor-sharp line-up forehead hairline',
+      'sharp edge': 'ultra-sharp geometric edged-up hairline contours',
+
+      // Kết cấu & Độ xoăn
+      'thẳng': 'smooth silky straight hair texture',
+      'gợn sóng': 'soft natural wavy hair texture',
+      'gợn sóng nhẹ': 'delicate airy loose waves',
+      'sóng nước': 'glossy Korean water-wave ripples',
+      'xoăn nhẹ': 'gentle loose effortless curls',
+      'xoăn lọn lớn': 'voluminous large glamorous salon curls',
+      'xoăn lọn nhỏ': 'defined bouncy tight curls',
+
+      // Kiểu mái & tóc con (mô tả trực quan rõ ràng để FLUX.1-Kontext vẽ nổi bật trên trán)
+      'mái rũ': 'visible soft forward-falling fringe bangs covering the upper forehead',
+      'mái bay': 'prominent Korean wispy side-swept curtain bangs framing both sides of the forehead and cheekbones',
+      'mái rèm': 'distinct center-parted curtain bangs parting in the middle and framing both cheekbones',
+      'mái thưa': 'clearly visible delicate see-through Korean wispy bangs falling lightly across the forehead',
+      'mái bằng': 'clearly visible straight full blunt bangs cutting evenly across the forehead just above the eyebrows',
+      'mái ngố': 'clearly visible short choppy baby bangs across the upper forehead above the eyebrows',
+      'mái lệch': 'prominent deep 7/3 side-parted diagonal bangs sweeping visibly across the forehead to one side',
+      'không mái': 'fully open bare forehead with all front hair swept smoothly away from the face',
+      'hai lọn tóc mai': 'two clearly visible soft curled face-framing side tendrils hanging beside both cheeks',
+
+      // Độ phồng
+      'phồng nhẹ': 'subtle airy root lift and soft volume',
+      'phồng nhiều': 'full lush salon blowout volume',
+      'búi gọn': 'compact tightly smoothed bun silhouette',
+
+      // Kiểu Bob / Mullet / Búi
+      'blunt bob': 'sharp straight-across blunt bob ends',
+      'layered bob': 'feathered graduated layered bob texture',
+      'a-line bob': 'angled A-line bob longer toward the front',
+      'inverted bob': 'stacked inverted bob shorter at the nape and angled forward',
+      'classic mullet': 'classic mullet silhouette with short front and longer back',
+      'modern mullet': 'sleek modern Korean mullet with tapered sides and soft back tail',
+      'wolf mullet': 'heavily layered shaggy Korean wolf-cut mullet',
+      'shaggy mullet': 'feathered choppy shaggy mullet texture',
+      'búi gọn (sleek bun)': 'polished smooth sleek high bun',
+      'búi rối (messy bun)': 'effortless romantic textured messy high bun',
+      'búi xoắn (twisted bun)': 'intricate sculpted twisted chignon high bun',
+      'búi phồng': 'full voluminous bouffant high bun',
+      'cao': 'positioned high on the crown',
+      'rất cao': 'positioned very high right on top of the head',
+    };
+
+    const phrases: string[] = [];
+    // Ưu tiên đưa kiểu mái (bangs) lên đầu danh sách để FLUX.1-Kontext tập trung vẽ rõ phần mái trên trán
+    const orderedEntries = Object.entries(options).sort(([kA], [kB]) => {
+      if (kA === 'bangs') return -1;
+      if (kB === 'bangs') return 1;
+      return 0;
+    });
+    for (const [, rawVal] of orderedEntries) {
+      if (!rawVal || typeof rawVal !== 'string') continue;
+      const trimmed = rawVal.trim();
+      if (!trimmed) continue;
+      const mapped = VALUE_MAP[trimmed.toLowerCase()];
+      phrases.push(mapped || trimmed);
+    }
+
+    return phrases.length > 0 ? ` Specific styling details: ${phrases.join(', ')}.` : '';
+  }
+
   private buildHairTransformationPrompt(
     hairStyleName: string,
     hairStyleDescription?: string | null,
+    customizationOptions?: Record<string, string>,
   ): string {
     const lower = (hairStyleName || '').toLowerCase().trim();
+    const hasCustomBangs = Boolean(
+      customizationOptions?.bangs && customizationOptions.bangs.trim() !== '',
+    );
+    const hasCustomLength = Boolean(
+      customizationOptions?.length && customizationOptions.length.trim() !== '',
+    );
     let targetHairStyleDesc = '';
 
     // 1. BOB - Tóc bob nữ ngang cằm
     if (lower.includes('bob')) {
-      targetHairStyleDesc =
-        'a classic feminine chin-length bob haircut ending cleanly at the chin level, with smooth straight hair, subtle inward-curved ends, rounded side volume, and a neat center parting';
+      const partingPart = hasCustomBangs ? '' : ', and a neat center parting';
+      targetHairStyleDesc = `a classic feminine chin-length bob haircut ending cleanly at the chin level, with smooth straight hair, subtle inward-curved ends, rounded side volume${partingPart}`;
     }
     // 2. PIXIE - Tóc tém ngắn nữ
     else if (lower.includes('pixie')) {
@@ -203,8 +328,13 @@ export class AIHairstyleProvider {
       lower.includes('layer xoăn sóng') ||
       lower.includes('uốn xoăn sóng')
     ) {
-      targetHairStyleDesc =
-        'a glamorous Korean medium-length layered S-wave hairstyle reaching below the shoulders, with large loose flowing S-shaped waves, natural root volume, softly swept face-framing layers, and feathered curled tips';
+      const lengthPart = hasCustomLength
+        ? 'layered S-wave hairstyle'
+        : 'medium-length layered S-wave hairstyle reaching below the shoulders';
+      const frontPart = hasCustomBangs
+        ? ''
+        : ', softly swept face-framing layers';
+      targetHairStyleDesc = `a glamorous Korean ${lengthPart} with large loose flowing S-shaped waves, natural root volume${frontPart}, and feathered curled tips`;
     }
     // 4. LAYER NỮ DÀI GỢN SÓNG
     else if (
@@ -213,8 +343,8 @@ export class AIHairstyleProvider {
       lower.includes('layer dài gợn') ||
       lower.includes('tóc dài gợn')
     ) {
-      targetHairStyleDesc =
-        'ultra-long, thick, lush flowing wavy hair that falls far down over both shoulders and drapes deeply across the chest all the way past the bottom edge of the image, with glossy loose S-waves, soft long cascaded ends, and light wispy bangs';
+      const bangsPart = hasCustomBangs ? '' : ', and light wispy bangs';
+      targetHairStyleDesc = `ultra-long, thick, lush flowing wavy hair that falls far down over both shoulders and drapes deeply across the chest all the way past the bottom edge of the image, with glossy loose S-waves, soft long cascaded ends${bangsPart}`;
     }
     // 5. LAYER NAM - Tóc layer nam
     else if (lower.includes('layer nam')) {
@@ -274,8 +404,9 @@ export class AIHairstyleProvider {
       lower.includes('uốn') ||
       lower.includes('uon')
     ) {
-      targetHairStyleDesc =
-        'a voluminous Korean wavy curly hairstyle with soft flowing curls, natural root volume, and face-framing curled ends';
+      targetHairStyleDesc = hasCustomBangs
+        ? 'a voluminous Korean wavy curly hairstyle with soft flowing curls and natural root volume'
+        : 'a voluminous Korean wavy curly hairstyle with soft flowing curls, natural root volume, and face-framing curled ends';
     } else {
       const hint =
         hairStyleDescription && hairStyleDescription.trim() !== ''
@@ -284,7 +415,11 @@ export class AIHairstyleProvider {
       targetHairStyleDesc = `a modern professional salon "${hairStyleName}" hairstyle${hint} with realistic hair texture and flattering volume`;
     }
 
-    return `Give this person ${targetHairStyleDesc}. Keep the exact same person's face, eyes, eyebrows, nose, lips, skin tone, expression, head pose, lighting, and background completely unchanged. Photorealistic salon portrait.`;
+    const customClause = this.translateCustomizationOptions(
+      customizationOptions,
+    );
+
+    return `Give this person ${targetHairStyleDesc}.${customClause} Keep the exact same person's face, eyes, eyebrows, nose, lips, skin tone, expression, head pose, lighting, and background completely unchanged. Photorealistic salon portrait.`;
   }
 
   /**
@@ -364,6 +499,7 @@ export class AIHairstyleProvider {
     const prompt = this.buildHairTransformationPrompt(
       input.hairStyleName,
       input.hairStyleDescription,
+      input.customizationOptions,
     );
 
     const callResponse = await axios.post<{ event_id?: string }>(
@@ -394,10 +530,11 @@ export class AIHairstyleProvider {
       );
     }
 
-    // Bước 3: Lắng nghe kết quả SSE từ Gradio
+    // Bước 3: Lắng nghe kết quả SSE từ Gradio (gửi kèm HF token để luôn tính theo quota tài khoản)
     const sseResponse = await axios.get<string>(
       `${spaceBaseUrl}/gradio_api/call/infer/${eventId}`,
       {
+        headers: hfHeaders,
         responseType: 'text',
         timeout: this.timeoutMs,
       },
@@ -438,6 +575,7 @@ export class AIHairstyleProvider {
 
     // Bước 4: Tải ảnh kết quả về Backend
     const imgResponse = await axios.get<ArrayBuffer>(resultFileUrl, {
+      headers: hfHeaders,
       responseType: 'arraybuffer',
       timeout: 20000,
     });

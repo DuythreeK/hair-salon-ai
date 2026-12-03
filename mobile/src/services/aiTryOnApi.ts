@@ -53,6 +53,10 @@ function buildAuthHeaders(): Record<string, string> {
 function resolveMediaUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   if (/^(https?:\/\/|data:|file:)/i.test(url)) {
+    // Convert Cloudinary .webp URLs to .jpg on-the-fly for reliable Android/4G decoding
+    if (url.includes('res.cloudinary.com') && /\.webp(\?.*)?$/i.test(url)) {
+      return url.replace(/\.webp(\?.*)?$/i, '.jpg$1');
+    }
     return url;
   }
   const prefix = url.startsWith('/') ? '' : '/';
@@ -405,6 +409,7 @@ export async function executeAITryOnApi(params: {
   imageBase64?: string;
   consentGiven: boolean;
   hairStyleName?: string;
+  customizationOptions?: Record<string, string>;
 }): Promise<AITryOnResultRecord> {
   if (params.consentGiven !== true) {
     throw new AITryOnServiceError(
@@ -423,6 +428,11 @@ export async function executeAITryOnApi(params: {
         imageBase64: params.imageBase64,
         consentGiven: params.consentGiven,
         hairStyleName: params.hairStyleName,
+        customizationOptions:
+          params.customizationOptions &&
+          Object.keys(params.customizationOptions).length > 0
+            ? params.customizationOptions
+            : undefined,
       },
       {
         headers: buildAuthHeaders(),

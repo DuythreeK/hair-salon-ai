@@ -440,6 +440,134 @@ export class StaffsService implements OnModuleInit {
   }
 
   /**
+   * Lấy báo cáo hiệu suất, KPI tuần này, trạng thái ca làm việc và đánh giá thực tế từ DB cho nhân viên
+   */
+  async getDashboard(id: string) {
+    const staff = await this.staffRepository.findOne({
+      where: { id },
+      relations: ['user'],
+    });
+    if (!staff) {
+      throw new NotFoundException(`Nhân viên với ID "${id}" không tồn tại.`);
+    }
+
+    const { todayStr } = this.getCurrentVietnamDateTime();
+    const todayDate = new Date(`${todayStr}T00:00:00Z`);
+    const weekAgoDate = new Date(todayDate.getTime() - 6 * 24 * 3600 * 1000);
+    const weekAgoStr = `${weekAgoDate.getUTCFullYear()}-${String(weekAgoDate.getUTCMonth() + 1).padStart(2, '0')}-${String(weekAgoDate.getUTCDate()).padStart(2, '0')}`;
+
+    const [appointments, reviews] = await Promise.all([
+      this.appointmentRepository.find({
+        where: { staffId: String(staff.id) },
+        order: { appointmentDate: 'DESC', startTime: 'DESC' },
+      }),
+      this.reviewRepository.find({
+        where: { staffId: String(staff.id) },
+        relations: ['customer', 'customer.user', 'appointment'],
+        order: { createdAt: 'DESC' },
+      }),
+    ]);
+
+    const weeklyAppointments = appointments.filter((a) => {
+      const d = String(a.appointmentDate || '').slice(0, 10);
+      return d >= weekAgoStr && d <= todayStr;
+    });
+
+    const nonCancelledWeekly = weeklyAppointments.filter(
+      (a) => a.status !== AppointmentStatus.CANCELLED,
+    );
+    const completedWeekly = weeklyAppointments.filter(
+      (a) => a.status === AppointmentStatus.COMPLETED,
+    );
+
+    const weeklyRevenue = nonCancelledWeekly.reduce(
+      (sum, a) => sum + Number((a as any).totalPrice || 0),
+      0,
+    );
+
+    const completionRate =
+      nonCancelledWeekly.length > 0
+        ? Math.round((completedWeekly.length / nonCancelledWeekly.length) * 100)
+        : 0;
+
+    const reviewCount = reviews.length;
+    const ratingAvg =
+      reviewCount > 0
+        ? Math.round(
+            (reviews.reduce(
+              (sum, r) => sum + Number(r.staffRating ?? r.rating ?? 5),
+              0,
+            ) /
+              reviewCount) *
+              10,
+          ) / 10
+        : Number(staff.ratingAvg ?? 0);
+
+    const satisfiedCount = reviews.filter(
+      (r) => Number(r.staffRating ?? r.rating ?? 5) >= 4,
+    ).length;
+    const lowRatingCount = reviews.filter(
+      (r) => Number(r.staffRating ?? r.rating ?? 5) <= 2,
+    ).length;
+    const satisfactionRate =
+      reviewCount > 0 ? Math.round((satisfiedCount / reviewCount) * 100) : 0;
+
+    return {
+      staffId: String(staff.id),
+      fullName: staff.user?.fullName || `Nhân viên #${staff.id}`,
+      avatarUrl: staff.user?.avatarUrl || null,
+      bio: staff.bio || '',
+      experienceYears: Number(staff.experienceYears ?? 0),
+      isActive: Number(staff.isActive ?? 1) === 1,
+      ratingAvg,
+      reviewCount,
+      weeklyAppointmentsCount: nonCancelledWeekly.length,
+      weeklyCompletedCount: completedWeekly.length,
+      completionRate,
+      weeklyRevenue,
+      satisfactionRate,
+      lowRatingCount,
+      totalAppointmentsCount: appointments.filter(
+        (a) => a.status !== AppointmentStatus.CANCELLED,
+      ).length,
+      reviews: reviews.map((r) => ({
+        id: String(r.id),
+        appointmentId: String(r.appointmentId || ''),
+        customerId: String(r.customerId || ''),
+        customerName: r.customer?.user?.fullName || 'Khách hàng',
+        staffId: String(r.staffId || staff.id),
+        staffName: staff.user?.fullName || `Nhân viên #${staff.id}`,
+        serviceId: '',
+        serviceName: 'Dịch vụ tại salon',
+        serviceRating: Number(r.rating ?? 5),
+        staffRating: Number(r.staffRating ?? r.rating ?? 5),
+        rating: Number(r.staffRating ?? r.rating ?? 5),
+        tags: Array.isArray((r as any).tags) ? (r as any).tags : [],
+        comment: r.comment || '',
+        createdAt: r.createdAt
+          ? new Date(r.createdAt).toISOString().slice(0, 10)
+          : '',
+      })),
+    };
+  }
+
+  /**
+   * Cập nhật trạng thái ca làm việc (staffs.isActive) vào MySQL
+   */
+  async updateWorkStatus(id: string, isActive: boolean) {
+    const staff = await this.staffRepository.findOne({ where: { id } });
+    if (!staff) {
+      throw new NotFoundException(`Nhân viên với ID "${id}" không tồn tại.`);
+    }
+    staff.isActive = isActive ? 1 : 0;
+    await this.staffRepository.save(staff);
+    return {
+      staffId: String(staff.id),
+      isActive: staff.isActive === 1,
+    };
+  }
+
+  /**
    * Thuật toán chấm điểm chi tiết cho từng nhân viên
    */
   private evaluateStaffProfile(params: {

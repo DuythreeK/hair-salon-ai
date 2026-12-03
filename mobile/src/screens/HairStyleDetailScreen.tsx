@@ -443,7 +443,7 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
               </View>
             ) : dbStaffList.length === 0 ? (
               <Text style={styles.servicesEmptyText}>
-                Chưa có nhân viên chuyên môn được gán cho kiểu tóc này trong CSDL.
+                Chưa có nhân viên chuyên môn được gán cho kiểu tóc này.
               </Text>
             ) : (
               <View style={styles.staffGrid}>

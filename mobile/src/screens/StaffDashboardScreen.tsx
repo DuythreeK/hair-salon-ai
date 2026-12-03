@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,12 +6,15 @@ import {
   TouchableOpacity,
   ScrollView,
   RefreshControl,
+  ActivityIndicator,
 } from 'react-native';
+import axios from 'axios';
 import { AuthUser } from '../types/auth';
-import { StaffAvatar } from '../components/StaffAvatar';
 import { AppIcon } from '../components/AppIcon';
 import { reviewApi } from '../services/reviewApi';
+import { API_BASE_URL } from '../services/api';
 import { ReviewItem } from '../types/review';
+import { useToast } from '../components/Toast';
 
 interface StaffDashboardScreenProps {
   user: AuthUser;
@@ -20,66 +23,136 @@ interface StaffDashboardScreenProps {
   hasUnreadNotifications?: boolean;
 }
 
+interface StaffDashboardStats {
+  ratingAvg: number;
+  reviewCount: number;
+  weeklyAppointmentsCount: number;
+  weeklyCompletedCount: number;
+  completionRate: number;
+  weeklyRevenue: number;
+  satisfactionRate: number;
+  lowRatingCount: number;
+}
+
+const formatShortVnd = (amount: number): string => {
+  if (!amount || amount <= 0) return '0đ';
+  if (amount >= 1000000) {
+    return `${(amount / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+  }
+  if (amount >= 1000) {
+    return `${Math.round(amount / 1000)}K`;
+  }
+  return `${amount}đ`;
+};
+
 export const StaffDashboardScreen: React.FC<StaffDashboardScreenProps> = ({
   user,
   onMenuPress,
   onNotificationPress,
   hasUnreadNotifications = false,
 }) => {
+  const toast = useToast();
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [isWorking, setIsWorking] = useState<boolean>(true);
+  const [togglingStatus, setTogglingStatus] = useState<boolean>(false);
+  const [stats, setStats] = useState<StaffDashboardStats>({
+    ratingAvg: Number(user.ratingAvg ?? 0),
+    reviewCount: 0,
+    weeklyAppointmentsCount: 0,
+    weeklyCompletedCount: 0,
+    completionRate: 0,
+    weeklyRevenue: 0,
+    satisfactionRate: 0,
+    lowRatingCount: 0,
+  });
 
-  const staffId = user.staffId || user.id || '4';
+  const staffId = user.staffId || user.id || '1';
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
-      const data = await reviewApi.getStaffReviews(staffId);
-      setReviews(data);
+      const res = await axios.get(`${API_BASE_URL}/staffs/${staffId}/dashboard`, {
+        timeout: 4500,
+      });
+      const d = res.data;
+      if (d) {
+        setIsWorking(Boolean(d.isActive));
+        setStats({
+          ratingAvg: Number(d.ratingAvg ?? 0),
+          reviewCount: Number(d.reviewCount ?? 0),
+          weeklyAppointmentsCount: Number(d.weeklyAppointmentsCount ?? 0),
+          weeklyCompletedCount: Number(d.weeklyCompletedCount ?? 0),
+          completionRate: Number(d.completionRate ?? 0),
+          weeklyRevenue: Number(d.weeklyRevenue ?? 0),
+          satisfactionRate: Number(d.satisfactionRate ?? 0),
+          lowRatingCount: Number(d.lowRatingCount ?? 0),
+        });
+        setReviews(Array.isArray(d.reviews) ? d.reviews : []);
+      }
     } catch {
-      // Mock reviews nếu offline
-      setReviews([
-        {
-          id: 'rv_1',
-          appointmentId: '703',
-          customerId: '1',
-          customerName: 'Nguyễn Thị Mai',
-          staffId: '4',
-          staffName: 'Vũ Ngọc Lan',
-          serviceId: '3',
-          serviceName: 'Uốn tóc xoăn lơi',
-          serviceRating: 5,
-          staffRating: 5,
-          rating: 5,
-          tags: ['Tận tâm', 'Đúng giờ', 'Tay nghề cao'],
-          comment: 'Chị Lan uốn tóc rất đẹp, tư vấn màu và kiểu phù hợp với khuôn mặt mình. Chắc chắn sẽ quay lại!',
-          createdAt: '2026-11-20',
-        },
-        {
-          id: 'rv_2',
-          appointmentId: '704',
-          customerId: '2',
-          customerName: 'Trần Thị Thu Thảo',
-          staffId: '4',
-          staffName: 'Vũ Ngọc Lan',
-          serviceId: '5',
-          serviceName: 'Phục hồi tóc Nano Keratin',
-          serviceRating: 5,
-          staffRating: 5,
-          rating: 5,
-          tags: ['Chuyên nghiệp', 'Sạch sẽ'],
-          comment: 'Tóc mềm mượt ngay sau khi phục hồi, nhân viên niềm nở thân thiện.',
-          createdAt: '2026-11-15',
-        },
-      ]);
+      try {
+        const data = await reviewApi.getStaffReviews(staffId);
+        setReviews(data);
+        const count = data.length;
+        const avg =
+          count > 0
+            ? Math.round(
+                (data.reduce((s, r) => s + Number(r.staffRating ?? r.rating ?? 5), 0) /
+                  count) *
+                  10,
+              ) / 10
+            : Number(user.ratingAvg ?? 0);
+        const satisfied = data.filter(
+          (r) => Number(r.staffRating ?? r.rating ?? 5) >= 4,
+        ).length;
+        const low = data.filter(
+          (r) => Number(r.staffRating ?? r.rating ?? 5) <= 2,
+        ).length;
+        setStats((prev) => ({
+          ...prev,
+          ratingAvg: avg,
+          reviewCount: count,
+          satisfactionRate: count > 0 ? Math.round((satisfied / count) * 100) : 0,
+          lowRatingCount: low,
+        }));
+      } catch {
+        setReviews([]);
+      }
     } finally {
+      setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [staffId, user.ratingAvg]);
 
   useEffect(() => {
     loadData();
-  }, [staffId]);
+  }, [loadData]);
+
+  const handleToggleWorkStatus = async () => {
+    if (togglingStatus) return;
+    const nextValue = !isWorking;
+    setTogglingStatus(true);
+    setIsWorking(nextValue);
+    try {
+      await axios.patch(
+        `${API_BASE_URL}/staffs/${staffId}/status`,
+        { isActive: nextValue },
+        { timeout: 4500 },
+      );
+      toast.success(
+        nextValue
+          ? 'Đã bật trạng thái sẵn sàng nhận khách hẹn'
+          : 'Đã tắt trạng thái nhận khách hẹn',
+        'Trạng thái ca làm việc',
+      );
+    } catch {
+      setIsWorking(!nextValue);
+      toast.error('Không thể cập nhật trạng thái ca làm việc lên máy chủ', 'Lỗi');
+    } finally {
+      setTogglingStatus(false);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -135,40 +208,65 @@ export const StaffDashboardScreen: React.FC<StaffDashboardScreenProps> = ({
               styles.toggleBtn,
               isWorking ? styles.toggleBtnActive : styles.toggleBtnInactive,
             ]}
-            onPress={() => setIsWorking(!isWorking)}
+            onPress={handleToggleWorkStatus}
+            disabled={togglingStatus}
           >
-            <Text style={styles.toggleBtnText}>
-              {isWorking ? 'BẬT' : 'TẮT'}
-            </Text>
+            {togglingStatus ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.toggleBtnText}>
+                {isWorking ? 'BẬT' : 'TẮT'}
+              </Text>
+            )}
           </TouchableOpacity>
         </View>
 
-        {/* Performance KPI Cards */}
-        <View style={styles.kpiGrid}>
-          <View style={styles.kpiCard}>
-            <Text style={styles.kpiValue}>★ {user.ratingAvg || 4.9}</Text>
-            <Text style={styles.kpiLabel}>Đánh giá trung bình</Text>
-            <Text style={styles.kpiSub}>Dựa trên {reviews.length || 28} lượt</Text>
+        {/* Performance KPI Cards (100% from DB) */}
+        {loading ? (
+          <View style={{ paddingVertical: 24, alignItems: 'center' }}>
+            <ActivityIndicator size="small" color="#38BDF8" />
           </View>
+        ) : (
+          <View style={styles.kpiGrid}>
+            <View style={styles.kpiCard}>
+              <Text style={styles.kpiValue}>
+                ★ {stats.ratingAvg.toFixed(1)}
+              </Text>
+              <Text style={styles.kpiLabel}>Đánh giá trung bình</Text>
+              <Text style={styles.kpiSub}>
+                Dựa trên {stats.reviewCount} lượt
+              </Text>
+            </View>
 
-          <View style={styles.kpiCard}>
-            <Text style={[styles.kpiValue, { color: '#38BDF8' }]}>12</Text>
-            <Text style={styles.kpiLabel}>Lịch hẹn tuần này</Text>
-            <Text style={styles.kpiSub}>98% hoàn thành đúng giờ</Text>
-          </View>
+            <View style={styles.kpiCard}>
+              <Text style={[styles.kpiValue, { color: '#38BDF8' }]}>
+                {stats.weeklyAppointmentsCount}
+              </Text>
+              <Text style={styles.kpiLabel}>Lịch hẹn 7 ngày qua</Text>
+              <Text style={styles.kpiSub}>
+                {stats.weeklyCompletedCount} đã hoàn thành ({stats.completionRate}%)
+              </Text>
+            </View>
 
-          <View style={styles.kpiCard}>
-            <Text style={[styles.kpiValue, { color: '#34D399' }]}>3.2M</Text>
-            <Text style={styles.kpiLabel}>Doanh thu tuần (VNĐ)</Text>
-            <Text style={styles.kpiSub}>+15% so với tuần trước</Text>
-          </View>
+            <View style={styles.kpiCard}>
+              <Text style={[styles.kpiValue, { color: '#34D399' }]}>
+                {formatShortVnd(stats.weeklyRevenue)}
+              </Text>
+              <Text style={styles.kpiLabel}>Doanh thu 7 ngày</Text>
+              <Text style={styles.kpiSub}>Tính theo lịch hẹn thực tế</Text>
+            </View>
 
-          <View style={styles.kpiCard}>
-            <Text style={[styles.kpiValue, { color: '#FBBF24' }]}>100%</Text>
-            <Text style={styles.kpiLabel}>Tỷ lệ hài lòng</Text>
-            <Text style={styles.kpiSub}>0 phàn nàn từ khách</Text>
+            <View style={styles.kpiCard}>
+              <Text style={[styles.kpiValue, { color: '#FBBF24' }]}>
+                {stats.reviewCount > 0 ? `${stats.satisfactionRate}%` : '--'}
+              </Text>
+              <Text style={styles.kpiLabel}>Tỷ lệ hài lòng</Text>
+              <Text style={styles.kpiSub}>
+                {stats.lowRatingCount} đánh giá thấp (≤ 2★)
+              </Text>
+            </View>
           </View>
-        </View>
+        )}
 
         {/* Customer Reviews Section */}
         <View style={styles.reviewSection}>

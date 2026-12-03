@@ -3,6 +3,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsBoolean,
+  IsObject,
   MaxLength,
   Equals,
 } from 'class-validator';
@@ -47,6 +48,10 @@ export class CreateAITryOnDto {
   @IsOptional()
   @IsString()
   customerId?: string;
+
+  @IsOptional()
+  @IsObject()
+  customizationOptions?: Record<string, string>;
 }
 
 export class GetTryOnHistoryQueryDto {
