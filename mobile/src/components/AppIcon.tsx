@@ -24,7 +24,9 @@ export type IconName =
   | 'lock'
   | 'bookmark'
   | 'menu'
-  | 'star';
+  | 'star'
+  | 'pricetag'
+  | 'hair';
 
 interface AppIconProps {
   name: IconName;
@@ -888,6 +890,122 @@ export const AppIcon: React.FC<AppIconProps> = ({
             >
               ★
             </Text>
+          </View>
+        );
+
+      case 'pricetag':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Tilted price tag body */}
+            <View
+              style={{
+                width: size * 0.62,
+                height: size * 0.72,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+                borderTopLeftRadius: size * 0.24,
+                borderTopRightRadius: size * 0.24,
+                borderBottomLeftRadius: 3,
+                borderBottomRightRadius: 3,
+                transform: [{ rotate: '40deg' }],
+                alignItems: 'center',
+                paddingTop: size * 0.12,
+              }}
+            >
+              {/* Tag punch hole */}
+              <View
+                style={{
+                  width: size * 0.14,
+                  height: size * 0.14,
+                  borderRadius: size * 0.07,
+                  backgroundColor: activeColor,
+                }}
+              />
+              {/* Price lines */}
+              <View
+                style={{
+                  width: size * 0.28,
+                  height: strokeWidth,
+                  backgroundColor: activeColor,
+                  borderRadius: 1,
+                  marginTop: size * 0.12,
+                }}
+              />
+              <View
+                style={{
+                  width: size * 0.2,
+                  height: strokeWidth,
+                  backgroundColor: activeColor,
+                  borderRadius: 1,
+                  marginTop: size * 0.08,
+                }}
+              />
+            </View>
+          </View>
+        );
+
+      case 'hair':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Flowing crown & hair silhouette */}
+            <View
+              style={{
+                position: 'absolute',
+                top: size * 0.1,
+                width: size * 0.7,
+                height: size * 0.56,
+                borderTopWidth: strokeWidth + 0.4,
+                borderLeftWidth: strokeWidth + 0.2,
+                borderRightWidth: strokeWidth + 0.2,
+                borderColor: activeColor,
+                borderTopLeftRadius: size * 0.35,
+                borderTopRightRadius: size * 0.35,
+                borderBottomLeftRadius: size * 0.12,
+                borderBottomRightRadius: size * 0.12,
+              }}
+            />
+            {/* Inner face contour */}
+            <View
+              style={{
+                position: 'absolute',
+                top: size * 0.28,
+                width: size * 0.36,
+                height: size * 0.44,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+                borderRadius: size * 0.18,
+              }}
+            />
+            {/* Left flowing hair wave */}
+            <View
+              style={{
+                position: 'absolute',
+                bottom: size * 0.12,
+                left: size * 0.12,
+                width: size * 0.22,
+                height: size * 0.3,
+                borderLeftWidth: strokeWidth + 0.2,
+                borderBottomWidth: strokeWidth + 0.2,
+                borderColor: activeColor,
+                borderBottomLeftRadius: size * 0.16,
+                transform: [{ rotate: '12deg' }],
+              }}
+            />
+            {/* Right flowing hair wave */}
+            <View
+              style={{
+                position: 'absolute',
+                bottom: size * 0.12,
+                right: size * 0.12,
+                width: size * 0.22,
+                height: size * 0.3,
+                borderRightWidth: strokeWidth + 0.2,
+                borderBottomWidth: strokeWidth + 0.2,
+                borderColor: activeColor,
+                borderBottomRightRadius: size * 0.16,
+                transform: [{ rotate: '-12deg' }],
+              }}
+            />
           </View>
         );
 

@@ -2,6 +2,7 @@ import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
 import { StaffSkill } from '../../staff-skills/entities/staff-skill.entity';
 import { AppointmentDetail } from '../../appointment-details/entities/appointment-detail.entity';
 import { Review } from '../../reviews/entities/review.entity';
+import { ServiceImage } from './service-image.entity';
 import { ColumnNumericTransformer } from '../../common/transformers/column-numeric.transformer';
 
 @Entity('services')
@@ -57,4 +58,7 @@ export class Service {
 
   @OneToMany(() => Review, (review) => review.service)
   reviews: Review[];
+
+  @OneToMany(() => ServiceImage, (image) => image.service)
+  images: ServiceImage[];
 }

@@ -9,13 +9,27 @@ import {
   ActivityIndicator,
   Modal,
 } from 'react-native';
+import axios from 'axios';
 import { HairStyleItem } from '../types/hairstyle';
 import { ServiceItem } from '../types/service';
-import { fetchServices, groupServicesByCategory } from '../services/api';
+import {
+  API_BASE_URL,
+  fetchServices,
+  groupServicesByCategory,
+} from '../services/api';
 import { useToast } from '../components/Toast';
 import { HairstyleAvatar } from '../components/HairstyleAvatar';
+import { StaffAvatar } from '../components/StaffAvatar';
 import { FloatingBookingButton } from '../components/FloatingBookingButton';
 import { AppIcon } from '../components/AppIcon';
+
+interface DbSpecializedStaff {
+  id: string;
+  fullName: string;
+  avatarUrl: string | null;
+  experienceYears: number;
+  ratingAvg: number;
+}
 
 interface HairStyleDetailScreenProps {
   hairStyle: HairStyleItem;
@@ -122,9 +136,61 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
     null,
   );
   const [selectedStaff, setSelectedStaff] = useState<string | null>(null);
+  const [dbStaffList, setDbStaffList] = useState<DbSpecializedStaff[]>([]);
+  const [loadingStaff, setLoadingStaff] = useState<boolean>(true);
   const [isServicePickerVisible, setIsServicePickerVisible] =
     useState<boolean>(false);
   const [modalSelectedIds, setModalSelectedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+    setLoadingStaff(true);
+    axios
+      .get(`${API_BASE_URL}/staffs`, { timeout: 4500 })
+      .then((res) => {
+        if (!mounted) return;
+        const rawList = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray(res.data?.data)
+          ? res.data.data
+          : [];
+        const targetId = String(hairStyle.id);
+        const matched: DbSpecializedStaff[] = rawList
+          .filter((st: any) => {
+            const byIds =
+              Array.isArray(st.skillHairStyleIds) &&
+              st.skillHairStyleIds.some((id: any) => String(id) === targetId);
+            const byObjs =
+              Array.isArray(st.specializedHairStyles) &&
+              st.specializedHairStyles.some(
+                (hs: any) => String(hs.id) === targetId,
+              );
+            return byIds || byObjs;
+          })
+          .map((st: any) => ({
+            id: String(st.id),
+            fullName: st.fullName || `Nhân viên #${st.id}`,
+            avatarUrl: st.avatarUrl || null,
+            experienceYears: Number(st.experienceYears || 0),
+            ratingAvg: Number(st.ratingAvg || 4.8),
+          }));
+        setDbStaffList(matched);
+      })
+      .catch(() => {
+        if (mounted) {
+          setDbStaffList([]);
+        }
+      })
+      .finally(() => {
+        if (mounted) {
+          setLoadingStaff(false);
+        }
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [hairStyle.id]);
 
   useEffect(() => {
     if (
@@ -365,43 +431,48 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
             )}
           </View>
 
-          {/* Section: Nhân viên chuyên môn */}
+          {/* Section: Nhân viên chuyên môn (từ DB staff_skills) */}
           <View style={styles.sectionBlock}>
             <Text style={styles.sectionTitle}>Nhân viên chuyên môn</Text>
-            <View style={styles.staffGrid}>
-              {hairStyle.experiencedStaff.map((staff) => {
-                const isSelected = selectedStaff === staff.id;
-                return (
-                  <TouchableOpacity
-                    key={staff.id}
-                    style={[
-                      styles.staffItem,
-                      isSelected && styles.staffItemActive,
-                    ]}
-                    onPress={() => handleSelectStaff(staff.id)}
-                    activeOpacity={0.8}
-                  >
-                    <View
+            {loadingStaff ? (
+              <View style={styles.servicesLoadingRow}>
+                <ActivityIndicator size="small" color="#3B82F6" />
+                <Text style={styles.servicesLoadingText}>
+                  Đang tải danh sách nhân viên...
+                </Text>
+              </View>
+            ) : dbStaffList.length === 0 ? (
+              <Text style={styles.servicesEmptyText}>
+                Chưa có nhân viên chuyên môn được gán cho kiểu tóc này.
+              </Text>
+            ) : (
+              <View style={styles.staffGrid}>
+                {dbStaffList.map((staff) => {
+                  const isSelected = selectedStaff === staff.id;
+                  return (
+                    <TouchableOpacity
+                      key={staff.id}
                       style={[
-                        styles.staffAvatar,
-                        { backgroundColor: staff.avatarColor + '30' },
+                        styles.staffItem,
+                        isSelected && styles.staffItemActive,
                       ]}
+                      onPress={() => handleSelectStaff(staff.id)}
+                      activeOpacity={0.8}
                     >
-                      <Text style={styles.staffAvatarIcon}>
-                        {staff.hairType === 'layer'
-                          ? '👩'
-                          : staff.hairType === 'curly'
-                          ? '👱‍♀️'
-                          : '👨'}
+                      <View style={styles.staffAvatar}>
+                        <StaffAvatar
+                          avatarUrl={staff.avatarUrl}
+                          size={44}
+                        />
+                      </View>
+                      <Text style={styles.staffName} numberOfLines={1}>
+                        {staff.fullName}
                       </Text>
-                    </View>
-                    <Text style={styles.staffName} numberOfLines={1}>
-                      {staff.name}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
           </View>
 
           {/* Bottom Action Buttons */}
@@ -1026,5 +1097,20 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '800',
+  },
+  servicesLoadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 8,
+  },
+  servicesLoadingText: {
+    color: '#8E9CAE',
+    fontSize: 13,
+  },
+  servicesEmptyText: {
+    color: '#64748B',
+    fontSize: 13,
+    lineHeight: 19,
   },
 });

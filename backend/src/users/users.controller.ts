@@ -5,9 +5,13 @@ import {
   Post,
   Body,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { UsersService } from './users.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -35,6 +39,35 @@ export class UsersController {
     @Body() dto: UpdateProfileDto,
   ) {
     return this.usersService.updateProfile(userId, dto);
+  }
+
+  @Post('profile/avatar')
+  @Roles(UserRole.CUSTOMER, UserRole.STAFF, UserRole.ADMIN)
+  @UseInterceptors(
+    FileInterceptor('avatar', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+    }),
+  )
+  async uploadAvatar(
+    @CurrentUser('sub') userId: string,
+    @UploadedFile() file?: { buffer?: Buffer; mimetype?: string; originalname?: string },
+    @Body('imageBase64') imageBase64?: string,
+  ) {
+    let buffer: Buffer | null = null;
+    if (file?.buffer && file.buffer.length > 0) {
+      buffer = file.buffer;
+    } else if (imageBase64 && imageBase64.trim() !== '') {
+      const cleaned = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+      buffer = Buffer.from(cleaned, 'base64');
+    }
+
+    if (!buffer || buffer.length === 0) {
+      throw new BadRequestException(
+        'Vui lòng gửi file ảnh (field "avatar") hoặc "imageBase64".',
+      );
+    }
+
+    return this.usersService.uploadAvatar(userId, buffer);
   }
 
   @Patch('change-password')

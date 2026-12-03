@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Linking,
 } from 'react-native';
+import axios from 'axios';
 import { AuthUser } from '../types/auth';
 import { AppointmentRecord, AppointmentStatusType } from '../types/booking';
 import {
@@ -16,6 +17,7 @@ import {
   confirmAppointmentApi,
   completeAppointmentApi,
 } from '../services/bookingApi';
+import { API_BASE_URL } from '../services/api';
 import { StaffAvatar } from '../components/StaffAvatar';
 import { AppIcon } from '../components/AppIcon';
 import { useToast } from '../components/Toast';
@@ -32,14 +34,13 @@ interface StaffAppointmentsScreenProps {
 type StatusFilter = 'all' | 'PENDING' | 'CONFIRMED' | 'COMPLETED';
 type DateFilter = 'all' | 'today' | 'tomorrow';
 
-const SALON_STAFFS = [
+interface StaffFilterOption {
+  id: string;
+  name: string;
+}
+
+const DEFAULT_STAFF_FILTER: StaffFilterOption[] = [
   { id: 'all', name: 'Tất cả salon (Chờ duyệt)' },
-  { id: '1', name: 'Nguyễn Minh Anh' },
-  { id: '4', name: 'Vũ Ngọc Lan' },
-  { id: '2', name: 'Trần Quốc Bảo' },
-  { id: '3', name: 'Lê Thu Hà' },
-  { id: '5', name: 'Phạm Hoàng Nam' },
-  { id: '6', name: 'Đặng Tuấn Kiệt' },
 ];
 
 export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = ({
@@ -53,6 +54,8 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
   const dialog = useCustomDialog();
 
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([]);
+  const [salonStaffs, setSalonStaffs] =
+    useState<StaffFilterOption[]>(DEFAULT_STAFF_FILTER);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -60,7 +63,32 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
   const [selectedStaffFilter, setSelectedStaffFilter] = useState<string>('all');
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
-  const staffId = user.staffId || user.id || '4';
+  const staffId = user.staffId || user.id || '1';
+
+  useEffect(() => {
+    let mounted = true;
+    axios
+      .get(`${API_BASE_URL}/staffs`, { timeout: 4500 })
+      .then((res) => {
+        if (!mounted) return;
+        const list = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray(res.data?.data)
+          ? res.data.data
+          : [];
+        const mapped: StaffFilterOption[] = list.map((s: any) => ({
+          id: String(s.id),
+          name: s.fullName || `Nhân viên #${s.id}`,
+        }));
+        setSalonStaffs([...DEFAULT_STAFF_FILTER, ...mapped]);
+      })
+      .catch(() => {
+        // Keep default 'all' filter if offline
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const loadAppointments = useCallback(async () => {
     try {
@@ -250,7 +278,8 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
         <View style={styles.staffCard}>
           <View style={styles.staffRow}>
             <StaffAvatar
-              type={staffId === '4' ? 'ngoclan' : 'minhanh'}
+              type="default"
+              avatarUrl={user.avatarUrl}
               size={56}
             />
             <View style={styles.staffInfo}>
@@ -259,12 +288,15 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
                   <Text style={styles.roleBadgeText}>STYLIST / NHÂN VIÊN</Text>
                 </View>
                 <View style={styles.ratingBadge}>
-                  <Text style={styles.ratingText}>★ {user.ratingAvg || 4.9}</Text>
+                  <Text style={styles.ratingText}>
+                    ★ {Number(user.ratingAvg ?? 0).toFixed(1)}
+                  </Text>
                 </View>
               </View>
-              <Text style={styles.staffName}>{user.fullName || 'Vũ Ngọc Lan'}</Text>
+              <Text style={styles.staffName}>{user.fullName || `Nhân viên #${staffId}`}</Text>
               <Text style={styles.staffRole}>
-                {user.roleTitle || 'Chuyên gia uốn & tạo kiểu'} · {user.experienceYears || 9} năm KN
+                {user.roleTitle || 'Stylist tại salon'}
+                {user.experienceYears ? ` · ${user.experienceYears} năm KN` : ''}
               </Text>
             </View>
           </View>
@@ -291,7 +323,7 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.staffFilterScroll}
           >
-            {SALON_STAFFS.map((st) => {
+            {salonStaffs.map((st) => {
               const active = selectedStaffFilter === st.id;
               return (
                 <TouchableOpacity

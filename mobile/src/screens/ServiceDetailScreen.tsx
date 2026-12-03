@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   StatusBar,
-  Alert,
+  Image,
 } from 'react-native';
 import { ServiceItem } from '../types/service';
+import { fetchServiceImages } from '../services/api';
 import { useToast } from '../components/Toast';
 import { useDialog } from '../components/CustomDialog';
 import { AppIcon } from '../components/AppIcon';
@@ -22,96 +22,6 @@ interface ServiceDetailScreenProps {
   hasUnreadNotifications?: boolean;
 }
 
-// Hairstyle model avatar rendered using pure React Native Views (100% native compatible)
-const HairAvatar: React.FC<{ variant: number; size?: number }> = ({ variant, size = 160 }) => {
-  const scale = size / 160;
-
-  return (
-    <View style={[styles.avatarBox, { width: size, height: size, transform: [{ scale }] }]}>
-      {/* Body / Blue Shirt */}
-      <View style={styles.avatarBody} />
-      {/* Neck */}
-      <View style={styles.avatarNeck} />
-
-      {/* HAIRSTYLE 1: Wavy Curly Brown with Headband (Matching screenshot) */}
-      {variant === 1 && (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          {/* Hair curls left */}
-          <View style={[styles.curlLobe, { top: 30, left: 24, width: 34, height: 34 }]} />
-          <View style={[styles.curlLobe, { top: 52, left: 14, width: 36, height: 36 }]} />
-          <View style={[styles.curlLobe, { top: 78, left: 12, width: 36, height: 36 }]} />
-          <View style={[styles.curlLobe, { top: 104, left: 20, width: 32, height: 32 }]} />
-          <View style={[styles.curlLobe, { top: 124, left: 34, width: 26, height: 26 }]} />
-
-          {/* Hair curls right */}
-          <View style={[styles.curlLobe, { top: 30, right: 24, width: 34, height: 34 }]} />
-          <View style={[styles.curlLobe, { top: 52, right: 14, width: 36, height: 36 }]} />
-          <View style={[styles.curlLobe, { top: 78, right: 12, width: 36, height: 36 }]} />
-          <View style={[styles.curlLobe, { top: 104, right: 20, width: 32, height: 32 }]} />
-          <View style={[styles.curlLobe, { top: 124, right: 34, width: 26, height: 26 }]} />
-
-          {/* Top hair crown */}
-          <View style={styles.hairCrown1} />
-        </View>
-      )}
-
-      {/* HAIRSTYLE 2: Long Straight Black */}
-      {variant === 2 && (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <View style={styles.hairLongBlackL} />
-          <View style={styles.hairLongBlackR} />
-          <View style={styles.hairCrown2} />
-        </View>
-      )}
-
-      {/* HAIRSTYLE 3: Shoulder-Length Straight Brown */}
-      {variant === 3 && (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <View style={styles.hairMedBrownL} />
-          <View style={styles.hairMedBrownR} />
-          <View style={styles.hairCrown3} />
-        </View>
-      )}
-
-      {/* HAIRSTYLE 4: Bun with Purple Scrunchie */}
-      {variant === 4 && (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <View style={styles.hairBunTop} />
-          <View style={styles.hairBunScrunchie} />
-          <View style={styles.hairCrown4} />
-        </View>
-      )}
-
-      {/* Face */}
-      <View style={styles.avatarFace}>
-        {/* Headband for Style 1 */}
-        {variant === 1 && <View style={styles.headbandArc} />}
-
-        {/* Bangs */}
-        <View
-          style={[
-            styles.bangsBase,
-            { backgroundColor: variant === 2 ? '#181E29' : '#5C351B' },
-          ]}
-        />
-
-        {/* Cheeks */}
-        <View style={[styles.blushDot, { left: 10 }]} />
-        <View style={[styles.blushDot, { right: 10 }]} />
-
-        {/* Eyes */}
-        <View style={styles.eyesRow}>
-          <View style={styles.eye} />
-          <View style={styles.eye} />
-        </View>
-
-        {/* Smile */}
-        <View style={styles.smileMouth} />
-      </View>
-    </View>
-  );
-};
-
 export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
   service,
   onBack,
@@ -121,7 +31,42 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
 }) => {
   const toast = useToast();
   const dialog = useDialog();
-  const [selectedVariant, setSelectedVariant] = useState<number>(1);
+  const initialGallery = useMemo(() => {
+    if (service?.galleryImages && service.galleryImages.length > 0) {
+      return service.galleryImages;
+    }
+    return service?.imageUrl ? [service.imageUrl] : [];
+  }, [service?.galleryImages, service?.imageUrl]);
+
+  const [galleryUrls, setGalleryUrls] = useState<string[]>(initialGallery);
+  const [selectedIdx, setSelectedIdx] = useState<number>(0);
+
+  useEffect(() => {
+    setSelectedIdx(0);
+    setGalleryUrls(initialGallery);
+
+    if (!service?.id || !/^\d+$/.test(service.id)) {
+      return;
+    }
+
+    let mounted = true;
+    fetchServiceImages(service.id)
+      .then((urls) => {
+        if (mounted && urls.length > 0) {
+          setGalleryUrls(urls);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      mounted = false;
+    };
+  }, [service?.id, initialGallery]);
+
+  const activeImageUrl = useMemo(
+    () => galleryUrls[selectedIdx] || service?.imageUrl || null,
+    [galleryUrls, selectedIdx, service?.imageUrl],
+  );
 
   // Default values matching the mockup if none passed
   const serviceName = service?.name || 'Uốn tóc tóc';
@@ -190,24 +135,41 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* 1. Large Hero Visual Card */}
+        {/* 1. Large Hero Real Service Photo */}
         <View style={styles.heroCard}>
-          <HairAvatar variant={selectedVariant} size={170} />
+          {activeImageUrl ? (
+            <Image
+              source={{ uri: activeImageUrl }}
+              style={styles.heroImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <Text style={styles.noImageText}>Chưa có hình ảnh</Text>
+          )}
         </View>
 
-        {/* 2. Four Hairstyle Variant Selector (Matching screenshot) */}
-        <View style={styles.variantRow}>
-          {[1, 2, 3, 4].map((v) => (
-            <TouchableOpacity
-              key={v}
-              style={[styles.variantCard, selectedVariant === v && styles.variantCardActive]}
-              onPress={() => setSelectedVariant(v)}
-              activeOpacity={0.8}
-            >
-              <HairAvatar variant={v} size={54} />
-            </TouchableOpacity>
-          ))}
-        </View>
+        {/* 2. Real Service Gallery Thumbnails */}
+        {galleryUrls.length > 1 ? (
+          <View style={styles.variantRow}>
+            {galleryUrls.map((url, idx) => (
+              <TouchableOpacity
+                key={`${url}_${idx}`}
+                style={[
+                  styles.variantCard,
+                  selectedIdx === idx && styles.variantCardActive,
+                ]}
+                onPress={() => setSelectedIdx(idx)}
+                activeOpacity={0.8}
+              >
+                <Image
+                  source={{ uri: url }}
+                  style={styles.variantThumbImg}
+                  resizeMode="cover"
+                />
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : null}
 
         {/* 3. Main Information Card */}
         <View style={styles.infoCard}>
@@ -335,15 +297,29 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     borderWidth: 1,
     borderColor: '#20355D',
-    height: 220,
+    height: 240,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 14,
+    overflow: 'hidden',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
     shadowRadius: 10,
     elevation: 4,
+  },
+  heroImage: {
+    width: '100%',
+    height: '100%',
+  },
+  noImageText: {
+    color: '#8E9CAE',
+    fontSize: 13.5,
+    fontWeight: '600',
+  },
+  variantThumbImg: {
+    width: '100%',
+    height: '100%',
   },
   // Hairstyle Avatar Native Elements
   avatarBox: {

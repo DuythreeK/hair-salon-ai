@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Optional,
   NotFoundException,
   BadRequestException,
   ForbiddenException,
@@ -17,12 +18,17 @@ import { Repository, MoreThanOrEqual } from 'typeorm';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
+import type sharpType from 'sharp';
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const sharpModule = require('sharp');
+const sharp: typeof sharpType = sharpModule.default || sharpModule;
 import { AITryOnResult } from './entities/ai-try-on-result.entity';
 import { Customer } from '../customers/entities/customer.entity';
 import { HairStyle } from '../hair-styles/entities/hair-style.entity';
 import { Service } from '../services/entities/service.entity';
 import { HairStylesService } from '../hair-styles/hair-styles.service';
 import { AIHairstyleProvider } from './ai-hairstyle.provider';
+import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { AITryOnStatus } from '../common/enums/ai-try-on-status.enum';
 import {
   CreateAITryOnDto,
@@ -69,9 +75,27 @@ export interface TryOnResultItemResponse {
   updatedAt: Date;
 }
 
+interface PendingTryOnDraft {
+  draftId: string;
+  customerId: string;
+  hairStyle: HairStyle;
+  originalKey: string;
+  portraitBuffer: Buffer;
+  portraitMimeType: 'image/jpeg' | 'image/png';
+  resultBuffer: Buffer;
+  resultMimeType: 'image/jpeg' | 'image/png';
+  processingTimeMs: number;
+  cost: number;
+  consentAt: Date;
+  createdAt: Date;
+}
+
+const DRAFT_TTL_MS = 30 * 60 * 1000; // 30 phút
+
 @Injectable()
 export class AITryOnResultsService implements OnModuleInit {
   private readonly logger = new Logger(AITryOnResultsService.name);
+  private readonly pendingDrafts = new Map<string, PendingTryOnDraft>();
   private readonly storageRoot: string;
   private readonly originalsDir: string;
   private readonly generatedDir: string;
@@ -90,6 +114,7 @@ export class AITryOnResultsService implements OnModuleInit {
     private readonly hairStylesService: HairStylesService,
     private readonly aiHairstyleProvider: AIHairstyleProvider,
     private readonly configService: ConfigService,
+    @Optional() private readonly cloudinaryService?: CloudinaryService,
   ) {
     const configuredRoot = this.configService.get<string>(
       'STORAGE_ROOT',
@@ -375,6 +400,13 @@ export class AITryOnResultsService implements OnModuleInit {
       await fs.promises.unlink(absolutePath).catch(() => {});
     }
 
+    if (this.cloudinaryService?.isConfigured()) {
+      const baseNameNoExt = path.parse(path.basename(normalizedKey)).name;
+      await this.cloudinaryService.deleteByPublicId(
+        `salon-app/ai-try-on/originals/${baseNameNoExt}`,
+      );
+    }
+
     return {
       success: true,
       message: 'Đã xóa ảnh tải lên thành công.',
@@ -498,71 +530,87 @@ export class AITryOnResultsService implements OnModuleInit {
       );
     }
 
-    // 3. Tạo bản ghi trạng thái PROCESSING trong Database
+    // 3. Chạy AI tạo ảnh nháp tạm thời — KHÔNG upload lên Cloudinary và KHÔNG ghi DB cho đến khi người dùng bấm "Lưu kết quả"
+    this.pruneExpiredDrafts();
     const consentTimestamp = new Date();
-    const processingRecord = this.aiTryOnResultRepository.create({
-      customerId,
+
+    const aiOutput = await this.aiHairstyleProvider.generateHairstyleTryOn({
+      portraitBuffer,
+      portraitMimeType,
       hairStyleId: String(hairStyle.id),
-      originalImageUrl: originalKey,
-      resultImageUrl: null,
-      status: AITryOnStatus.PROCESSING,
+      hairStyleName: hairStyle.name,
+      hairStyleDescription: hairStyle.description,
+      referenceImageUrl: hairStyle.imageUrl,
+      customizationOptions: dto.customizationOptions,
+    });
+
+    // Chuẩn hóa ảnh kết quả sang JPEG để app Android/iOS hiển thị mượt (kể cả trên 4G)
+    let normalizedResultBuffer = aiOutput.resultImageBuffer;
+    let normalizedResultMime: 'image/jpeg' | 'image/png' =
+      aiOutput.resultMimeType === 'image/png' ? 'image/png' : 'image/jpeg';
+
+    if (aiOutput.resultMimeType === 'image/webp') {
+      try {
+        normalizedResultBuffer = await sharp(aiOutput.resultImageBuffer)
+          .jpeg({ quality: 92 })
+          .toBuffer();
+        normalizedResultMime = 'image/jpeg';
+      } catch {
+        // Giữ nguyên buffer nếu sharp lỗi
+      }
+    }
+
+    const draftId = `draft_${crypto.randomUUID()}`;
+    const now = new Date();
+    this.pendingDrafts.set(draftId, {
+      draftId,
+      customerId,
+      hairStyle,
+      originalKey,
+      portraitBuffer,
+      portraitMimeType,
+      resultBuffer: normalizedResultBuffer,
+      resultMimeType: normalizedResultMime,
+      processingTimeMs: aiOutput.processingTimeMs,
+      cost: aiOutput.cost,
+      consentAt: consentTimestamp,
+      createdAt: now,
+    });
+
+    const suggestedServices = await this.resolveSuggestedServices(hairStyle);
+    const originalDataUrl = `data:${portraitMimeType};base64,${portraitBuffer.toString('base64')}`;
+    const resultDataUrl = `data:${normalizedResultMime};base64,${normalizedResultBuffer.toString('base64')}`;
+
+    return {
+      id: draftId,
+      customerId: String(customerId),
+      hairStyleId: String(hairStyle.id),
+      hairStyleName: hairStyle.name || `Kiểu tóc #${hairStyle.id}`,
+      hairStyleDescription: hairStyle.description || null,
+      genderCategory: hairStyle.genderCategory || 'UNISEX',
+      originalImageKey: originalKey,
+      originalImageUrl: originalDataUrl,
+      resultImageKey: null,
+      resultImageUrl: resultDataUrl,
+      status: AITryOnStatus.COMPLETED,
       consentGiven: true,
       consentAt: consentTimestamp,
-      processingTimeMs: null,
-      cost: null,
+      processingTimeMs: aiOutput.processingTimeMs,
+      cost: aiOutput.cost,
       errorMessage: null,
       isSaved: false,
-    });
-    const savedRecord = await this.aiTryOnResultRepository.save(processingRecord);
+      suggestedServices,
+      createdAt: now,
+      updatedAt: now,
+    };
+  }
 
-    const startTime = Date.now();
-    try {
-      // 4. Gọi AIHairstyleProvider để tạo ảnh mô phỏng
-      const aiOutput = await this.aiHairstyleProvider.generateHairstyleTryOn({
-        portraitBuffer,
-        portraitMimeType,
-        hairStyleId: String(hairStyle.id),
-        hairStyleName: hairStyle.name,
-        hairStyleDescription: hairStyle.description,
-        referenceImageUrl: hairStyle.imageUrl,
-      });
-
-      const ext =
-        aiOutput.resultMimeType === 'image/png'
-          ? 'png'
-          : aiOutput.resultMimeType === 'image/webp'
-          ? 'webp'
-          : 'jpg';
-      const generatedFilename = `gen_${customerId}_${crypto.randomUUID()}.${ext}`;
-      const generatedKey = `generated/${generatedFilename}`;
-      const generatedAbsPath = path.join(this.generatedDir, generatedFilename);
-
-      await fs.promises.writeFile(generatedAbsPath, aiOutput.resultImageBuffer);
-
-      savedRecord.resultImageUrl = generatedKey;
-      savedRecord.status = AITryOnStatus.COMPLETED;
-      savedRecord.processingTimeMs = aiOutput.processingTimeMs;
-      savedRecord.cost = aiOutput.cost;
-      savedRecord.errorMessage = null;
-
-      const completedRecord =
-        await this.aiTryOnResultRepository.save(savedRecord);
-      completedRecord.hairStyle = hairStyle;
-
-      return this.formatResultResponse(completedRecord, customerId);
-    } catch (error: unknown) {
-      const elapsedMs = Math.max(1, Date.now() - startTime);
-      const errMessage =
-        error instanceof Error
-          ? error.message
-          : 'Không thể tạo ảnh mô phỏng từ dịch vụ AI.';
-
-      savedRecord.status = AITryOnStatus.FAILED;
-      savedRecord.processingTimeMs = elapsedMs;
-      savedRecord.errorMessage = errMessage.slice(0, 250);
-      await this.aiTryOnResultRepository.save(savedRecord);
-
-      throw error;
+  private pruneExpiredDrafts(): void {
+    const now = Date.now();
+    for (const [key, draft] of this.pendingDrafts.entries()) {
+      if (now - draft.createdAt.getTime() > DRAFT_TTL_MS) {
+        this.pendingDrafts.delete(key);
+      }
     }
   }
 
@@ -598,14 +646,103 @@ export class AITryOnResultsService implements OnModuleInit {
   }
 
   /**
-   * Đánh dấu lưu kết quả thử tóc vào trang cá nhân
+   * Lưu kết quả thử tóc chính thức: lúc này mới upload ảnh lên Cloudinary và ghi bản ghi vào MySQL
    */
   async markResultAsSaved(
     resultId: string,
     userId: string,
   ): Promise<TryOnResultItemResponse> {
     const customerId = await this.resolveOwnedCustomerId(userId);
-    const record = await this.findOwnedResultOrFail(resultId, customerId);
+    const trimmedId = String(resultId || '').trim();
+
+    if (trimmedId.startsWith('draft_')) {
+      this.pruneExpiredDrafts();
+      const draft = this.pendingDrafts.get(trimmedId);
+      if (!draft) {
+        throw new NotFoundException(
+          'Kết quả thử tóc tạm thời đã hết hạn. Vui lòng thử tạo lại.',
+        );
+      }
+      if (String(draft.customerId) !== String(customerId)) {
+        throw new ForbiddenException(
+          'Bạn không có quyền lưu kết quả thử tóc của người dùng khác.',
+        );
+      }
+
+      let storedOriginalUrl = draft.originalKey;
+      const origPublicId = path.parse(path.basename(draft.originalKey)).name;
+      if (this.cloudinaryService?.isConfigured()) {
+        try {
+          const cloudOrig = await this.cloudinaryService.uploadBuffer(
+            draft.portraitBuffer,
+            {
+              folder: 'salon-app/ai-try-on/originals',
+              publicId: origPublicId,
+              format: 'jpg',
+            },
+          );
+          storedOriginalUrl = cloudOrig.secureUrl;
+        } catch (cloudErr) {
+          this.logger.warn(
+            `Upload ảnh gốc lên Cloudinary thất bại, giữ lưu cục bộ: ${
+              cloudErr instanceof Error ? cloudErr.message : String(cloudErr)
+            }`,
+          );
+        }
+      }
+
+      const generatedBaseName = `gen_${customerId}_${crypto.randomUUID()}`;
+      const ext = draft.resultMimeType === 'image/png' ? 'png' : 'jpg';
+      const generatedFilename = `${generatedBaseName}.${ext}`;
+      let storedResultUrl = `generated/${generatedFilename}`;
+
+      if (this.cloudinaryService?.isConfigured()) {
+        try {
+          const cloudGen = await this.cloudinaryService.uploadBuffer(
+            draft.resultBuffer,
+            {
+              folder: 'salon-app/ai-try-on/generated',
+              publicId: generatedBaseName,
+              format: 'jpg',
+            },
+          );
+          storedResultUrl = cloudGen.secureUrl;
+        } catch (cloudErr) {
+          this.logger.warn(
+            `Upload ảnh kết quả lên Cloudinary thất bại, chuyển sang lưu cục bộ: ${
+              cloudErr instanceof Error ? cloudErr.message : String(cloudErr)
+            }`,
+          );
+          const generatedAbsPath = path.join(this.generatedDir, generatedFilename);
+          await fs.promises.writeFile(generatedAbsPath, draft.resultBuffer);
+        }
+      } else {
+        const generatedAbsPath = path.join(this.generatedDir, generatedFilename);
+        await fs.promises.writeFile(generatedAbsPath, draft.resultBuffer);
+      }
+
+      const officialRecord = this.aiTryOnResultRepository.create({
+        customerId,
+        hairStyleId: String(draft.hairStyle.id),
+        originalImageUrl: storedOriginalUrl,
+        resultImageUrl: storedResultUrl,
+        status: AITryOnStatus.COMPLETED,
+        consentGiven: true,
+        consentAt: draft.consentAt,
+        processingTimeMs: draft.processingTimeMs,
+        cost: draft.cost,
+        errorMessage: null,
+        isSaved: true,
+      });
+
+      const saved = await this.aiTryOnResultRepository.save(officialRecord);
+      saved.hairStyle = draft.hairStyle;
+      this.pendingDrafts.delete(trimmedId);
+
+      return this.formatResultResponse(saved, customerId);
+    }
+
+    const record = await this.findOwnedResultOrFail(trimmedId, customerId);
 
     if (record.status !== AITryOnStatus.COMPLETED || !record.resultImageUrl) {
       throw new BadRequestException(
@@ -669,8 +806,10 @@ export class AITryOnResultsService implements OnModuleInit {
 
     await this.aiTryOnResultRepository.remove(record);
 
-    // Xóa file kết quả AI nếu nằm trong thư mục generated/
-    if (genKey && genKey.startsWith('generated/')) {
+    // Xóa file kết quả AI (Cloudinary hoặc thư mục cục bộ generated/)
+    if (genKey && genKey.includes('res.cloudinary.com')) {
+      await this.cloudinaryService?.deleteByUrl(genKey);
+    } else if (genKey && genKey.startsWith('generated/')) {
       const genPath = path.join(this.generatedDir, path.basename(genKey));
       if (fs.existsSync(genPath)) {
         await fs.promises.unlink(genPath).catch(() => {});
@@ -678,7 +817,14 @@ export class AITryOnResultsService implements OnModuleInit {
     }
 
     // Xóa file ảnh gốc nếu không còn bản ghi nào khác tham chiếu tới
-    if (origKey && origKey.startsWith('originals/')) {
+    if (origKey && origKey.includes('res.cloudinary.com')) {
+      const remainingRefs = await this.aiTryOnResultRepository.count({
+        where: { originalImageUrl: origKey },
+      });
+      if (remainingRefs === 0) {
+        await this.cloudinaryService?.deleteByUrl(origKey);
+      }
+    } else if (origKey && origKey.startsWith('originals/')) {
       const remainingRefs = await this.aiTryOnResultRepository.count({
         where: { originalImageUrl: origKey },
       });

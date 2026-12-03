@@ -6,12 +6,12 @@ import {
   ScrollView,
   TouchableOpacity,
   Dimensions,
+  Image,
 } from 'react-native';
-import { MOCK_SERVICES } from '../services/mockData';
+import { fetchServices } from '../services/api';
 import { fetchHairStylesApi } from '../services/aiTryOnApi';
 import { ServiceItem } from '../types/service';
 import { HairStyleItem } from '../types/hairstyle';
-import { ServiceIcon } from '../components/ServiceIcon';
 import { HairstyleAvatar } from '../components/HairstyleAvatar';
 import { AppIcon } from '../components/AppIcon';
 
@@ -44,13 +44,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onSelectService,
   onSelectHairstyle,
 }) => {
-  const featuredServices = MOCK_SERVICES.slice(0, 4);
+  const [featuredServices, setFeaturedServices] = useState<ServiceItem[]>([]);
   const [popularHairstyles, setPopularHairstyles] = useState<HairStyleItem[]>(
     [],
   );
 
   useEffect(() => {
     let mounted = true;
+    fetchServices({ page: 1, limit: 4 }).then((res) => {
+      if (mounted && res.data.length > 0) {
+        setFeaturedServices(res.data.slice(0, 4));
+      }
+    });
     fetchHairStylesApi().then((list) => {
       if (mounted) {
         setPopularHairstyles(list.slice(0, 4));
@@ -183,8 +188,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               onPress={() => onSelectService(service)}
               activeOpacity={0.75}
             >
-              <View style={styles.serviceIconRow}>
-                <ServiceIcon type={service.iconType} size={42} />
+              <View style={styles.servicePhotoBox}>
+                {service.imageUrl ? (
+                  <Image
+                    source={{ uri: service.imageUrl }}
+                    style={styles.servicePhotoImg}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <Text style={styles.servicePhotoPlaceholder}>
+                    Chưa có hình ảnh
+                  </Text>
+                )}
               </View>
               <Text style={styles.serviceName} numberOfLines={1}>
                 {service.name}
@@ -474,9 +489,28 @@ const styles = StyleSheet.create({
     width: CARD_WIDTH,
     backgroundColor: '#0C182E',
     borderRadius: 16,
-    padding: 14,
+    padding: 12,
     borderWidth: 1,
     borderColor: '#192C4D',
+  },
+  servicePhotoBox: {
+    width: '100%',
+    height: 92,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: '#12223D',
+    marginBottom: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  servicePhotoImg: {
+    width: '100%',
+    height: '100%',
+  },
+  servicePhotoPlaceholder: {
+    color: '#8E9CAE',
+    fontSize: 11,
+    fontWeight: '600',
   },
   serviceIconRow: {
     marginBottom: 10,

@@ -7,6 +7,14 @@ import { CATEGORIES, MOCK_SERVICES } from './mockData';
 const DEFAULT_HOST = Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
 export const API_BASE_URL = DEFAULT_HOST;
 
+export interface BackendServiceImage {
+  id: string;
+  serviceId: string;
+  imageUrl: string;
+  isPrimary: number;
+  sortOrder: number;
+}
+
 export interface BackendService {
   id: string;
   name: string;
@@ -15,6 +23,7 @@ export interface BackendService {
   price: number | string;
   durationMinutes: number;
   imageUrl?: string | null;
+  images?: BackendServiceImage[];
   isAvailable: number;
 }
 
@@ -105,6 +114,27 @@ export const groupServicesByCategory = (
 export const transformBackendService = (raw: BackendService): ServiceItem => {
   const priceNum = typeof raw.price === 'string' ? parseFloat(raw.price) : raw.price;
   const category = (raw.category as ServiceCategory) || 'cut';
+
+  const galleryFromRelation = Array.isArray(raw.images)
+    ? raw.images
+        .map((img) => (img?.imageUrl || '').trim())
+        .filter((u) => u !== '' && !u.includes('example.com'))
+    : [];
+
+  const fallbackMain =
+    raw.imageUrl &&
+    raw.imageUrl.trim() !== '' &&
+    !raw.imageUrl.includes('example.com')
+      ? raw.imageUrl.trim()
+      : undefined;
+
+  const galleryImages =
+    galleryFromRelation.length > 0
+      ? galleryFromRelation
+      : fallbackMain
+      ? [fallbackMain]
+      : [];
+
   return {
     id: String(raw.id),
     name: raw.name,
@@ -114,8 +144,29 @@ export const transformBackendService = (raw: BackendService): ServiceItem => {
     price: priceNum,
     priceFormatted: formatPrice(priceNum),
     iconType: determineIconType(category, raw.name),
+    imageUrl: galleryImages[0] || fallbackMain,
+    galleryImages,
     description: raw.description || undefined,
   };
+};
+
+export const fetchServiceImages = async (
+  serviceId: string,
+): Promise<string[]> => {
+  try {
+    const response = await axios.get<BackendServiceImage[]>(
+      `${API_BASE_URL}/services/${encodeURIComponent(serviceId)}/images`,
+      { timeout: 4000 },
+    );
+    if (Array.isArray(response.data)) {
+      return response.data
+        .map((img) => (img?.imageUrl || '').trim())
+        .filter((u) => u !== '' && !u.includes('example.com'));
+    }
+  } catch {
+    // Fallback to already-loaded service images
+  }
+  return [];
 };
 
 export const fetchServices = async (

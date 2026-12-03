@@ -38,6 +38,10 @@ import {
   validatePortraitBeforeUpload,
 } from '../services/aiTryOnApi';
 import { MOCK_HAIRSTYLES } from '../services/mockHairstyles';
+import {
+  getCustomizationOptionsForHairStyle,
+  HAIR_COLOR_SWATCHES,
+} from '../constants/hairStyleOptions';
 import { HairstyleAvatar } from './HairstyleAvatar';
 import { AppIcon } from './AppIcon';
 import { useToast } from './Toast';
@@ -178,6 +182,23 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
   const [isSavingResult, setIsSavingResult] = useState<boolean>(false);
   const [originalImgLoadErr, setOriginalImgLoadErr] = useState<boolean>(false);
   const [resultImgLoadErr, setResultImgLoadErr] = useState<boolean>(false);
+  const [resultImgRetryKey, setResultImgRetryKey] = useState<number>(0);
+  const [customOptions, setCustomOptions] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setCustomOptions({});
+  }, [chosenHairStyle?.id]);
+
+  const handleToggleCustomOption = (groupKey: string, value: string) => {
+    setCustomOptions((prev) => {
+      if (prev[groupKey] === value) {
+        const next = { ...prev };
+        delete next[groupKey];
+        return next;
+      }
+      return { ...prev, [groupKey]: value };
+    });
+  };
   const [zoomedImage, setZoomedImage] = useState<{
     uri: string;
     label: string;
@@ -459,6 +480,7 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
         imageBase64: !uploadedInfo?.imageKey ? selectedFile.base64 : undefined,
         consentGiven: true,
         hairStyleName: chosenHairStyle.name,
+        customizationOptions: customOptions,
       });
 
       setTryOnResult(result);
@@ -911,6 +933,78 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
         </View>
       )}
 
+      {/* Tùy chỉnh chi tiết cho kiểu tóc đang chọn */}
+      {chosenHairStyle ? (() => {
+        const optionGroups = getCustomizationOptionsForHairStyle(chosenHairStyle.name);
+        if (optionGroups.length === 0) return null;
+        const selectedCount = Object.keys(customOptions).length;
+        return (
+          <View style={styles.customOptionsCard}>
+            <View style={styles.customOptionsHeader}>
+              <View style={styles.customOptionsTitleCol}>
+                <Text style={styles.customOptionsTitle}>
+                  Tùy chỉnh kiểu &quot;{chosenHairStyle.name}&quot;
+                </Text>
+                <Text style={styles.customOptionsSubtitle}>
+                  Chọn thêm màu sắc, độ dài, kiểu mái... (không bắt buộc)
+                </Text>
+              </View>
+              {selectedCount > 0 ? (
+                <TouchableOpacity
+                  style={styles.resetOptionsBtn}
+                  onPress={() => setCustomOptions({})}
+                  activeOpacity={0.75}
+                >
+                  <Text style={styles.resetOptionsBtnText}>
+                    Đặt lại ({selectedCount})
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+
+            {optionGroups.map((group) => (
+              <View key={group.key} style={styles.optionGroupBlock}>
+                <Text style={styles.optionGroupLabel}>{group.label}</Text>
+                <View style={styles.optionChipsWrap}>
+                  {group.values.map((val) => {
+                    const active = customOptions[group.key] === val;
+                    const swatch = group.isColor ? HAIR_COLOR_SWATCHES[val] : undefined;
+                    return (
+                      <TouchableOpacity
+                        key={val}
+                        style={[
+                          styles.optionChip,
+                          active && styles.optionChipActive,
+                        ]}
+                        onPress={() => handleToggleCustomOption(group.key, val)}
+                        activeOpacity={0.8}
+                      >
+                        {swatch ? (
+                          <View
+                            style={[
+                              styles.colorSwatchDot,
+                              { backgroundColor: swatch },
+                            ]}
+                          />
+                        ) : null}
+                        <Text
+                          style={[
+                            styles.optionChipText,
+                            active && styles.optionChipTextActive,
+                          ]}
+                        >
+                          {val}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
+          </View>
+        );
+      })() : null}
+
       {/* Nút Tạo ảnh thử kiểu tóc */}
       <TouchableOpacity
         style={[
@@ -1043,7 +1137,9 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
 
     const originalSourceUri =
       tryOnResult.originalImageUrl || selectedFile?.uri || '';
-    const showAvatarIllustration = isUsingDemoPreset;
+    const hasOriginalImage = Boolean(originalSourceUri) && !originalImgLoadErr;
+    const hasResultImage =
+      Boolean(tryOnResult.resultImageUrl) && !resultImgLoadErr;
 
     return (
       <View>
@@ -1083,6 +1179,24 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
           </Text>
         </View>
 
+        {Object.keys(customOptions).length > 0 ? (
+          <View style={styles.resultCustomSummaryWrap}>
+            {Object.values(customOptions).map((val) => (
+              <View key={val} style={styles.resultCustomPill}>
+                {HAIR_COLOR_SWATCHES[val] ? (
+                  <View
+                    style={[
+                      styles.colorSwatchDot,
+                      { backgroundColor: HAIR_COLOR_SWATCHES[val] },
+                    ]}
+                  />
+                ) : null}
+                <Text style={styles.resultCustomPillText}>{val}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         {/* Giao diện So sánh ảnh Trước / Sau */}
         <View
           key={compareMode}
@@ -1110,19 +1224,13 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
                 compareMode === 'side_by_side' && styles.compareImageBoxHalf,
               ]}
               activeOpacity={0.85}
-              disabled={
-                showAvatarIllustration ||
-                !originalSourceUri ||
-                originalImgLoadErr
-              }
+              disabled={!hasOriginalImage}
               onPress={() =>
                 originalSourceUri &&
                 setZoomedImage({ uri: originalSourceUri, label: 'Ảnh gốc' })
               }
             >
-              {!showAvatarIllustration &&
-              originalSourceUri &&
-              !originalImgLoadErr ? (
+              {hasOriginalImage ? (
                 <Image
                   source={{ uri: originalSourceUri }}
                   style={styles.compareActualImage}
@@ -1156,28 +1264,42 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
                 compareMode === 'side_by_side' && styles.compareImageBoxHalf,
               ]}
               activeOpacity={0.85}
-              disabled={
-                showAvatarIllustration ||
-                !tryOnResult.resultImageUrl ||
-                resultImgLoadErr
-              }
-              onPress={() =>
-                tryOnResult.resultImageUrl &&
+              disabled={!tryOnResult.resultImageUrl}
+              onPress={() => {
+                if (!tryOnResult.resultImageUrl) return;
+                if (resultImgLoadErr) {
+                  setResultImgLoadErr(false);
+                  setResultImgRetryKey((prev) => prev + 1);
+                  return;
+                }
                 setZoomedImage({
                   uri: tryOnResult.resultImageUrl,
                   label: `Sau · ${tryOnResult.hairStyleName}`,
-                })
-              }
+                });
+              }}
             >
-              {!showAvatarIllustration &&
-              tryOnResult.resultImageUrl &&
-              !resultImgLoadErr ? (
+              {hasResultImage && tryOnResult.resultImageUrl ? (
                 <Image
-                  source={{ uri: tryOnResult.resultImageUrl }}
+                  key={`${tryOnResult.resultImageUrl}-${resultImgRetryKey}`}
+                  source={{
+                    uri:
+                      resultImgRetryKey > 0
+                        ? `${tryOnResult.resultImageUrl}${
+                            tryOnResult.resultImageUrl.includes('?') ? '&' : '?'
+                          }r=${resultImgRetryKey}`
+                        : tryOnResult.resultImageUrl,
+                  }}
                   style={styles.compareActualImage}
                   resizeMode="cover"
                   onError={() => setResultImgLoadErr(true)}
                 />
+              ) : tryOnResult.resultImageUrl ? (
+                <View style={{ alignItems: 'center', justifyContent: 'center', padding: 14, gap: 8 }}>
+                  <AppIcon name="refresh" size={24} color="#38BDF8" />
+                  <Text style={{ color: '#CBD5E1', fontSize: 12, fontWeight: '600', textAlign: 'center' }}>
+                    Không tải được ảnh do mạng chậm.{'\n'}Chạm để tải lại
+                  </Text>
+                </View>
               ) : (
                 <HairstyleAvatar
                   type={
@@ -2506,5 +2628,112 @@ const styles = StyleSheet.create({
   zoomFullImage: {
     width: '100%',
     height: '100%',
+  },
+  customOptionsCard: {
+    backgroundColor: '#0E1B31',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#1E3356',
+    padding: 14,
+    marginBottom: 16,
+    gap: 12,
+  },
+  customOptionsHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  customOptionsTitleCol: {
+    flex: 1,
+  },
+  customOptionsTitle: {
+    color: '#FFFFFF',
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  customOptionsSubtitle: {
+    color: '#8E9CAE',
+    fontSize: 12,
+    marginTop: 2,
+  },
+  resetOptionsBtn: {
+    backgroundColor: 'rgba(56, 189, 248, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.35)',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  resetOptionsBtnText: {
+    color: '#38BDF8',
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  optionGroupBlock: {
+    gap: 7,
+  },
+  optionGroupLabel: {
+    color: '#CBD5E1',
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  optionChipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 7,
+  },
+  optionChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#132440',
+    borderWidth: 1,
+    borderColor: '#233B63',
+    borderRadius: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  optionChipActive: {
+    backgroundColor: 'rgba(59, 130, 246, 0.22)',
+    borderColor: '#3B82F6',
+  },
+  optionChipText: {
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  optionChipTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  colorSwatchDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.45)',
+  },
+  resultCustomSummaryWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 12,
+  },
+  resultCustomPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#12223C',
+    borderWidth: 1,
+    borderColor: '#233B63',
+    borderRadius: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  resultCustomPillText: {
+    color: '#CBD5E1',
+    fontSize: 11.5,
+    fontWeight: '600',
   },
 });

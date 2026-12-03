@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { StaffsService } from './staffs.service';
 
 @Controller(['staffs', 'api/v1/staffs', 'api/v1/recommendations'])
@@ -50,6 +50,19 @@ export class StaffsController {
       hairStyleId: body?.hairStyleId,
       date: body?.date,
     });
+  }
+
+  @Get(':id/dashboard')
+  async getDashboard(@Param('id') id: string) {
+    return this.staffsService.getDashboard(id);
+  }
+
+  @Patch(':id/status')
+  async updateWorkStatus(
+    @Param('id') id: string,
+    @Body() body: { isActive: boolean | number },
+  ) {
+    return this.staffsService.updateWorkStatus(id, Boolean(body?.isActive));
   }
 
   @Get(':id')

@@ -19,6 +19,32 @@ export interface RecommendStaffOptions {
   date?: string;
 }
 
+export interface StaffSpecializedHairStyle {
+  id: string;
+  name: string;
+  imageUrl: string | null;
+  description: string | null;
+  genderCategory: string | null;
+  priceFrom: number | null;
+  ratingAvg: number | null;
+}
+
+export interface StaffSpecializedService {
+  id: string;
+  name: string;
+  category: string | null;
+  price: number;
+  durationMinutes: number;
+}
+
+export interface StaffRecentReview {
+  id: string;
+  customerName: string;
+  rating: number;
+  comment: string;
+  createdAt: Date | string;
+}
+
 export interface StaffProfileItem {
   id: string;
   userId: string;
@@ -30,9 +56,14 @@ export interface StaffProfileItem {
   experienceYears: number;
   ratingAvg: number;
   reviewCount: number;
+  appointmentCount: number;
   isActive: number;
   avatarUrl: string | null;
   specialties: string[];
+  specializedHairStyles: StaffSpecializedHairStyle[];
+  hairStyles: StaffSpecializedHairStyle[];
+  specializedServices: StaffSpecializedService[];
+  recentReviews: StaffRecentReview[];
   skillServiceIds: string[];
   skillHairStyleIds: string[];
   // Kết quả thuật toán đánh giá chuyên môn & lịch trống
@@ -330,13 +361,39 @@ export class StaffsService implements OnModuleInit {
           })
         : [];
 
-    // 4. Truy vấn đánh giá từ bảng reviews để tính điểm trung bình thực tế
+    // 4. Truy vấn đánh giá từ bảng reviews để tính điểm trung bình thực tế & lấy danh sách đánh giá gần đây
     const allReviews =
       this.reviewRepository?.find
         ? await this.reviewRepository.find({
             where: { staffId: In(staffIds) },
+            relations: ['customer', 'customer.user'],
+            order: { createdAt: 'DESC' },
           })
         : [];
+
+    // 4b. Đếm tổng số lịch hẹn thực tế của từng nhân viên
+    const appointmentCountMap = new Map<string, number>();
+    if (this.appointmentRepository?.createQueryBuilder) {
+      try {
+        const countRows: Array<{ staffId: string; cnt: string }> =
+          await this.appointmentRepository
+            .createQueryBuilder('appt')
+            .select('appt.staffId', 'staffId')
+            .addSelect('COUNT(appt.id)', 'cnt')
+            .where('appt.staffId IN (:...staffIds)', { staffIds })
+            .andWhere('appt.status != :cancelled', {
+              cancelled: AppointmentStatus.CANCELLED,
+            })
+            .groupBy('appt.staffId')
+            .getRawMany();
+
+        for (const row of countRows) {
+          appointmentCountMap.set(String(row.staffId), Number(row.cnt || 0));
+        }
+      } catch {
+        // Ignore in mock unit test environment
+      }
+    }
 
     const evaluated = staffs.map((staff) =>
       this.evaluateStaffProfile({
@@ -356,6 +413,7 @@ export class StaffsService implements OnModuleInit {
         staffReviews: allReviews.filter(
           (r) => String(r.staffId) === String(staff.id),
         ),
+        appointmentCount: appointmentCountMap.get(String(staff.id)) ?? 0,
       }),
     );
 
@@ -382,6 +440,134 @@ export class StaffsService implements OnModuleInit {
   }
 
   /**
+   * Lấy báo cáo hiệu suất, KPI tuần này, trạng thái ca làm việc và đánh giá thực tế từ DB cho nhân viên
+   */
+  async getDashboard(id: string) {
+    const staff = await this.staffRepository.findOne({
+      where: { id },
+      relations: ['user'],
+    });
+    if (!staff) {
+      throw new NotFoundException(`Nhân viên với ID "${id}" không tồn tại.`);
+    }
+
+    const { todayStr } = this.getCurrentVietnamDateTime();
+    const todayDate = new Date(`${todayStr}T00:00:00Z`);
+    const weekAgoDate = new Date(todayDate.getTime() - 6 * 24 * 3600 * 1000);
+    const weekAgoStr = `${weekAgoDate.getUTCFullYear()}-${String(weekAgoDate.getUTCMonth() + 1).padStart(2, '0')}-${String(weekAgoDate.getUTCDate()).padStart(2, '0')}`;
+
+    const [appointments, reviews] = await Promise.all([
+      this.appointmentRepository.find({
+        where: { staffId: String(staff.id) },
+        order: { appointmentDate: 'DESC', startTime: 'DESC' },
+      }),
+      this.reviewRepository.find({
+        where: { staffId: String(staff.id) },
+        relations: ['customer', 'customer.user', 'appointment'],
+        order: { createdAt: 'DESC' },
+      }),
+    ]);
+
+    const weeklyAppointments = appointments.filter((a) => {
+      const d = String(a.appointmentDate || '').slice(0, 10);
+      return d >= weekAgoStr && d <= todayStr;
+    });
+
+    const nonCancelledWeekly = weeklyAppointments.filter(
+      (a) => a.status !== AppointmentStatus.CANCELLED,
+    );
+    const completedWeekly = weeklyAppointments.filter(
+      (a) => a.status === AppointmentStatus.COMPLETED,
+    );
+
+    const weeklyRevenue = nonCancelledWeekly.reduce(
+      (sum, a) => sum + Number((a as any).totalPrice || 0),
+      0,
+    );
+
+    const completionRate =
+      nonCancelledWeekly.length > 0
+        ? Math.round((completedWeekly.length / nonCancelledWeekly.length) * 100)
+        : 0;
+
+    const reviewCount = reviews.length;
+    const ratingAvg =
+      reviewCount > 0
+        ? Math.round(
+            (reviews.reduce(
+              (sum, r) => sum + Number(r.staffRating ?? r.rating ?? 5),
+              0,
+            ) /
+              reviewCount) *
+              10,
+          ) / 10
+        : Number(staff.ratingAvg ?? 0);
+
+    const satisfiedCount = reviews.filter(
+      (r) => Number(r.staffRating ?? r.rating ?? 5) >= 4,
+    ).length;
+    const lowRatingCount = reviews.filter(
+      (r) => Number(r.staffRating ?? r.rating ?? 5) <= 2,
+    ).length;
+    const satisfactionRate =
+      reviewCount > 0 ? Math.round((satisfiedCount / reviewCount) * 100) : 0;
+
+    return {
+      staffId: String(staff.id),
+      fullName: staff.user?.fullName || `Nhân viên #${staff.id}`,
+      avatarUrl: staff.user?.avatarUrl || null,
+      bio: staff.bio || '',
+      experienceYears: Number(staff.experienceYears ?? 0),
+      isActive: Number(staff.isActive ?? 1) === 1,
+      ratingAvg,
+      reviewCount,
+      weeklyAppointmentsCount: nonCancelledWeekly.length,
+      weeklyCompletedCount: completedWeekly.length,
+      completionRate,
+      weeklyRevenue,
+      satisfactionRate,
+      lowRatingCount,
+      totalAppointmentsCount: appointments.filter(
+        (a) => a.status !== AppointmentStatus.CANCELLED,
+      ).length,
+      reviews: reviews.map((r) => ({
+        id: String(r.id),
+        appointmentId: String(r.appointmentId || ''),
+        customerId: String(r.customerId || ''),
+        customerName: r.customer?.user?.fullName || 'Khách hàng',
+        staffId: String(r.staffId || staff.id),
+        staffName: staff.user?.fullName || `Nhân viên #${staff.id}`,
+        serviceId: '',
+        serviceName: 'Dịch vụ tại salon',
+        serviceRating: Number(r.rating ?? 5),
+        staffRating: Number(r.staffRating ?? r.rating ?? 5),
+        rating: Number(r.staffRating ?? r.rating ?? 5),
+        tags: Array.isArray((r as any).tags) ? (r as any).tags : [],
+        comment: r.comment || '',
+        createdAt: r.createdAt
+          ? new Date(r.createdAt).toISOString().slice(0, 10)
+          : '',
+      })),
+    };
+  }
+
+  /**
+   * Cập nhật trạng thái ca làm việc (staffs.isActive) vào MySQL
+   */
+  async updateWorkStatus(id: string, isActive: boolean) {
+    const staff = await this.staffRepository.findOne({ where: { id } });
+    if (!staff) {
+      throw new NotFoundException(`Nhân viên với ID "${id}" không tồn tại.`);
+    }
+    staff.isActive = isActive ? 1 : 0;
+    await this.staffRepository.save(staff);
+    return {
+      staffId: String(staff.id),
+      isActive: staff.isActive === 1,
+    };
+  }
+
+  /**
    * Thuật toán chấm điểm chi tiết cho từng nhân viên
    */
   private evaluateStaffProfile(params: {
@@ -395,6 +581,7 @@ export class StaffsService implements OnModuleInit {
     existingAppointments: Appointment[];
     staffSchedules: WorkSchedule[];
     staffReviews: Review[];
+    appointmentCount?: number;
   }): StaffProfileItem {
     const {
       staff,
@@ -407,6 +594,7 @@ export class StaffsService implements OnModuleInit {
       existingAppointments,
       staffSchedules,
       staffReviews,
+      appointmentCount = 0,
     } = params;
 
     const fullName = staff.user?.fullName || `Nhân viên #${staff.id}`;
@@ -416,23 +604,48 @@ export class StaffsService implements OnModuleInit {
     const skillServiceNames: string[] = [];
     const skillHairStyleIds = new Set<string>();
     const skillHairStyleNames: string[] = [];
+    const specializedHairStylesMap = new Map<string, StaffSpecializedHairStyle>();
+    const specializedServicesMap = new Map<string, StaffSpecializedService>();
 
     if (staff.staffSkills?.length) {
       for (const sk of staff.staffSkills) {
         if (sk.serviceId) {
           skillServiceIds.add(String(sk.serviceId));
         }
-        if (sk.service?.name) {
+        if (sk.service) {
           skillServiceNames.push(sk.service.name);
+          if (!specializedServicesMap.has(String(sk.service.id))) {
+            specializedServicesMap.set(String(sk.service.id), {
+              id: String(sk.service.id),
+              name: sk.service.name,
+              category: sk.service.category ?? null,
+              price: Number(sk.service.price ?? 0),
+              durationMinutes: Number(sk.service.durationMinutes ?? 45),
+            });
+          }
         }
         if (sk.hairStyleId) {
           skillHairStyleIds.add(String(sk.hairStyleId));
         }
-        if (sk.hairStyle?.name) {
+        if (sk.hairStyle) {
           skillHairStyleNames.push(sk.hairStyle.name);
+          if (!specializedHairStylesMap.has(String(sk.hairStyle.id))) {
+            specializedHairStylesMap.set(String(sk.hairStyle.id), {
+              id: String(sk.hairStyle.id),
+              name: sk.hairStyle.name,
+              imageUrl: sk.hairStyle.imageUrl ?? null,
+              description: sk.hairStyle.description ?? null,
+              genderCategory: sk.hairStyle.genderCategory ?? null,
+              priceFrom: null,
+              ratingAvg: null,
+            });
+          }
         }
       }
     }
+
+    const specializedHairStyles = Array.from(specializedHairStylesMap.values());
+    const specializedServices = Array.from(specializedServicesMap.values());
 
     const specialties = Array.from(
       new Set([...skillServiceNames, ...skillHairStyleNames]),
@@ -606,6 +819,16 @@ export class StaffsService implements OnModuleInit {
       ? `${staff.bio} (${expYears} năm KN)`
       : `Stylist · ${expYears} năm kinh nghiệm`;
 
+    const recentReviews: StaffRecentReview[] = staffReviews
+      .slice(0, 5)
+      .map((r) => ({
+        id: String(r.id),
+        customerName: r.customer?.user?.fullName || 'Khách hàng',
+        rating: Number(r.staffRating ?? r.rating ?? 5),
+        comment: r.comment || '',
+        createdAt: r.createdAt,
+      }));
+
     return {
       id: String(staff.id),
       userId: String(staff.userId),
@@ -617,10 +840,15 @@ export class StaffsService implements OnModuleInit {
       experienceYears: expYears,
       ratingAvg,
       reviewCount,
+      appointmentCount,
       isActive: Number(staff.isActive ?? 1),
       avatarUrl: staff.user?.avatarUrl || null,
       specialties:
         specialties.length > 0 ? specialties : [staff.bio || 'Stylist'],
+      specializedHairStyles,
+      hairStyles: specializedHairStyles,
+      specializedServices,
+      recentReviews,
       skillServiceIds: Array.from(skillServiceIds),
       skillHairStyleIds: Array.from(skillHairStyleIds),
       isSpecialtyMatched,
