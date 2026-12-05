@@ -8,11 +8,20 @@ export interface ChatSuggestionItem {
   price: number;
   durationMinutes?: number;
   imageUrl?: string | null;
+  detailUrl?: string;
 }
 
 export interface ChatSuggestionsPayload {
   hairStyles: ChatSuggestionItem[];
   services: ChatSuggestionItem[];
+  canBook?: boolean;
+}
+
+export interface CustomerHairProfile {
+  desiredStyle?: string;
+  hairLength?: string;
+  hairCondition?: string;
+  personalStyle?: string;
 }
 
 export interface ChatMessageItem {
@@ -21,6 +30,7 @@ export interface ChatMessageItem {
   senderRole: ChatSenderRole;
   content: string;
   suggestions?: ChatSuggestionsPayload;
+  customerProfile?: CustomerHairProfile;
   createdAt: string;
 }
 
@@ -28,4 +38,5 @@ export interface SendChatMessagePayload {
   customerId?: string;
   sessionId?: string;
   content: string;
+  onStreamChunk?: (partialText: string) => void;
 }
