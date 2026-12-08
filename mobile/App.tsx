@@ -29,6 +29,10 @@ import { StaffItem } from './src/types/staff';
 import { AuthUser } from './src/types/auth';
 import { AppointmentRecord } from './src/types/booking';
 import { ChatSuggestionItem } from './src/types/chat';
+import {
+  resolveHairStyleFromSuggestion,
+  resolveServiceFromSuggestion,
+} from './src/services/chatApi';
 import { MOCK_HAIRSTYLES } from './src/services/mockHairstyles';
 import { MOCK_SERVICES } from './src/services/mockData';
 import {
@@ -284,22 +288,15 @@ function MainApp() {
   };
 
   const handleBookFromChatSuggestion = (suggestion: ChatSuggestionItem) => {
+    setIsReviewOpen(false);
+    setIsStaffsOpen(false);
+    setSelectedStaff(null);
     if (suggestion.type === 'hairstyle') {
-      const hs =
-        MOCK_HAIRSTYLES.find(
-          (h) =>
-            h.id === suggestion.id ||
-            h.name.toLowerCase() === suggestion.name.toLowerCase(),
-        ) || MOCK_HAIRSTYLES[0];
+      const hs = resolveHairStyleFromSuggestion(suggestion);
       handleBookFromHairStyle(hs);
       return;
     }
-    const svc =
-      MOCK_SERVICES.find(
-        (s) =>
-          s.id === suggestion.id ||
-          s.name.toLowerCase() === suggestion.name.toLowerCase(),
-      ) || MOCK_SERVICES[0];
+    const svc = resolveServiceFromSuggestion(suggestion);
     handleStartBookingWithService(svc);
   };
 
@@ -619,6 +616,9 @@ function MainApp() {
         onClose={() => setIsAIChatOpen(false)}
         onSelectHairStyle={(hs) => {
           setIsReviewOpen(false);
+          setIsStaffsOpen(false);
+          setSelectedStaff(null);
+          setCurrentTab('hairstyles');
           setSelectedHairStyle(hs);
         }}
         onBookSuggestion={handleBookFromChatSuggestion}

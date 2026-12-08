@@ -14,14 +14,21 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthUser } from '../types/auth';
-import { ChatMessageItem, ChatSuggestionItem } from '../types/chat';
+import {
+  ChatMessageItem,
+  ChatSuggestionItem,
+  CustomerHairProfile,
+} from '../types/chat';
 import { HairStyleItem } from '../types/hairstyle';
 import { MOCK_HAIRSTYLES } from '../services/mockHairstyles';
 import {
+  MAX_CHAT_MESSAGE_LENGTH,
+  extractLocalHairProfile,
   fetchChatHistoryApi,
   getActiveChatSessionId,
   sendChatMessageApi,
   startNewChatSession,
+  resolveHairStyleFromSuggestion,
 } from '../services/chatApi';
 import { AppIcon } from './AppIcon';
 
@@ -34,10 +41,10 @@ interface AIChatModalProps {
 }
 
 const QUICK_PROMPTS = [
-  'Mặt tròn hợp kiểu tóc nào?',
-  'Gợi ý kiểu tóc nam gọn gàng',
-  'Tóc hư tổn nên làm dịch vụ gì?',
-  'Bảng giá cắt & uốn nhuộm',
+  'Mặt tròn, tóc ngang vai hơi khô xơ hợp kiểu gì?',
+  'Tóc nam ngắn gọn, phong cách trẻ trung',
+  'Tóc hư tổn do tẩy nhuộm nên làm dịch vụ gì?',
+  'Bảng giá cắt & uốn nhuộm tại salon',
 ];
 
 const TypingDots: React.FC = () => {
@@ -100,15 +107,19 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
   const scrollViewRef = useRef<any>(null);
 
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
+  const [hairProfile, setHairProfile] = useState<CustomerHairProfile>({});
   const [inputText, setInputText] = useState<string>('');
   const [isTyping, setIsTyping] = useState<boolean>(false);
+  const [streamingText, setStreamingText] = useState<string>('');
   const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   useEffect(() => {
     if (!visible) return;
     let mounted = true;
     const loadHistory = async () => {
       setLoadingHistory(true);
+      setErrorBanner(null);
       try {
         const list = await fetchChatHistoryApi(
           user?.customerId,
@@ -116,6 +127,7 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
         );
         if (mounted) {
           setMessages(list);
+          setHairProfile(extractLocalHairProfile(list));
         }
       } finally {
         if (mounted) setLoadingHistory(false);
@@ -128,17 +140,25 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
   }, [visible, user?.customerId]);
 
   useEffect(() => {
-    if (visible && messages.length > 0) {
+    if (visible && (messages.length > 0 || streamingText)) {
       setTimeout(() => {
         scrollViewRef.current?.scrollToEnd({ animated: true });
-      }, 120);
+      }, 100);
     }
-  }, [visible, messages.length, isTyping]);
+  }, [visible, messages.length, isTyping, streamingText]);
 
   const handleSend = async (overrideText?: string) => {
     const content = (overrideText ?? inputText).trim();
     if (!content || isTyping) return;
 
+    if (content.length > MAX_CHAT_MESSAGE_LENGTH) {
+      setErrorBanner(
+        `Tin nhắn không được vượt quá ${MAX_CHAT_MESSAGE_LENGTH} ký tự.`,
+      );
+      return;
+    }
+
+    setErrorBanner(null);
     if (!overrideText) {
       setInputText('');
     }
@@ -153,26 +173,24 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
 
     setMessages((prev) => [...prev, tempUserMsg]);
     setIsTyping(true);
+    setStreamingText('');
 
     try {
-      const { assistantItem } = await sendChatMessageApi({
+      const { assistantItem, customerProfile } = await sendChatMessageApi({
         customerId: user?.customerId || '1',
         sessionId: getActiveChatSessionId(),
         content,
+        onStreamChunk: (partial) => setStreamingText(partial),
       });
+      setStreamingText('');
+      setHairProfile(customerProfile);
       setMessages((prev) => [...prev, assistantItem]);
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `err-${Date.now()}`,
-          sessionId: getActiveChatSessionId(),
-          senderRole: 'ASSISTANT',
-          content:
-            'Xin lỗi, kết nối đang gián đoạn nhẹ. Bạn vui lòng thử nhắn lại nhé!',
-          createdAt: new Date().toISOString(),
-        },
-      ]);
+    } catch (err: any) {
+      setStreamingText('');
+      setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id));
+      setErrorBanner(
+        err?.message || 'Kết nối đang gián đoạn nhẹ. Vui lòng thử lại nhé!',
+      );
     } finally {
       setIsTyping(false);
     }
@@ -182,16 +200,13 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
     if (isTyping) return;
     const fresh = startNewChatSession();
     setMessages(fresh);
+    setHairProfile({});
+    setErrorBanner(null);
   };
 
   const handleViewSuggestion = (item: ChatSuggestionItem) => {
     if (item.type === 'hairstyle' && onSelectHairStyle) {
-      const found =
-        MOCK_HAIRSTYLES.find(
-          (h) =>
-            h.id === item.id ||
-            h.name.toLowerCase() === item.name.toLowerCase(),
-        ) || MOCK_HAIRSTYLES[0];
+      const found = resolveHairStyleFromSuggestion(item);
       onClose();
       onSelectHairStyle(found);
       return;
@@ -213,7 +228,17 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
     }
   };
 
-  const renderSuggestionCard = (item: ChatSuggestionItem) => {
+  const hasProfileInfo = Boolean(
+    hairProfile.desiredStyle ||
+      hairProfile.hairLength ||
+      hairProfile.hairCondition ||
+      hairProfile.personalStyle,
+  );
+
+  const renderSuggestionCard = (
+    item: ChatSuggestionItem,
+    canBook: boolean = false,
+  ) => {
     const isHair = item.type === 'hairstyle';
     return (
       <View key={`${item.type}-${item.id}`} style={styles.suggestionCard}>
@@ -251,18 +276,20 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
             onPress={() => handleViewSuggestion(item)}
             activeOpacity={0.75}
           >
-            <Text style={styles.cardOutlineBtnText}>Xem</Text>
+            <Text style={styles.cardOutlineBtnText}>Xem chi tiết →</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.cardPrimaryBtn}
-            onPress={() => {
-              onClose();
-              onBookSuggestion?.(item);
-            }}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.cardPrimaryBtnText}>Đặt lịch</Text>
-          </TouchableOpacity>
+          {canBook && (
+            <TouchableOpacity
+              style={styles.cardPrimaryBtn}
+              onPress={() => {
+                onClose();
+                onBookSuggestion?.(item);
+              }}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.cardPrimaryBtnText}>Đặt lịch</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     );
@@ -272,20 +299,20 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
     <Modal
       visible={visible}
       animationType="slide"
-      transparent
+      transparent={false}
       onRequestClose={onClose}
     >
-      <View style={styles.overlay}>
-        <KeyboardAvoidingView
-          style={[
-            styles.sheetContainer,
-            {
-              paddingTop: Math.max(insets.top, 10),
-              paddingBottom: Math.max(insets.bottom, 10),
-            },
-          ]}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        >
+      <KeyboardAvoidingView
+        style={[
+          styles.sheetContainer,
+          {
+            paddingTop: Platform.OS === 'ios' ? Math.max(insets.top, 12) : 0,
+            paddingBottom: Math.max(insets.bottom, 8),
+          },
+        ]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={0}
+      >
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerLeft}>
@@ -298,7 +325,7 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
                 <Text style={styles.headerSubtitle}>
                   {isTyping
                     ? 'Đang phân tích & trả lời...'
-                    : 'Tư vấn kiểu tóc & đặt lịch nhanh'}
+                    : 'Tư vấn tóc & dịch vụ thực tế'}
                 </Text>
               </View>
             </View>
@@ -320,6 +347,54 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
               </TouchableOpacity>
             </View>
           </View>
+
+          {/* Thanh tổng hợp 4 thông tin khách đã cung cấp */}
+          {hasProfileInfo && (
+            <View style={styles.profileSummaryBar}>
+              <Text style={styles.profileSummaryTitle}>HỒ SƠ TƯ VẤN:</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.profilePillsRow}
+              >
+                {hairProfile.desiredStyle && (
+                  <View style={styles.profileChip}>
+                    <Text style={styles.profileChipText}>
+                      Kiểu: {hairProfile.desiredStyle}
+                    </Text>
+                  </View>
+                )}
+                {hairProfile.hairLength && (
+                  <View style={styles.profileChip}>
+                    <Text style={styles.profileChipText}>
+                      Độ dài: {hairProfile.hairLength}
+                    </Text>
+                  </View>
+                )}
+                {hairProfile.hairCondition && (
+                  <View style={styles.profileChip}>
+                    <Text style={styles.profileChipText}>
+                      Tình trạng: {hairProfile.hairCondition}
+                    </Text>
+                  </View>
+                )}
+                {hairProfile.personalStyle && (
+                  <View style={styles.profileChip}>
+                    <Text style={styles.profileChipText}>
+                      Phong cách: {hairProfile.personalStyle}
+                    </Text>
+                  </View>
+                )}
+              </ScrollView>
+            </View>
+          )}
+
+          {/* Error / Rate-limit Banner */}
+          {errorBanner && (
+            <View style={styles.errorBanner}>
+              <Text style={styles.errorBannerText}>⚠️ {errorBanner}</Text>
+            </View>
+          )}
 
           {/* Messages List */}
           <ScrollView
@@ -379,7 +454,12 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
                         showsHorizontalScrollIndicator={false}
                         contentContainerStyle={styles.suggestionsScroll}
                       >
-                        {allSuggestions.map(renderSuggestionCard)}
+                        {allSuggestions.map((item) =>
+                          renderSuggestionCard(
+                            item,
+                            Boolean(msg.suggestions?.canBook),
+                          ),
+                        )}
                       </ScrollView>
                     )}
                   </View>
@@ -387,15 +467,26 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
               })
             )}
 
-            {/* Trạng thái đang trả lời */}
+            {/* Trạng thái đang trả lời / Streaming text */}
             {isTyping && (
               <View style={[styles.msgBlock, styles.msgBlockBot]}>
-                <View style={[styles.bubble, styles.bubbleBot, styles.typingBubble]}>
-                  <TypingDots />
-                  <Text style={styles.typingLabel}>
-                    AI Stylist đang trả lời...
-                  </Text>
-                </View>
+                {streamingText ? (
+                  <View style={[styles.bubble, styles.bubbleBot]}>
+                    <Text style={[styles.bubbleText, styles.bubbleTextBot]}>
+                      {streamingText}
+                      <Text style={{ color: '#A78BFA' }}> ▍</Text>
+                    </Text>
+                  </View>
+                ) : (
+                  <View
+                    style={[styles.bubble, styles.bubbleBot, styles.typingBubble]}
+                  >
+                    <TypingDots />
+                    <Text style={styles.typingLabel}>
+                      AI Stylist đang trả lời...
+                    </Text>
+                  </View>
+                )}
               </View>
             )}
           </ScrollView>
@@ -424,16 +515,29 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
 
           {/* Input Bar */}
           <View style={styles.inputRow}>
-            <TextInput
-              style={styles.textInput}
-              value={inputText}
-              onChangeText={setInputText}
-              placeholder="Hỏi AI về kiểu tóc, giá dịch vụ..."
-              placeholderTextColor="#64748B"
-              multiline
-              maxLength={500}
-              editable={!isTyping}
-            />
+            <View style={styles.inputWrap}>
+              <TextInput
+                style={styles.textInput}
+                value={inputText}
+                onChangeText={setInputText}
+                onFocus={() => {
+                  setTimeout(() => {
+                    scrollViewRef.current?.scrollToEnd({ animated: true });
+                  }, 180);
+                }}
+                placeholder="Hỏi AI về kiểu tóc, độ dài, tình trạng tóc..."
+                placeholderTextColor="#64748B"
+                multiline
+                maxLength={MAX_CHAT_MESSAGE_LENGTH}
+                editable={!isTyping}
+                returnKeyType="default"
+              />
+              {inputText.length > 750 && (
+                <Text style={styles.charCountText}>
+                  {inputText.length}/{MAX_CHAT_MESSAGE_LENGTH}
+                </Text>
+              )}
+            </View>
             <TouchableOpacity
               style={[
                 styles.sendBtn,
@@ -446,27 +550,15 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
               <Text style={styles.sendBtnText}>Gửi</Text>
             </TouchableOpacity>
           </View>
-        </KeyboardAvoidingView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.78)',
-    justifyContent: 'flex-end',
-  },
   sheetContainer: {
     flex: 1,
-    marginTop: 28,
     backgroundColor: '#0A1325',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: 1,
-    borderColor: '#1E3A5F',
-    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
@@ -545,6 +637,49 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
+  profileSummaryBar: {
+    backgroundColor: '#0C1A33',
+    borderBottomWidth: 1,
+    borderBottomColor: '#1B3156',
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  profileSummaryTitle: {
+    color: '#38BDF8',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  profilePillsRow: {
+    gap: 6,
+  },
+  profileChip: {
+    backgroundColor: '#172D54',
+    borderWidth: 1,
+    borderColor: '#2B4E8A',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  profileChipText: {
+    color: '#E0F2FE',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  errorBanner: {
+    backgroundColor: '#3B151B',
+    borderBottomWidth: 1,
+    borderBottomColor: '#EF4444',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  errorBannerText: {
+    color: '#FCA5A5',
+    fontSize: 12,
+    fontWeight: '600',
+  },
   messagesScroll: {
     flex: 1,
   },
@@ -611,7 +746,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   suggestionCard: {
-    width: 205,
+    width: 215,
     backgroundColor: '#0F1E38',
     borderWidth: 1,
     borderColor: '#244270',
@@ -670,7 +805,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardOutlineBtn: {
-    flex: 1,
+    flex: 1.2,
     paddingVertical: 7,
     borderRadius: 9,
     borderWidth: 1,
@@ -679,11 +814,11 @@ const styles = StyleSheet.create({
   },
   cardOutlineBtnText: {
     color: '#CBD5E1',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
   },
   cardPrimaryBtn: {
-    flex: 1.3,
+    flex: 1,
     paddingVertical: 7,
     borderRadius: 9,
     backgroundColor: '#2563EB',
@@ -691,7 +826,7 @@ const styles = StyleSheet.create({
   },
   cardPrimaryBtnText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
   },
   typingBubble: {
@@ -748,8 +883,10 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: '#0A1325',
   },
-  textInput: {
+  inputWrap: {
     flex: 1,
+  },
+  textInput: {
     minHeight: 42,
     maxHeight: 100,
     backgroundColor: '#112240',
@@ -760,6 +897,13 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     color: '#FFFFFF',
     fontSize: 13.5,
+  },
+  charCountText: {
+    color: '#94A3B8',
+    fontSize: 10,
+    textAlign: 'right',
+    marginTop: 2,
+    marginRight: 6,
   },
   sendBtn: {
     backgroundColor: '#7C3AED',

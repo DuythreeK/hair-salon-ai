@@ -11,6 +11,6 @@ export class SendChatMessageDto {
 
   @IsString()
   @IsNotEmpty({ message: 'Nội dung tin nhắn không được để trống.' })
-  @MaxLength(2000, { message: 'Nội dung tin nhắn không vượt quá 2000 ký tự.' })
+  @MaxLength(1000, { message: 'Nội dung tin nhắn không vượt quá 1000 ký tự.' })
   content: string;
 }

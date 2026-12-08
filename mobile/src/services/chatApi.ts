@@ -2,12 +2,17 @@ import axios from 'axios';
 import { API_BASE_URL } from './api';
 import { MOCK_HAIRSTYLES } from './mockHairstyles';
 import { MOCK_SERVICES } from './mockData';
+import { HairStyleItem } from '../types/hairstyle';
+import { ServiceItem } from '../types/service';
 import {
   ChatMessageItem,
   ChatSuggestionItem,
   ChatSuggestionsPayload,
+  CustomerHairProfile,
   SendChatMessagePayload,
 } from '../types/chat';
+
+export const MAX_CHAT_MESSAGE_LENGTH = 1000;
 
 let activeSessionId = `session-${Date.now()}`;
 
@@ -16,7 +21,7 @@ const WELCOME_MESSAGE: ChatMessageItem = {
   sessionId: activeSessionId,
   senderRole: 'ASSISTANT',
   content:
-    'Xin chào! Tôi là Trợ lý AI Stylist của Hair Salon AI ✨\nBạn muốn tư vấn kiểu tóc hợp khuôn mặt, chọn dịch vụ uốn/nhuộm/phục hồi hay đặt lịch hôm nay?',
+    'Xin chào! Mình là Trợ lý AI Stylist của Hair Salon AI ✨\nĐể tư vấn chuẩn nhất, bạn chia sẻ giúp mình: kiểu tóc mong muốn, độ dài tóc hiện tại, tình trạng tóc và phong cách cá nhân nhé!',
   suggestions: {
     hairStyles: [
       {
@@ -25,6 +30,7 @@ const WELCOME_MESSAGE: ChatMessageItem = {
         name: MOCK_HAIRSTYLES[0].name,
         subtitle: MOCK_HAIRSTYLES[0].subtitle,
         price: MOCK_HAIRSTYLES[0].priceFrom,
+        detailUrl: `/hair-styles/${MOCK_HAIRSTYLES[0].id}`,
       },
       {
         id: MOCK_HAIRSTYLES[4]?.id || MOCK_HAIRSTYLES[1].id,
@@ -32,6 +38,7 @@ const WELCOME_MESSAGE: ChatMessageItem = {
         name: MOCK_HAIRSTYLES[4]?.name || MOCK_HAIRSTYLES[1].name,
         subtitle: MOCK_HAIRSTYLES[4]?.subtitle || MOCK_HAIRSTYLES[1].subtitle,
         price: MOCK_HAIRSTYLES[4]?.priceFrom || MOCK_HAIRSTYLES[1].priceFrom,
+        detailUrl: `/hair-styles/${MOCK_HAIRSTYLES[4]?.id || MOCK_HAIRSTYLES[1].id}`,
       },
     ],
     services: [
@@ -42,6 +49,7 @@ const WELCOME_MESSAGE: ChatMessageItem = {
         subtitle: `${MOCK_SERVICES[0].durationMinutes} phút`,
         price: MOCK_SERVICES[0].price,
         durationMinutes: MOCK_SERVICES[0].durationMinutes,
+        detailUrl: `/services/${MOCK_SERVICES[0].id}`,
       },
     ],
   },
@@ -66,13 +74,88 @@ export function startNewChatSession(): ChatMessageItem[] {
   return [...localChatHistoryStore];
 }
 
+export function extractLocalHairProfile(messages: ChatMessageItem[]): CustomerHairProfile {
+  const joined = messages
+    .filter((m) => m.senderRole === 'USER')
+    .map((m) => m.content)
+    .join(' ')
+    .toLowerCase();
+
+  const profile: CustomerHairProfile = {};
+  const styleKeywords = [
+    'layer',
+    'bob',
+    'pixie',
+    'uốn xoăn sóng',
+    'uốn sóng',
+    'gợn sóng',
+    'undercut',
+    'fade',
+    'side part',
+    'mullet',
+    'duỗi',
+    'nhuộm',
+  ];
+  const foundStyle = styleKeywords.find((kw) => joined.includes(kw));
+  if (foundStyle) {
+    profile.desiredStyle = foundStyle.charAt(0).toUpperCase() + foundStyle.slice(1);
+  }
+
+  if (joined.includes('ngắn') || joined.includes('chạm cằm') || joined.includes('pixie') || joined.includes('bob')) {
+    profile.hairLength = 'Tóc ngắn';
+  } else if (joined.includes('ngang vai') || joined.includes('trung bình')) {
+    profile.hairLength = 'Ngang vai';
+  } else if (joined.includes('dài')) {
+    profile.hairLength = 'Tóc dài';
+  }
+
+  if (joined.includes('hư tổn') || joined.includes('khô') || joined.includes('xơ')) {
+    profile.hairCondition = 'Khô xơ / hư tổn';
+  } else if (joined.includes('tẩy') || joined.includes('nhuộm')) {
+    profile.hairCondition = 'Đã xử lý hóa chất';
+  } else if (joined.includes('mỏng') || joined.includes('thưa')) {
+    profile.hairCondition = 'Mỏng / thưa';
+  } else if (joined.includes('khỏe')) {
+    profile.hairCondition = 'Tóc khỏe';
+  }
+
+  const notes: string[] = [];
+  if (joined.includes('mặt tròn')) notes.push('Mặt tròn');
+  if (joined.includes('mặt vuông')) notes.push('Mặt vuông');
+  if (joined.includes('trái xoan')) notes.push('Trái xoan');
+  if (joined.includes('cá tính')) notes.push('Cá tính');
+  if (joined.includes('thanh lịch') || joined.includes('công sở')) notes.push('Thanh lịch');
+  if (joined.includes('trẻ trung') || joined.includes('gọn gàng')) notes.push('Trẻ trung');
+  if (notes.length > 0) profile.personalStyle = notes.join(', ');
+
+  return profile;
+}
+
 /**
- * Tự động phân tích nội dung chat để gợi ý kiểu tóc & dịch vụ phù hợp nhất
+ * Tự động phân tích nội dung chat để gợi ý kiểu tóc & dịch vụ thực tế của salon
  */
 export function buildSmartSuggestionsFromText(
   userContent: string,
   aiText: string = '',
 ): ChatSuggestionsPayload {
+  const userLower = userContent.toLowerCase();
+  const wantsBooking =
+    /(đặt\s*lịch|đặt\s*cắt|book\s*lịch|muốn\s*đặt|muốn\s*cắt|hẹn\s*lịch|đăng\s*ký\s*cắt|làm\s*kiểu\s*này|cắt\s*kiểu\s*này|chọn\s*kiểu\s*này|đặt\s*kiểu\s*này)/i.test(
+      userLower,
+    );
+  const mentionsHair = MOCK_HAIRSTYLES.some((hs) =>
+    userLower.includes(hs.name.toLowerCase()),
+  );
+  const wantsHairStyleInfo =
+    mentionsHair ||
+    /(kiểu\s*tóc\s*nào|mẫu\s*tóc\s*nào|tư\s*vấn\s*kiểu|gợi\s*ý\s*kiểu|hợp\s*kiểu\s*gì|để\s*tóc\s*gì|cắt\s*kiểu\s*gì|tóc\s*nào\s*hợp|kiểu\s*nào\s*đẹp|thông\s*tin.*kiểu\s*tóc|kiểu\s*tóc\s*của\s*quán|có\s*những\s*kiểu\s*nào|mẫu\s*tóc\s*của\s*salon|xem\s*kiểu\s*tóc)/i.test(
+      userLower,
+    );
+
+  if (!wantsBooking && !wantsHairStyleInfo) {
+    return { hairStyles: [], services: [], canBook: false };
+  }
+
   const text = `${userContent} ${aiText}`.toLowerCase();
 
   const matchedHair = MOCK_HAIRSTYLES.filter((hs) => {
@@ -112,6 +195,7 @@ export function buildSmartSuggestionsFromText(
     name: hs.name,
     subtitle: `${hs.subtitle} · Mặt ${hs.faceShape}`,
     price: hs.priceFrom,
+    detailUrl: `/hair-styles/${hs.id}`,
   }));
 
   const services: ChatSuggestionItem[] = chosenServices.map((svc) => ({
@@ -121,35 +205,37 @@ export function buildSmartSuggestionsFromText(
     subtitle: `${svc.durationMinutes} phút · ${svc.categoryName}`,
     price: svc.price,
     durationMinutes: svc.durationMinutes,
+    detailUrl: `/services/${svc.id}`,
   }));
 
-  return { hairStyles, services };
+  return {
+    hairStyles,
+    services: wantsBooking ? services : [],
+    canBook: wantsBooking,
+  };
 }
 
 function generateOfflineStylistReply(content: string): string {
   const lower = content.toLowerCase();
 
   if (lower.includes('tròn')) {
-    return 'Với khuôn mặt tròn, bạn nên ưu tiên các kiểu tóc tạo độ phồng nhẹ ở đỉnh đầu và ôm hai bên má như **Layer nữ** hoặc **Tóc dài gợn sóng** để giúp gương mặt thanh thoát, cân đối hơn. Bạn có thể bấm vào thẻ gợi ý bên dưới để xem chi tiết hoặc đặt lịch ngay nhé!';
+    return 'Với khuôn mặt tròn, bạn nên ưu tiên các kiểu tóc tạo độ phồng nhẹ ở đỉnh đầu và ôm hai bên má như **Layer nữ** hoặc **Tóc dài gợn sóng** để giúp gương mặt thanh thoát, cân đối hơn. Tóc bạn hiện tại dài ngang vai hay dài, và tình trạng tóc có khô xơ không?';
   }
   if (lower.includes('nam') || lower.includes('undercut') || lower.includes('fade')) {
     return 'Với phong cách nam gọn gàng, lịch lãm, **Undercut** hoặc **Fade nam** đang là lựa chọn rất được ưa chuộng tại salon. Thời gian cắt & tạo kiểu chỉ khoảng 30–35 phút. Mình đã đính kèm các thẻ gợi ý phù hợp bên dưới cho bạn!';
   }
   if (lower.includes('hư tổn') || lower.includes('phục hồi') || lower.includes('dưỡng')) {
-    return 'Nếu tóc đang khô xơ hoặc hư tổn do uốn/nhuộm, bạn nên trải nghiệm liệu trình **Phục hồi tóc Nano Keratin** (60 phút) kết hợp **Gội đầu dưỡng sinh** để cấp ẩm sâu và phục hồi độ bóng mượt cho sợi tóc.';
+    return 'Nếu tóc đang khô xơ hoặc hư tổn do uốn/nhuộm, bạn nên trải nghiệm liệu trình **Phục hồi tóc** (60 phút · 500.000đ) kết hợp **Gội đầu dưỡng sinh** để cấp ẩm sâu và phục hồi độ bóng mượt cho sợi tóc.';
   }
   if (lower.includes('nhuộm') || lower.includes('uốn')) {
-    return 'Salon hiện có dịch vụ **Uốn tóc** tạo sóng lơi tự nhiên và **Nhuộm tóc** chuẩn tone bền màu nhập khẩu. Bạn có thể chọn trực tiếp thẻ dịch vụ hoặc kiểu tóc bên dưới để đặt lịch với Stylist chuyên môn phù hợp nhé!';
-  }
-  if (lower.includes('giá') || lower.includes('bảng giá')) {
-    return 'Giá dịch vụ tại Hair Salon AI rất minh bạch: Cắt tóc chỉ từ 100.000đ – 150.000đ, Gội đầu dưỡng sinh từ 120.000đ, Uốn/Nhuộm từ 800.000đ – 900.000đ. Bạn xem nhanh các thẻ gợi ý bên dưới hoặc bấm Đặt lịch để chọn khung giờ trống!';
+    return 'Salon hiện có dịch vụ **Uốn tóc** (800.000đ) tạo sóng lơi tự nhiên và **Nhuộm tóc** (900.000đ) chuẩn tone bền màu. Bạn có thể bấm xem chi tiết hoặc đặt lịch ngay trên thẻ bên dưới nhé!';
   }
 
-  return `Cảm ơn bạn đã nhắn cho AI Stylist! Với nhu cầu "${content}", salon gợi ý bạn tham khảo các kiểu tóc và dịch vụ phù hợp nhất bên dưới. Bạn có thể bấm **Xem** hoặc **Đặt lịch** trực tiếp ngay trên thẻ nhé!`;
+  return `Mình đã ghi nhận chia sẻ của bạn! Để đề xuất kiểu tóc & dịch vụ chuẩn nhất của salon, bạn có thể cho mình biết thêm **độ dài tóc**, **tình trạng tóc** (khỏe/khô xơ) và **phong cách** bạn thích nhé. Bên dưới là một vài gợi ý phù hợp để bạn tham khảo trước!`;
 }
 
 /**
- * Tải lịch sử hội thoại từ Backend (hoặc cache cục bộ nếu offline)
+ * Tải lịch sử hội thoại từ Backend theo khách hàng hoặc sessionId
  */
 export async function fetchChatHistoryApi(
   customerId?: string,
@@ -163,7 +249,7 @@ export async function fetchChatHistoryApi(
       : `${API_BASE_URL}/chat-messages/history`;
     const response = await axios.get(url, {
       params: !targetSession && customerId ? { customerId } : undefined,
-      timeout: 3500,
+      timeout: 4000,
     });
 
     if (Array.isArray(response.data) && response.data.length > 0) {
@@ -189,14 +275,105 @@ export async function fetchChatHistoryApi(
 }
 
 /**
- * Gửi tin nhắn cho AI Stylist và nhận phản hồi kèm thẻ gợi ý
+ * Hiệu ứng stream từng cụm từ mượt mà trên Mobile khi backend trả về hoặc offline
+ */
+async function emitProgressiveText(
+  fullText: string,
+  onChunk?: (partial: string) => void,
+): Promise<void> {
+  if (!onChunk) return;
+  const words = fullText.split(/(\s+)/);
+  let acc = '';
+  for (let i = 0; i < words.length; i++) {
+    acc += words[i];
+    if (i % 4 === 0 || i === words.length - 1) {
+      onChunk(acc);
+      await new Promise<void>((r) => setTimeout(r, 22));
+    }
+  }
+}
+
+export function resolveHairStyleFromSuggestion(
+  suggestion: ChatSuggestionItem,
+): HairStyleItem {
+  const matched = MOCK_HAIRSTYLES.find(
+    (h) =>
+      h.id === suggestion.id ||
+      h.name.toLowerCase() === suggestion.name.toLowerCase(),
+  );
+  if (matched) return matched;
+
+  const isMale = suggestion.subtitle?.toLowerCase().includes('nam');
+  const isFemale = suggestion.subtitle?.toLowerCase().includes('nữ');
+  const price = suggestion.price || 150000;
+
+  return {
+    id: suggestion.id,
+    name: suggestion.name,
+    genderCategory: isMale ? 'MALE' : isFemale ? 'FEMALE' : 'UNISEX',
+    genderLabel: isMale ? 'Nam' : isFemale ? 'Nữ' : 'Unisex',
+    lengthCategory: 'MEDIUM',
+    lengthLabel: 'Trung bình',
+    subtitle: suggestion.subtitle || 'Kiểu tóc tại Hair Salon AI',
+    tagLabel: 'Gợi ý AI',
+    faceShape: 'Mọi dáng mặt',
+    lengthDetail: 'Tùy chỉnh theo dáng mặt',
+    priceFrom: price,
+    priceFromFormatted: `${price.toLocaleString('vi-VN')}đ`,
+    description:
+      suggestion.subtitle || 'Kiểu tóc được tư vấn bởi AI Hair Stylist.',
+    imageUrl: suggestion.imageUrl || undefined,
+    avatarType: isMale ? 'undercut' : 'layer_nu',
+    relatedServices: [],
+    experiencedStaff: [],
+  };
+}
+
+export function resolveServiceFromSuggestion(
+  suggestion: ChatSuggestionItem,
+): ServiceItem {
+  const matched = MOCK_SERVICES.find(
+    (s) =>
+      s.id === suggestion.id ||
+      s.name.toLowerCase() === suggestion.name.toLowerCase(),
+  );
+  if (matched) return matched;
+
+  const price = suggestion.price || 150000;
+  return {
+    id: suggestion.id,
+    name: suggestion.name,
+    category: 'cut',
+    categoryName: 'Dịch vụ',
+    durationMinutes: suggestion.durationMinutes || 45,
+    price,
+    priceFormatted: `${price.toLocaleString('vi-VN')}đ`,
+    iconType: 'scissors',
+    imageUrl: suggestion.imageUrl || undefined,
+    description: suggestion.subtitle || 'Dịch vụ tại Hair Salon AI',
+  };
+}
+
+/**
+ * Gửi tin nhắn cho AI Stylist và nhận phản hồi kèm hồ sơ tóc + thẻ gợi ý thực tế
  */
 export async function sendChatMessageApi(
   payload: SendChatMessagePayload,
 ): Promise<{
   userItem: ChatMessageItem;
   assistantItem: ChatMessageItem;
+  customerProfile: CustomerHairProfile;
 }> {
+  const trimmed = payload.content.trim();
+  if (!trimmed) {
+    throw new Error('Vui lòng nhập nội dung tin nhắn.');
+  }
+  if (trimmed.length > MAX_CHAT_MESSAGE_LENGTH) {
+    throw new Error(
+      `Tin nhắn vượt quá giới hạn ${MAX_CHAT_MESSAGE_LENGTH} ký tự.`,
+    );
+  }
+
   const sessionId = payload.sessionId || activeSessionId;
   activeSessionId = sessionId;
 
@@ -204,11 +381,12 @@ export async function sendChatMessageApi(
     id: `user-${Date.now()}`,
     sessionId,
     senderRole: 'USER',
-    content: payload.content.trim(),
+    content: trimmed,
     createdAt: new Date().toISOString(),
   };
 
   localChatHistoryStore = [...localChatHistoryStore, userItem];
+  const localProfile = extractLocalHairProfile(localChatHistoryStore);
 
   try {
     const response = await axios.post(
@@ -216,19 +394,22 @@ export async function sendChatMessageApi(
       {
         customerId: payload.customerId,
         sessionId,
-        content: payload.content.trim(),
+        content: trimmed,
       },
-      { timeout: 8000 },
+      { timeout: 16000 },
     );
 
     if (response.data && response.data.aiResponse) {
       const aiText = String(response.data.aiResponse);
-      const serverSuggestions: ChatSuggestionsPayload | undefined =
-        response.data.suggestions &&
-        (response.data.suggestions.hairStyles?.length > 0 ||
-          response.data.suggestions.services?.length > 0)
+      await emitProgressiveText(aiText, payload.onStreamChunk);
+
+      const serverSuggestions: ChatSuggestionsPayload =
+        response.data.suggestions
           ? response.data.suggestions
-          : buildSmartSuggestionsFromText(payload.content, aiText);
+          : { hairStyles: [], services: [], canBook: false };
+
+      const profile: CustomerHairProfile =
+        response.data.customerProfile || localProfile;
 
       const assistantItem: ChatMessageItem = {
         id: String(response.data.id || `bot-${Date.now()}`),
@@ -236,29 +417,41 @@ export async function sendChatMessageApi(
         senderRole: 'ASSISTANT',
         content: aiText,
         suggestions: serverSuggestions,
+        customerProfile: profile,
         createdAt: response.data.createdAt || new Date().toISOString(),
       };
 
       localChatHistoryStore = [...localChatHistoryStore, assistantItem];
-      return { userItem, assistantItem };
+      return { userItem, assistantItem, customerProfile: profile };
     }
-  } catch {
-    // Fallback offline AI response
+  } catch (error: any) {
+    // Ném lỗi nghiệp vụ thực sự (400 độ dài / 429 rate limit) ra UI
+    const status = error?.response?.status;
+    if (status === 400 || status === 429) {
+      localChatHistoryStore = localChatHistoryStore.filter(
+        (m) => m.id !== userItem.id,
+      );
+      const msg = Array.isArray(error.response?.data?.message)
+        ? error.response.data.message.join(', ')
+        : error.response?.data?.message;
+      throw new Error(msg || 'Không thể gửi tin nhắn.');
+    }
   }
 
-  // Giả lập độ trễ tự nhiên nhẹ khi offline để hiển thị trạng thái đang trả lời mượt mà
-  await new Promise<void>((resolve) => setTimeout(resolve, 750));
+  await new Promise<void>((resolve) => setTimeout(resolve, 450));
+  const offlineReply = generateOfflineStylistReply(trimmed);
+  await emitProgressiveText(offlineReply, payload.onStreamChunk);
 
-  const offlineReply = generateOfflineStylistReply(payload.content);
   const assistantItem: ChatMessageItem = {
     id: `bot-${Date.now()}`,
     sessionId,
     senderRole: 'ASSISTANT',
     content: offlineReply,
-    suggestions: buildSmartSuggestionsFromText(payload.content, offlineReply),
+    suggestions: buildSmartSuggestionsFromText(trimmed, offlineReply),
+    customerProfile: localProfile,
     createdAt: new Date().toISOString(),
   };
 
   localChatHistoryStore = [...localChatHistoryStore, assistantItem];
-  return { userItem, assistantItem };
+  return { userItem, assistantItem, customerProfile: localProfile };
 }
