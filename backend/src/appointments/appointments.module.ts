@@ -10,6 +10,7 @@ import { Customer } from '../customers/entities/customer.entity';
 import { WorkSchedule } from '../work-schedules/entities/work-schedule.entity';
 import { HairStyle } from '../hair-styles/entities/hair-style.entity';
 import { User } from '../users/entities/user.entity';
+import { Invoice } from '../invoices/entities/invoice.entity';
 import { StaffsModule } from '../staffs/staffs.module';
 
 @Module({
@@ -23,6 +24,7 @@ import { StaffsModule } from '../staffs/staffs.module';
       WorkSchedule,
       HairStyle,
       User,
+      Invoice,
     ]),
     StaffsModule,
   ],

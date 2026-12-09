@@ -16,6 +16,7 @@ import { HairStyle } from '../../hair-styles/entities/hair-style.entity';
 import { AppointmentDetail } from '../../appointment-details/entities/appointment-detail.entity';
 import { Invoice } from '../../invoices/entities/invoice.entity';
 import { Review } from '../../reviews/entities/review.entity';
+import { AITryOnResult } from '../../ai-try-on-results/entities/ai-try-on-result.entity';
 import { AppointmentStatus } from '../../common/enums/appointment-status.enum';
 import { ColumnNumericTransformer } from '../../common/transformers/column-numeric.transformer';
 
@@ -35,6 +36,12 @@ export class Appointment {
 
   @Column({ type: 'bigint', unsigned: true, nullable: true })
   hairStyleId: string | null;
+
+  @Column({ type: 'bigint', unsigned: true, nullable: true })
+  aiTryOnResultId: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  consultationNote: string | null;
 
   @Column({ type: 'date', nullable: false })
   appointmentDate: string;
@@ -96,6 +103,17 @@ export class Appointment {
   })
   @JoinColumn({ name: 'hairStyleId', foreignKeyConstraintName: 'FK_appointments_hairStyleId' })
   hairStyle: HairStyle | null;
+
+  @ManyToOne(() => AITryOnResult, {
+    onDelete: 'SET NULL',
+    onUpdate: 'CASCADE',
+    nullable: true,
+  })
+  @JoinColumn({
+    name: 'aiTryOnResultId',
+    foreignKeyConstraintName: 'FK_appointments_aiTryOnResultId',
+  })
+  aiTryOnResult: AITryOnResult | null;
 
   @OneToMany(() => AppointmentDetail, (detail) => detail.appointment)
   appointmentDetails: AppointmentDetail[];
