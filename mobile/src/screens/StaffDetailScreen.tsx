@@ -324,7 +324,7 @@ export const StaffDetailScreen: React.FC<StaffDetailScreenProps> = ({
             </View>
 
             {/* Primary Action Button */}
-            <TouchableOpacity
+            {/* <TouchableOpacity
               style={styles.bookStaffBtn}
               onPress={() => onBookStaff(currentStaff)}
               activeOpacity={0.85}
@@ -333,7 +333,7 @@ export const StaffDetailScreen: React.FC<StaffDetailScreenProps> = ({
               <Text style={styles.bookStaffBtnText}>
                 Đặt lịch với {getFirstName(currentStaff.fullName)}
               </Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
           </View>
 
           {/* Giới thiệu & Liên hệ Card */}

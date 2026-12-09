@@ -12,6 +12,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { AppIcon } from '../../components/AppIcon';
+import { getVietnamTodayStr } from '../../utils/vietnamTime';
 import { useToast } from '../../components/Toast';
 import { useCustomDialog } from '../../components/CustomDialog';
 import {
@@ -50,10 +51,7 @@ const STATUS_META: Record<
   },
 };
 
-const getTodayStr = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-};
+const getTodayStr = () => getVietnamTodayStr();
 
 export const AdminWorkSchedulesScreen: React.FC<
   AdminWorkSchedulesScreenProps

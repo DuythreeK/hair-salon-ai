@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { AppIcon } from './AppIcon';
 import { AppointmentRecord } from '../types/booking';
+import { formatVietnamDateTime } from '../utils/vietnamTime';
 
 interface CustomerInvoiceModalProps {
   visible: boolean;
@@ -37,19 +38,8 @@ const PAYMENT_METHOD_LABEL: Record<string, string> = {
 const formatCurrency = (val: number) =>
   `${Math.round(Number(val || 0)).toLocaleString('vi-VN')}đ`;
 
-const formatDateTime = (iso?: string | null) => {
-  if (!iso) return '—';
-  try {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(
-      d.getHours(),
-    )}:${pad(d.getMinutes())}`;
-  } catch {
-    return iso;
-  }
-};
+const formatDateTime = (iso?: string | null) =>
+  formatVietnamDateTime(iso, '—');
 
 export const CustomerInvoiceModal: React.FC<CustomerInvoiceModalProps> = ({
   visible,

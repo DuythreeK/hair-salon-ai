@@ -694,7 +694,7 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity
+            {/* <TouchableOpacity
               style={[styles.demoPresetBtn, isUploading && styles.disabledBtn]}
               disabled={isUploading}
               onPress={() => setShowPickerSheet(true)}
@@ -706,7 +706,7 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
                   Dùng ảnh chân dung mẫu (Demo)
                 </Text>
               </View>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
           </View>
         ) : (
           <View style={styles.selectedPreviewContainer}>

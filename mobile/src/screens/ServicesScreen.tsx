@@ -18,6 +18,7 @@ import { ServiceCard } from '../components/ServiceCard';
 import { Pagination } from '../components/Pagination';
 import { FloatingBookingButton } from '../components/FloatingBookingButton';
 import { BookingModal } from '../components/BookingModal';
+import { AppIcon } from '../components/AppIcon';
 import { ServiceDetailScreen } from './ServiceDetailScreen';
 import { CATEGORIES } from '../services/mockData';
 import { fetchServices } from '../services/api';
@@ -160,19 +161,6 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({
     }
   };
 
-  // If user selected a service to view full detail
-  if (isDetailVisible && selectedService) {
-    return (
-      <ServiceDetailScreen
-        service={selectedService}
-        onBack={() => setIsDetailVisible(false)}
-        onBookPress={handleBookPress}
-        onNotificationPress={onNotificationPress}
-        hasUnreadNotifications={hasUnreadNotifications}
-      />
-    );
-  }
-
   const renderHeader = () => (
     <View>
       <Header
@@ -247,7 +235,9 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({
 
     return (
       <View style={styles.emptyContainer}>
-        <Text style={styles.emptyIcon}>🔍</Text>
+        <View style={{ marginBottom: 12 }}>
+          <AppIcon name="search" size={34} color="#64748B" />
+        </View>
         <Text style={styles.emptyTitle}>Không tìm thấy dịch vụ nào</Text>
         <Text style={styles.emptySubtitle}>
           Thử tìm kiếm với từ khóa khác hoặc bỏ chọn bộ lọc để xem toàn bộ dịch vụ.
@@ -280,9 +270,9 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({
           columnWrapperStyle={styles.columnWrapper}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
-          ListHeaderComponent={renderHeader}
-          ListFooterComponent={renderFooter}
-          ListEmptyComponent={renderEmptyState}
+          ListHeaderComponent={renderHeader()}
+          ListFooterComponent={renderFooter() ?? undefined}
+          ListEmptyComponent={renderEmptyState()}
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
@@ -314,6 +304,19 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({
           onClose={() => setModalVisible(false)}
           onConfirm={handleConfirmBooking}
         />
+
+        {/* Service Detail Overlay (giữ nguyên FlatList bên dưới để không bị reset vị trí cuộn) */}
+        {isDetailVisible && selectedService && (
+          <View style={[StyleSheet.absoluteFill, { zIndex: 20 }]}>
+            <ServiceDetailScreen
+              service={selectedService}
+              onBack={() => setIsDetailVisible(false)}
+              onBookPress={handleBookPress}
+              onNotificationPress={onNotificationPress}
+              hasUnreadNotifications={hasUnreadNotifications}
+            />
+          </View>
+        )}
       </View>
     </View>
   );

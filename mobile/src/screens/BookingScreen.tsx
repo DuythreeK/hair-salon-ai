@@ -29,8 +29,15 @@ import {
   MOCK_STAFF_MEMBERS,
 } from '../services/bookingApi';
 import { HairstyleAvatar } from '../components/HairstyleAvatar';
+import { StaffAvatar } from '../components/StaffAvatar';
 import { AppIcon } from '../components/AppIcon';
 import { CustomerInvoiceModal } from '../components/CustomerInvoiceModal';
+import { StaffDetailScreen } from './StaffDetailScreen';
+import { StaffItem } from '../types/staff';
+import {
+  getVietnamCalendarDay,
+  getVietnamTodayStr,
+} from '../utils/vietnamTime';
 import { useToast } from '../components/Toast';
 import { useDialog } from '../components/CustomDialog';
 
@@ -86,15 +93,11 @@ function getDefaultFutureDate(): {
   month: number;
   dateStr: string;
 } {
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const y = tomorrow.getFullYear();
-  const m = tomorrow.getMonth() + 1;
-  const d = tomorrow.getDate();
+  const tomorrow = getVietnamCalendarDay(1);
   return {
-    year: y,
-    month: m,
-    dateStr: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+    year: tomorrow.year,
+    month: tomorrow.month,
+    dateStr: tomorrow.dateStr,
   };
 }
 
@@ -178,6 +181,27 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
     useState<AppointmentRecord | null>(null);
   const [invoiceModalAppt, setInvoiceModalAppt] =
     useState<AppointmentRecord | null>(null);
+  const [viewingStaffDetail, setViewingStaffDetail] =
+    useState<StaffItem | null>(null);
+
+  const handleOpenStaffDetail = (st: StaffMember) => {
+    setViewingStaffDetail({
+      id: st.id,
+      userId: st.userId || st.id,
+      fullName: st.fullName,
+      title: st.roleTitle,
+      email: st.email || '',
+      phoneNumber: st.phoneNumber || '',
+      avatarUrl: st.avatarUrl || null,
+      bio: st.bio,
+      experienceYears: st.experienceYears,
+      ratingAvg: st.ratingAvg,
+      avatarType: 'default',
+      reviewCount: 0,
+      appointmentCount: '0',
+      specializedHairStyles: [],
+    });
+  };
 
   // Tải danh sách dịch vụ từ Backend
   useEffect(() => {
@@ -524,8 +548,7 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
     const firstDayJS = new Date(calYear, calMonth - 1, 1).getDay(); // 0=CN, 1=T2...
     const leadingEmpty = firstDayJS === 0 ? 6 : firstDayJS - 1;
 
-    const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const todayStr = getVietnamTodayStr();
 
     const cells: Array<{
       key: string;
@@ -803,7 +826,10 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
           onPress={() => handleGoToStep(2)}
           activeOpacity={0.85}
         >
-          <Text style={styles.primaryFullButtonText}>Tiếp tục →</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={styles.primaryFullButtonText}>Tiếp tục</Text>
+            <AppIcon name="arrow-right" size={14} color="#FFFFFF" />
+          </View>
         </TouchableOpacity>
       </View>
     </View>
@@ -877,14 +903,23 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
             activeOpacity={0.85}
           >
             <View style={styles.staffCardTopRow}>
-              <View style={styles.staffAvatarCircle}>
-                <HairstyleAvatar
-                  type={getStaffAvatarType(st.fullName)}
+              <TouchableOpacity
+                style={styles.staffAvatarCircle}
+                activeOpacity={0.8}
+                onPress={() => handleOpenStaffDetail(st)}
+              >
+                <StaffAvatar
+                  type="default"
+                  avatarUrl={st.avatarUrl}
                   size={54}
                 />
-              </View>
+              </TouchableOpacity>
 
-              <View style={styles.staffCardHeaderInfo}>
+              <TouchableOpacity
+                style={styles.staffCardHeaderInfo}
+                activeOpacity={0.8}
+                onPress={() => handleOpenStaffDetail(st)}
+              >
                 <Text style={styles.staffNameText}>{st.fullName}</Text>
                 <Text style={styles.staffRoleText}>{st.roleTitle}</Text>
                 <View style={styles.staffRatingRow}>
@@ -892,8 +927,9 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                   <Text style={styles.staffRatingBold}>
                     {st.ratingAvg.toFixed(1)}
                   </Text>
+                  <Text style={styles.viewStaffLinkText}>· Xem hồ sơ ›</Text>
                 </View>
-              </View>
+              </TouchableOpacity>
 
               <View style={styles.matchBadge}>
                 <Text style={styles.matchBadgeText}>
@@ -1087,7 +1123,10 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
             onPress={() => setStep(2)}
             activeOpacity={0.8}
           >
-            <Text style={styles.backOutlineButtonText}>← Quay lại</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <AppIcon name="chevron-left" size={14} color="#CBD5E1" />
+              <Text style={styles.backOutlineButtonText}>Quay lại</Text>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1099,7 +1138,10 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
             onPress={() => setStep(4)}
             activeOpacity={0.85}
           >
-            <Text style={styles.nextPrimaryButtonText}>Tiếp tục →</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Text style={styles.nextPrimaryButtonText}>Tiếp tục</Text>
+              <AppIcon name="arrow-right" size={14} color="#FFFFFF" />
+            </View>
           </TouchableOpacity>
         </View>
       </View>
@@ -1409,9 +1451,12 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
 
         {apptFilter === 'completed' && (
           <View style={styles.completedHeaderBanner}>
-            <Text style={styles.completedHeaderBannerTitle}>
-              🌟 CÁC LỊCH HẸN ĐÃ HOÀN THÀNH
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+              
+              <Text style={[styles.completedHeaderBannerTitle, { marginBottom: 0 }]}>
+                CÁC LỊCH HẸN ĐÃ HOÀN THÀNH
+              </Text>
+            </View>
             <Text style={styles.completedHeaderBannerDesc}>
               Nhân viên đã phục vụ xong lịch hẹn của bạn. Hãy gửi đánh giá nhân viên và chất lượng dịch vụ bên dưới nhé!
             </Text>
@@ -1749,9 +1794,11 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
             }
           }}
         >
-          <Text style={styles.topIconText}>
-            {viewMode === 'wizard' && step > 1 ? '←' : '☰'}
-          </Text>
+          <AppIcon
+            name={viewMode === 'wizard' && step > 1 ? 'chevron-left' : 'menu'}
+            size={18}
+            color="#FFFFFF"
+          />
         </TouchableOpacity>
 
         <Text style={styles.topBarTitle}>
@@ -1766,9 +1813,14 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
             )
           }
         >
-          <Text style={styles.topModeToggleText}>
-            {viewMode === 'my_appointments' ? '+ Đặt mới' : '📋 Lịch hẹn'}
-          </Text>
+          {viewMode === 'my_appointments' ? (
+            <Text style={styles.topModeToggleText}>+ Đặt mới</Text>
+          ) : (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <AppIcon name="calendar" size={14} color="#60A5FA" />
+              <Text style={styles.topModeToggleText}>Lịch hẹn</Text>
+            </View>
+          )}
         </TouchableOpacity>
       </View>
 
@@ -1792,6 +1844,24 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
         onClose={() => setInvoiceModalAppt(null)}
         onOpenReview={onOpenReview}
       />
+
+      {/* Staff Detail Overlay (ấn Back quay lại đúng Bước 2 đặt lịch) */}
+      {viewingStaffDetail && (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 25 }]}>
+          <StaffDetailScreen
+            staffItem={viewingStaffDetail}
+            onBack={() => setViewingStaffDetail(null)}
+            onBookStaff={(staff) => {
+              setSelectedStaffId(staff.id);
+              setViewingStaffDetail(null);
+              toast.success(
+                `Đã chọn stylist ${staff.fullName} cho lịch hẹn`,
+                'Chọn nhân viên',
+              );
+            }}
+          />
+        </View>
+      )}
     </View>
   );
 };
@@ -2168,6 +2238,12 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '700',
+  },
+  viewStaffLinkText: {
+    color: '#38BDF8',
+    fontSize: 11.5,
+    fontWeight: '600',
+    marginLeft: 4,
   },
   staffFooterMetaRow: {
     flexDirection: 'row',

@@ -19,6 +19,10 @@ import {
   completeAppointmentApi,
 } from '../services/bookingApi';
 import { API_BASE_URL } from '../services/api';
+import {
+  getVietnamDateOffsetStr,
+  getVietnamTodayStr,
+} from '../utils/vietnamTime';
 import { StaffAvatar } from '../components/StaffAvatar';
 import { AppIcon } from '../components/AppIcon';
 import {
@@ -155,11 +159,9 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
   const confirmedCount = appointments.filter((a) => a.status === 'CONFIRMED').length;
   const completedCount = appointments.filter((a) => a.status === 'COMPLETED').length;
 
-  // Lọc danh sách an toàn múi giờ
-  const now = new Date();
-  const todayDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const tomorrowObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const tomorrowDateStr = `${tomorrowObj.getFullYear()}-${String(tomorrowObj.getMonth() + 1).padStart(2, '0')}-${String(tomorrowObj.getDate()).padStart(2, '0')}`;
+  // Lọc danh sách theo đúng múi giờ Việt Nam (UTC+7)
+  const todayDateStr = getVietnamTodayStr();
+  const tomorrowDateStr = getVietnamDateOffsetStr(1);
 
   const filteredAppointments = appointments.filter((appt) => {
     if (statusFilter !== 'all' && appt.status !== statusFilter) {

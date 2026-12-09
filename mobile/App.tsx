@@ -613,26 +613,6 @@ function MainApp() {
               hasUnreadNotifications={hasUnreadNotifications}
             />
           )
-        ) : selectedHairStyle ? (
-          <HairStyleDetailScreen
-            hairStyle={selectedHairStyle}
-            onBack={handleBackFromDetail}
-            onBookPress={handleBookFromHairStyle}
-            onTryAIPress={handleTryAI}
-            onNotificationPress={handleOpenNotifications}
-            hasUnreadNotifications={hasUnreadNotifications}
-          />
-        ) : selectedServiceDetail ? (
-          <ServiceDetailScreen
-            service={selectedServiceDetail}
-            onBack={() => setSelectedServiceDetail(null)}
-            onBookPress={(svc) => {
-              setSelectedServiceDetail(null);
-              handleStartBookingWithService(svc);
-            }}
-            onNotificationPress={handleOpenNotifications}
-            hasUnreadNotifications={hasUnreadNotifications}
-          />
         ) : currentTab === 'home' ? (
           <HomeScreen
             onMenuPress={() => setIsSidebarOpen(true)}
@@ -730,11 +710,40 @@ function MainApp() {
           />
         )}
         {/* Floating AI Chat Button (nổi góc dưới phải, phía trên nút Đặt lịch) */}
-        {!isStaffRole && !isAdminRole && (
+        {!isStaffRole && !isAdminRole && !selectedHairStyle && !selectedServiceDetail && (
           <FloatingAIChatButton
             onPress={() => setIsAIChatOpen(true)}
             bottomOffset={82}
           />
+        )}
+
+        {/* Detail Overlays: giữ nguyên HomeScreen / HairStylesScreen bên dưới để không bị cuộn về đầu */}
+        {selectedHairStyle && (
+          <View style={[StyleSheet.absoluteFill, { zIndex: 25 }]}>
+            <HairStyleDetailScreen
+              hairStyle={selectedHairStyle}
+              onBack={handleBackFromDetail}
+              onBookPress={handleBookFromHairStyle}
+              onTryAIPress={handleTryAI}
+              onNotificationPress={handleOpenNotifications}
+              hasUnreadNotifications={hasUnreadNotifications}
+            />
+          </View>
+        )}
+
+        {selectedServiceDetail && (
+          <View style={[StyleSheet.absoluteFill, { zIndex: 25 }]}>
+            <ServiceDetailScreen
+              service={selectedServiceDetail}
+              onBack={() => setSelectedServiceDetail(null)}
+              onBookPress={(svc) => {
+                setSelectedServiceDetail(null);
+                handleStartBookingWithService(svc);
+              }}
+              onNotificationPress={handleOpenNotifications}
+              hasUnreadNotifications={hasUnreadNotifications}
+            />
+          </View>
         )}
       </View>
 

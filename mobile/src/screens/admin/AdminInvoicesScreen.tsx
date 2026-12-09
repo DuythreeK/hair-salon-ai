@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { AppIcon } from '../../components/AppIcon';
 import { AdminCreateInvoiceModal } from '../../components/AdminCreateInvoiceModal';
+import { formatVietnamDateTime } from '../../utils/vietnamTime';
 import { useToast } from '../../components/Toast';
 import { useDialog } from '../../components/CustomDialog';
 import {
@@ -61,19 +62,8 @@ const INVOICE_STATUS_META: Record<
 const formatCurrency = (val: number) =>
   `${Math.round(Number(val || 0)).toLocaleString('vi-VN')}đ`;
 
-const formatDateTime = (iso?: string | null) => {
-  if (!iso) return '—';
-  try {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(
-      d.getHours(),
-    )}:${pad(d.getMinutes())}`;
-  } catch {
-    return iso;
-  }
-};
+const formatDateTime = (iso?: string | null) =>
+  formatVietnamDateTime(iso, '—');
 
 export const AdminInvoicesScreen: React.FC<AdminInvoicesScreenProps> = ({
   onMenuPress,

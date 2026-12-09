@@ -1,5 +1,9 @@
 import axios from 'axios';
 import { API_BASE_URL } from './api';
+import {
+  getVietnamNowMinutes,
+  getVietnamTodayStr,
+} from '../utils/vietnamTime';
 import { MOCK_SERVICES } from './mockData';
 import {
   StaffMember,
@@ -269,13 +273,9 @@ function isOverlapping(
 }
 
 function getTodayDateString(): { todayStr: string; nowMinutes: number } {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
   return {
-    todayStr: `${y}-${m}-${d}`,
-    nowMinutes: now.getHours() * 60 + now.getMinutes(),
+    todayStr: getVietnamTodayStr(),
+    nowMinutes: getVietnamNowMinutes(),
   };
 }
 
@@ -290,6 +290,9 @@ function enrichStaffAvatar(raw: any, index: number): StaffMember {
     id: String(raw.id),
     userId: raw.userId ? String(raw.userId) : undefined,
     fullName: raw.fullName || preset.fullName,
+    email: raw.email || '',
+    phoneNumber: raw.phoneNumber || '',
+    avatarUrl: raw.avatarUrl || null,
     roleTitle: raw.roleTitle || preset.roleTitle,
     bio: raw.bio || preset.bio,
     experienceYears: Number(raw.experienceYears ?? preset.experienceYears),

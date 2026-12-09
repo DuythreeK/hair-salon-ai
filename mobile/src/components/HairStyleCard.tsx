@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { HairStyleItem } from '../types/hairstyle';
 import { HairstyleAvatar } from './HairstyleAvatar';
+import { AppIcon } from './AppIcon';
 
 interface HairStyleCardProps {
   item: HairStyleItem;
@@ -52,7 +53,10 @@ export const HairStyleCard: React.FC<HairStyleCardProps> = ({
           onPress={() => onPressTryAI(item)}
           activeOpacity={0.8}
         >
-          <Text style={styles.aiBtnText}>✨ Thử AI</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <AppIcon name="sparkle" size={12} color="#60A5FA" />
+            <Text style={styles.aiBtnText}>Thử AI</Text>
+          </View>
         </TouchableOpacity>
       </View>
     </TouchableOpacity>

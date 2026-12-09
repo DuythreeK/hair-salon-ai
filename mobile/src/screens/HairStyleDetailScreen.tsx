@@ -490,7 +490,10 @@ export const HairStyleDetailScreen: React.FC<HairStyleDetailScreenProps> = ({
               onPress={() => onTryAIPress(hairStyle)}
               activeOpacity={0.85}
             >
-              <Text style={styles.aiBtnText}>✨ Thử bằng AI</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <AppIcon name="sparkle" size={14} color="#60A5FA" />
+                <Text style={styles.aiBtnText}>Thử bằng AI</Text>
+              </View>
             </TouchableOpacity>
           </View>
         </View>
