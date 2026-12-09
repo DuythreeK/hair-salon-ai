@@ -805,3 +805,30 @@ export async function completeAppointmentApi(
 ): Promise<AppointmentRecord> {
   return updateAppointmentStatusApi(appointmentId, 'COMPLETED');
 }
+
+/**
+ * Nhân viên / Admin tư vấn tại quán & chốt lại kiểu tóc, danh sách dịch vụ thực tế, ghi chú
+ */
+export async function consultAppointmentServicesApi(
+  appointmentId: string,
+  payload: {
+    hairStyleId?: string | null;
+    serviceIds: string[];
+    consultationNote?: string;
+    aiTryOnResultId?: string | null;
+  },
+): Promise<AppointmentRecord> {
+  try {
+    const response = await axios.patch<AppointmentRecord>(
+      `${API_BASE_URL}/appointments/${appointmentId}/consult`,
+      payload,
+      { timeout: 6000 },
+    );
+    return response.data;
+  } catch (error: any) {
+    const msg = error?.response?.data?.message;
+    if (Array.isArray(msg)) throw new Error(msg.join(', '));
+    if (typeof msg === 'string' && msg.trim()) throw new Error(msg);
+    throw new Error('Không thể cập nhật dịch vụ tư vấn.');
+  }
+}

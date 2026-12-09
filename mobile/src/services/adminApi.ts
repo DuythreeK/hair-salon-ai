@@ -1,0 +1,445 @@
+import axios from 'axios';
+import { API_BASE_URL } from './api';
+
+export interface AdminCustomerItem {
+  id: string;
+  userId: string;
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  avatarUrl: string | null;
+  membershipLevel: string;
+  isActive: boolean;
+  appointmentCount: number;
+  createdAt: string;
+}
+
+export interface AdminCustomerDetail extends AdminCustomerItem {
+  appointments: Array<{
+    id: string;
+    appointmentDate: string;
+    startTime: string;
+    endTime: string;
+    status: string;
+    totalPrice: number;
+    staffName: string;
+    hairStyleName: string | null;
+    services: Array<{ id: string; name: string; price: number }>;
+  }>;
+}
+
+export type WorkScheduleStatusType = 'AVAILABLE' | 'OFF' | 'BUSY';
+
+export interface AdminWorkScheduleItem {
+  id: string;
+  staffId: string;
+  staffName: string;
+  workDate: string;
+  startTime: string;
+  endTime: string;
+  status: WorkScheduleStatusType;
+}
+
+export type AdminAppointmentStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'NO_SHOW';
+
+export interface AdminAppointmentItem {
+  id: string;
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  staffId: string;
+  staffName: string;
+  hairStyleId: string | null;
+  hairStyleName: string | null;
+  aiTryOnResultId?: string | null;
+  aiTryOnResultImageUrl?: string | null;
+  consultationNote?: string;
+  appointmentDate: string;
+  startTime: string;
+  endTime: string;
+  totalPrice: number;
+  status: AdminAppointmentStatus;
+  hasInvoice: boolean;
+  invoiceId: string | null;
+  invoiceStatus: string | null;
+  allowedNextStatuses: AdminAppointmentStatus[];
+  services: Array<{
+    id: string;
+    name: string;
+    price: number;
+    durationMinutes: number;
+  }>;
+  createdAt: string;
+}
+
+export interface AdminInvoiceItem {
+  id: string;
+  appointmentId: string;
+  appointmentDate: string;
+  startTime: string;
+  customerName: string;
+  customerPhone: string;
+  staffName: string;
+  subtotal: number;
+  discount: number;
+  amount: number;
+  paymentStatus: 'UNPAID' | 'PAID' | 'REFUNDED';
+  paidAt: string | null;
+  services: Array<{ id: string; name: string; priceAtBooking: number }>;
+  payments: Array<{
+    id: string;
+    amount: number;
+    paymentMethod: string;
+    transactionCode: string | null;
+  }>;
+}
+
+export interface AdminDashboardStats {
+  range: 'today' | 'week' | 'month' | 'all';
+  fromDate: string | null;
+  toDate: string;
+  totalRevenue: number;
+  unpaidRevenue: number;
+  paidInvoicesCount: number;
+  unpaidInvoicesCount: number;
+  appointments: {
+    total: number;
+    pending: number;
+    confirmed: number;
+    completed: number;
+    cancelled: number;
+    noShow: number;
+    cancelAndNoShowRate: number;
+  };
+  customers: {
+    total: number;
+    newInRange: number;
+  };
+  revenueSeries: Array<{ label: string; amount: number; count: number }>;
+  topServices: Array<{
+    id: string;
+    name: string;
+    bookings: number;
+    revenue: number;
+  }>;
+  topHairStyles: Array<{ id: string; name: string; bookings: number }>;
+  staffPerformance: Array<{
+    staffId: string;
+    fullName: string;
+    avatarUrl: string | null;
+    totalAppointments: number;
+    completedAppointments: number;
+    revenue: number;
+    ratingAvg: number;
+    reviewCount: number;
+  }>;
+}
+
+export interface AdminStaffOption {
+  id: string;
+  fullName: string;
+}
+
+function extractErrorMessage(err: any, fallback: string): string {
+  const msg = err?.response?.data?.message;
+  if (Array.isArray(msg)) return msg.join(', ');
+  if (typeof msg === 'string' && msg.trim()) return msg;
+  return err?.message || fallback;
+}
+
+export async function fetchAdminStaffOptions(): Promise<AdminStaffOption[]> {
+  const res = await axios.get(`${API_BASE_URL}/staffs`, { timeout: 5000 });
+  const list = Array.isArray(res.data)
+    ? res.data
+    : Array.isArray(res.data?.data)
+    ? res.data.data
+    : [];
+  return list.map((s: any) => ({
+    id: String(s.id),
+    fullName: s.fullName || `Nhân viên #${s.id}`,
+  }));
+}
+
+// #26 Customers
+export async function fetchAdminCustomersApi(params: {
+  search?: string;
+  membershipLevel?: string;
+  isActive?: string;
+  page?: number;
+  limit?: number;
+}) {
+  try {
+    const res = await axios.get(`${API_BASE_URL}/admin/customers`, {
+      params,
+      timeout: 5000,
+    });
+    return res.data as {
+      data: AdminCustomerItem[];
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+    };
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải danh sách khách hàng.'));
+  }
+}
+
+export async function fetchAdminCustomerDetailApi(
+  id: string,
+): Promise<AdminCustomerDetail> {
+  try {
+    const res = await axios.get(`${API_BASE_URL}/admin/customers/${id}`, {
+      timeout: 5000,
+    });
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải chi tiết khách hàng.'));
+  }
+}
+
+export async function updateAdminCustomerApi(
+  id: string,
+  payload: { fullName?: string; phoneNumber?: string; membershipLevel?: string },
+) {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/customers/${id}`,
+      payload,
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể cập nhật thông tin khách hàng.'));
+  }
+}
+
+export async function toggleAdminCustomerLockApi(
+  id: string,
+  isActive: boolean,
+) {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/customers/${id}/lock`,
+      { isActive },
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể thay đổi trạng thái tài khoản.'));
+  }
+}
+
+// #32 Work Schedules
+export async function fetchAdminWorkSchedulesApi(params: {
+  staffId?: string;
+  from?: string;
+  to?: string;
+}): Promise<AdminWorkScheduleItem[]> {
+  try {
+    const res = await axios.get(`${API_BASE_URL}/admin/work-schedules`, {
+      params,
+      timeout: 5000,
+    });
+    return Array.isArray(res.data) ? res.data : [];
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải lịch làm việc.'));
+  }
+}
+
+export async function createAdminWorkScheduleApi(payload: {
+  staffId: string;
+  workDate: string;
+  startTime: string;
+  endTime: string;
+  status: WorkScheduleStatusType;
+}): Promise<AdminWorkScheduleItem> {
+  try {
+    const res = await axios.post(
+      `${API_BASE_URL}/admin/work-schedules`,
+      payload,
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tạo lịch làm việc.'));
+  }
+}
+
+export async function updateAdminWorkScheduleApi(
+  id: string,
+  payload: {
+    workDate?: string;
+    startTime?: string;
+    endTime?: string;
+    status?: WorkScheduleStatusType;
+  },
+): Promise<AdminWorkScheduleItem> {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/work-schedules/${id}`,
+      payload,
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể cập nhật lịch làm việc.'));
+  }
+}
+
+export async function deleteAdminWorkScheduleApi(id: string): Promise<void> {
+  try {
+    await axios.delete(`${API_BASE_URL}/admin/work-schedules/${id}`, {
+      timeout: 5000,
+    });
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể xóa lịch làm việc.'));
+  }
+}
+
+// #33 Appointments
+export async function fetchAdminAppointmentsApi(params: {
+  date?: string;
+  staffId?: string;
+  status?: string;
+  search?: string;
+}): Promise<AdminAppointmentItem[]> {
+  try {
+    const res = await axios.get(`${API_BASE_URL}/admin/appointments`, {
+      params,
+      timeout: 5000,
+    });
+    return Array.isArray(res.data) ? res.data : [];
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải danh sách lịch hẹn.'));
+  }
+}
+
+export async function updateAdminAppointmentStatusApi(
+  id: string,
+  status: AdminAppointmentStatus,
+) {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/appointments/${id}/status`,
+      { status },
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể cập nhật trạng thái lịch hẹn.'));
+  }
+}
+
+export async function reassignAdminAppointmentApi(
+  id: string,
+  payload: { staffId?: string; appointmentDate?: string; startTime?: string },
+) {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/appointments/${id}/reassign`,
+      payload,
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể đổi nhân viên / khung giờ.'));
+  }
+}
+
+// #34 Invoices & Payments
+export async function fetchAdminInvoicesApi(params: {
+  status?: string;
+  search?: string;
+}): Promise<AdminInvoiceItem[]> {
+  try {
+    const res = await axios.get(`${API_BASE_URL}/admin/invoices`, {
+      params,
+      timeout: 5000,
+    });
+    return Array.isArray(res.data) ? res.data : [];
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải danh sách hóa đơn.'));
+  }
+}
+
+export async function createAdminInvoiceApi(payload: {
+  appointmentId: string;
+  discount?: number;
+}): Promise<AdminInvoiceItem> {
+  try {
+    const res = await axios.post(`${API_BASE_URL}/admin/invoices`, payload, {
+      timeout: 5000,
+    });
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tạo hóa đơn.'));
+  }
+}
+
+export async function updateAdminInvoiceApi(
+  invoiceId: string,
+  payload: { discount: number },
+): Promise<AdminInvoiceItem> {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/invoices/${invoiceId}`,
+      payload,
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể cập nhật hóa đơn.'));
+  }
+}
+
+export async function recordAdminPaymentApi(
+  invoiceId: string,
+  payload: { paymentMethod: string; transactionCode?: string },
+): Promise<AdminInvoiceItem> {
+  try {
+    const res = await axios.post(
+      `${API_BASE_URL}/admin/invoices/${invoiceId}/payments`,
+      payload,
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể ghi nhận thanh toán.'));
+  }
+}
+
+export async function refundAdminInvoiceApi(
+  invoiceId: string,
+): Promise<AdminInvoiceItem> {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/invoices/${invoiceId}/refund`,
+      {},
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể hoàn tiền hóa đơn.'));
+  }
+}
+
+// #35 Dashboard Stats
+export async function fetchAdminDashboardStatsApi(
+  range: 'today' | 'week' | 'month' | 'all' = 'month',
+): Promise<AdminDashboardStats> {
+  try {
+    const res = await axios.get(`${API_BASE_URL}/admin/stats/dashboard`, {
+      params: { range },
+      timeout: 6000,
+    });
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải thống kê doanh thu.'));
+  }
+}

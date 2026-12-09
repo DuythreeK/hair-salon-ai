@@ -30,6 +30,7 @@ import {
 } from '../services/bookingApi';
 import { HairstyleAvatar } from '../components/HairstyleAvatar';
 import { AppIcon } from '../components/AppIcon';
+import { CustomerInvoiceModal } from '../components/CustomerInvoiceModal';
 import { useToast } from '../components/Toast';
 import { useDialog } from '../components/CustomDialog';
 
@@ -174,6 +175,8 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
     useState<AppointmentFilterTab>('upcoming');
   const [loadingAppts, setLoadingAppts] = useState<boolean>(false);
   const [selectedTrackerAppt, setSelectedTrackerAppt] =
+    useState<AppointmentRecord | null>(null);
+  const [invoiceModalAppt, setInvoiceModalAppt] =
     useState<AppointmentRecord | null>(null);
 
   // Tải danh sách dịch vụ từ Backend
@@ -1477,7 +1480,25 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                   </View>
 
                       {appt.status === 'COMPLETED' && (
-                        <View style={{ marginTop: 12, alignItems: 'flex-end' }}>
+                        <View style={{ marginTop: 12, flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8 }}>
+                          <TouchableOpacity
+                            style={[
+                              styles.apptActionSolidBtn,
+                              {
+                                backgroundColor:
+                                  appt.invoice?.paymentStatus === 'PAID'
+                                    ? '#059669'
+                                    : '#0284C7',
+                              },
+                            ]}
+                            onPress={() => setInvoiceModalAppt(appt)}
+                          >
+                            <Text style={[styles.apptActionSolidText, { color: '#FFFFFF', fontWeight: '700' }]}>
+                              {appt.invoice?.paymentStatus === 'PAID'
+                                ? 'Xem hóa đơn (Đã TT)'
+                                : 'Thanh toán / Hóa đơn'}
+                            </Text>
+                          </TouchableOpacity>
                           <TouchableOpacity
                             style={[styles.apptActionSolidBtn, { backgroundColor: '#F59E0B' }]}
                             onPress={() => {
@@ -1583,23 +1604,43 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                           </Text>
                         </TouchableOpacity>
                       ) : appt.status === 'COMPLETED' ? (
-                        <TouchableOpacity
-                          style={[styles.apptActionSolidBtn, { backgroundColor: '#F59E0B' }]}
-                          onPress={() => {
-                            if (onOpenReview) {
-                              onOpenReview(appt);
-                            } else {
-                              toast.success(
-                                `Cảm ơn bạn đã sử dụng dịch vụ cùng ${appt.staffName}!`,
-                                'Đánh giá nhân viên',
-                              );
-                            }
-                          }}
-                        >
-                          <Text style={[styles.apptActionSolidText, { color: '#000000', fontWeight: '800' }]}>
-                            ★ Đánh giá nhân viên & dịch vụ
-                          </Text>
-                        </TouchableOpacity>
+                        <>
+                          <TouchableOpacity
+                            style={[
+                              styles.apptActionSolidBtn,
+                              {
+                                backgroundColor:
+                                  appt.invoice?.paymentStatus === 'PAID'
+                                    ? '#059669'
+                                    : '#0284C7',
+                              },
+                            ]}
+                            onPress={() => setInvoiceModalAppt(appt)}
+                          >
+                            <Text style={[styles.apptActionSolidText, { color: '#FFFFFF', fontWeight: '700' }]}>
+                              {appt.invoice?.paymentStatus === 'PAID'
+                                ? 'Hóa đơn (Đã TT)'
+                                : 'Thanh toán QR'}
+                            </Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={[styles.apptActionSolidBtn, { backgroundColor: '#F59E0B' }]}
+                            onPress={() => {
+                              if (onOpenReview) {
+                                onOpenReview(appt);
+                              } else {
+                                toast.success(
+                                  `Cảm ơn bạn đã sử dụng dịch vụ cùng ${appt.staffName}!`,
+                                  'Đánh giá nhân viên',
+                                );
+                              }
+                            }}
+                          >
+                            <Text style={[styles.apptActionSolidText, { color: '#000000', fontWeight: '800' }]}>
+                              ★ Đánh giá
+                            </Text>
+                          </TouchableOpacity>
+                        </>
                       ) : null}
                     </View>
                   </TouchableOpacity>
@@ -1743,6 +1784,14 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
         {viewMode === 'success' && renderBookingSuccess()}
         {viewMode === 'my_appointments' && renderMyAppointments()}
       </ScrollView>
+
+      {/* Customer Invoice & VietQR Payment Modal */}
+      <CustomerInvoiceModal
+        visible={invoiceModalAppt !== null}
+        appointment={invoiceModalAppt}
+        onClose={() => setInvoiceModalAppt(null)}
+        onOpenReview={onOpenReview}
+      />
     </View>
   );
 };

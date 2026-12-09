@@ -13,7 +13,9 @@ import { Staff } from '../staffs/entities/staff.entity';
 import { Customer } from '../customers/entities/customer.entity';
 import { WorkSchedule } from '../work-schedules/entities/work-schedule.entity';
 import { User } from '../users/entities/user.entity';
+import { Invoice } from '../invoices/entities/invoice.entity';
 import { AppointmentStatus } from '../common/enums/appointment-status.enum';
+import { PaymentStatus } from '../common/enums/payment-status.enum';
 import { WorkScheduleStatus } from '../common/enums/work-schedule-status.enum';
 import { UserRole } from '../common/enums/user-role.enum';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
@@ -71,6 +73,8 @@ export class AppointmentsService {
     private readonly workScheduleRepository: Repository<WorkSchedule>,
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    @InjectRepository(Invoice)
+    private readonly invoiceRepository: Repository<Invoice>,
     private readonly staffsService: StaffsService,
     private readonly dataSource: DataSource,
   ) {}
@@ -726,19 +730,40 @@ export class AppointmentsService {
       [AppointmentStatus.CONFIRMED]: 'Đã xác nhận',
       [AppointmentStatus.COMPLETED]: 'Hoàn thành',
       [AppointmentStatus.CANCELLED]: 'Đã hủy',
+      [AppointmentStatus.NO_SHOW]: 'Không đến',
     };
+
+    const invoiceObj = appt.invoice
+      ? {
+          id: String(appt.invoice.id),
+          subtotal: subtotalPrice,
+          discount: Math.max(0, subtotalPrice - Number(appt.invoice.amount || 0)),
+          amount: Number(appt.invoice.amount || 0),
+          paymentStatus: appt.invoice.paymentStatus,
+          paidAt: appt.invoice.paidAt,
+          payments: (appt.invoice.payments || []).map((p) => ({
+            id: String(p.id),
+            amount: Number(p.amount || 0),
+            paymentMethod: p.paymentMethod,
+            transactionCode: p.transactionCode || null,
+          })),
+        }
+      : null;
 
     return {
       id: String(appt.id),
       bookingCode,
       customerId: String(appt.customerId),
-      customerName: appt.customer?.user?.fullName || 'Nguyễn Thị Mai',
+      customerName: appt.customer?.user?.fullName || 'Khách hàng',
       staffId: String(appt.staffId),
       staffName: appt.staff?.user?.fullName || `Stylist #${appt.staffId}`,
       staffRole: appt.staff?.bio?.split('·')[0]?.trim() || 'Stylist cao cấp',
       staffRating: Number(appt.staff?.ratingAvg ?? 4.9),
       hairStyleId: appt.hairStyleId ? String(appt.hairStyleId) : null,
       hairStyleName: appt.hairStyle?.name || null,
+      aiTryOnResultId: appt.aiTryOnResultId ? String(appt.aiTryOnResultId) : null,
+      aiTryOnResultImageUrl: appt.aiTryOnResult?.resultImageUrl || null,
+      consultationNote: appt.consultationNote || '',
       appointmentDate: apptDateStr,
       startTime: String(appt.startTime || '09:00').slice(0, 5),
       endTime: String(appt.endTime || '10:00').slice(0, 5),
@@ -750,7 +775,8 @@ export class AppointmentsService {
       statusLabel: statusLabelMap[appt.status] || 'Chờ xác nhận',
       isNotificationRead: Boolean((appt as any).isNotificationRead),
       services,
-      note: note || '',
+      invoice: invoiceObj,
+      note: note || appt.consultationNote || '',
       location: 'Hair Salon · 123 Nguyễn Huệ, Q.1',
       createdAt: appt.createdAt,
     };
@@ -774,6 +800,9 @@ export class AppointmentsService {
         'appointmentDetails',
         'appointmentDetails.service',
         'hairStyle',
+        'aiTryOnResult',
+        'invoice',
+        'invoice.payments',
       ],
     });
 
@@ -819,6 +848,9 @@ export class AppointmentsService {
         'appointmentDetails',
         'appointmentDetails.service',
         'hairStyle',
+        'aiTryOnResult',
+        'invoice',
+        'invoice.payments',
       ],
       order: {
         appointmentDate: 'DESC',
@@ -904,6 +936,22 @@ export class AppointmentsService {
     appt.status = status;
     await this.appointmentRepository.save(appt);
 
+    // Cách 1: Tự động sinh hóa đơn UNPAID ngay khi lịch hẹn hoàn thành (nếu chưa có)
+    if (status === AppointmentStatus.COMPLETED) {
+      const existingInv = await this.invoiceRepository.findOne({
+        where: { appointmentId: String(appt.id) },
+      });
+      if (!existingInv) {
+        const autoInv = this.invoiceRepository.create({
+          appointmentId: String(appt.id),
+          amount: Math.max(0, Number(appt.totalPrice || 0)),
+          paymentStatus: PaymentStatus.UNPAID,
+          paidAt: null,
+        });
+        await this.invoiceRepository.save(autoInv);
+      }
+    }
+
     return this.formatAppointmentResponse(id);
   }
 
@@ -950,5 +998,118 @@ export class AppointmentsService {
       updatedCount: result.affected ?? 0,
       isNotificationRead: true,
     };
+  }
+
+  /**
+   * Nhân viên / Admin tư vấn tại quán & chốt lại kiểu tóc, danh sách dịch vụ thực tế, ghi chú tư vấn
+   * Chỉ áp dụng khi lịch hẹn đang ở trạng thái PENDING hoặc CONFIRMED và chưa xuất hóa đơn
+   */
+  async updateConsultationServices(
+    id: string,
+    payload: {
+      hairStyleId?: string | null;
+      serviceIds?: string[];
+      consultationNote?: string;
+      aiTryOnResultId?: string | null;
+    },
+  ) {
+    if (!/^\d+$/.test(id)) {
+      throw new BadRequestException(`ID lịch hẹn "${id}" không hợp lệ.`);
+    }
+
+    const appt = await this.appointmentRepository.findOne({
+      where: { id },
+      relations: ['invoice', 'appointmentDetails'],
+    });
+
+    if (!appt) {
+      throw new NotFoundException(`Lịch hẹn với ID "${id}" không tồn tại.`);
+    }
+
+    if (
+      appt.status !== AppointmentStatus.PENDING &&
+      appt.status !== AppointmentStatus.CONFIRMED
+    ) {
+      throw new BadRequestException(
+        'Chỉ có thể tư vấn & chốt lại dịch vụ khi lịch hẹn đang Chờ xác nhận hoặc Đã xác nhận.',
+      );
+    }
+
+    if (appt.invoice) {
+      throw new BadRequestException(
+        'Lịch hẹn đã có hóa đơn nên không thể thay đổi danh sách dịch vụ.',
+      );
+    }
+
+    const cleanServiceIds = Array.from(
+      new Set(
+        (payload.serviceIds || [])
+          .map((sid) => String(sid).trim())
+          .filter((sid) => /^\d+$/.test(sid)),
+      ),
+    );
+
+    if (cleanServiceIds.length === 0) {
+      throw new BadRequestException(
+        'Vui lòng chọn ít nhất một dịch vụ để chốt cho khách hàng.',
+      );
+    }
+
+    const selectedServices = await this.serviceRepository.find({
+      where: { id: In(cleanServiceIds) },
+    });
+
+    if (selectedServices.length === 0) {
+      throw new BadRequestException('Không tìm thấy dịch vụ hợp lệ trong hệ thống.');
+    }
+
+    const totalDuration = selectedServices.reduce(
+      (sum, svc) => sum + Number(svc.durationMinutes || 45),
+      0,
+    );
+    const newTotalPrice = selectedServices.reduce(
+      (sum, svc) => sum + Number(svc.price || 0),
+      0,
+    );
+
+    const startMins = this.timeToMinutes(appt.startTime);
+    const clampedEndMins = Math.min(23 * 60 + 55, startMins + Math.max(30, totalDuration));
+    const endH = String(Math.floor(clampedEndMins / 60)).padStart(2, '0');
+    const endM = String(clampedEndMins % 60).padStart(2, '0');
+    appt.endTime = `${endH}:${endM}:00`;
+    appt.totalPrice = newTotalPrice;
+
+    if (payload.hairStyleId !== undefined) {
+      appt.hairStyleId =
+        payload.hairStyleId && /^\d+$/.test(String(payload.hairStyleId))
+          ? String(payload.hairStyleId)
+          : null;
+    }
+
+    if (payload.consultationNote !== undefined) {
+      appt.consultationNote = payload.consultationNote.trim() || null;
+    }
+
+    if (payload.aiTryOnResultId !== undefined) {
+      appt.aiTryOnResultId =
+        payload.aiTryOnResultId && /^\d+$/.test(String(payload.aiTryOnResultId))
+          ? String(payload.aiTryOnResultId)
+          : null;
+    }
+
+    await this.appointmentRepository.save(appt);
+
+    // Ghi đè lại danh sách appointment_details theo dịch vụ đã chốt thực tế
+    await this.appointmentDetailRepository.delete({ appointmentId: id });
+    const newDetails = selectedServices.map((svc) =>
+      this.appointmentDetailRepository.create({
+        appointmentId: id,
+        serviceId: String(svc.id),
+        priceAtBooking: Number(svc.price || 0),
+      }),
+    );
+    await this.appointmentDetailRepository.save(newDetails);
+
+    return this.formatAppointmentResponse(id);
   }
 }
