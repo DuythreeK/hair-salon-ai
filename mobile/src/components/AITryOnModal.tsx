@@ -51,9 +51,18 @@ interface AITryOnModalProps {
   visible: boolean;
   hairStyle: HairStyleItem | null;
   initialViewMode?: 'try_on' | 'saved_results';
+  isLoggedIn?: boolean;
+  /** Chế độ tư vấn tại quán (Nhân viên / Admin): ẩn nút Lưu / Đã lưu, đổi nút Đặt lịch thành Chọn dịch vụ */
+  consultationMode?: boolean;
   onClose: () => void;
   onBookNow: (hairStyle: HairStyleItem, suggestedServiceName?: string) => void;
+  onSelectConsultationResult?: (
+    hairStyle: HairStyleItem,
+    customOptions: Record<string, string>,
+    result: AITryOnResultRecord | null,
+  ) => void;
   onResultSaved?: (record: AITryOnResultRecord) => void;
+  onRequireLogin?: (featureName: string) => void;
 }
 
 type TryOnStep = 1 | 2 | 3;
@@ -139,9 +148,13 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
   visible,
   hairStyle,
   initialViewMode = 'try_on',
+  isLoggedIn = true,
+  consultationMode = false,
   onClose,
   onBookNow,
+  onSelectConsultationResult,
   onResultSaved,
+  onRequireLogin,
 }) => {
   const toast = useToast();
   const dialog = useDialog();
@@ -523,6 +536,14 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
 
   // Lưu kết quả thử tóc vào hồ sơ cá nhân
   const handleSaveCurrentResult = async () => {
+    if (!isLoggedIn) {
+      if (onRequireLogin) {
+        onRequireLogin('lưu kết quả thử kiểu tóc');
+      } else {
+        toast.warning('Vui lòng đăng nhập để lưu kết quả thử kiểu tóc.', 'Yêu cầu đăng nhập');
+      }
+      return;
+    }
     if (!tryOnResult || isSavingResult || tryOnResult.isSaved) return;
     setIsSavingResult(true);
     try {
@@ -1314,76 +1335,119 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
           </View>
         </View>
 
-        {/* Cụm 4 nút hành động chuẩn ảnh 22_ai_thu_toc_ket_qua.png */}
-        <View style={styles.resultActionsGrid}>
-          <TouchableOpacity
-            style={[
-              styles.primaryActionBtn,
-              (isSavingResult || tryOnResult.isSaved) && styles.savedActionBtn,
-            ]}
-            disabled={isSavingResult || tryOnResult.isSaved}
-            onPress={handleSaveCurrentResult}
-            activeOpacity={0.85}
-          >
-            <View style={styles.btnContentRow}>
-              <AppIcon
-                name={tryOnResult.isSaved ? 'check' : 'bookmark'}
-                size={14}
-                color="#FFFFFF"
-              />
-              <Text style={styles.primaryActionBtnText}>
-                {tryOnResult.isSaved
-                  ? 'Đã lưu kết quả'
-                  : isSavingResult
-                  ? 'Đang lưu...'
-                  : 'Lưu kết quả'}
-              </Text>
-            </View>
-          </TouchableOpacity>
+        {/* Cụm nút hành động kết quả AI */}
+        {consultationMode ? (
+          <View style={styles.resultActionsGrid}>
+            <TouchableOpacity
+              style={styles.secondaryActionBtn}
+              onPress={() => {
+                setAiErrorBanner(null);
+                setStep(2);
+              }}
+              activeOpacity={0.8}
+            >
+              <View style={styles.btnContentRow}>
+                <AppIcon name="refresh" size={14} color="#CBD5E1" />
+                <Text style={styles.secondaryActionBtnText}>Thử kiểu khác</Text>
+              </View>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.secondaryActionBtn}
-            onPress={() => {
-              setAiErrorBanner(null);
-              setStep(2);
-            }}
-            activeOpacity={0.8}
-          >
-            <View style={styles.btnContentRow}>
-              <AppIcon name="refresh" size={14} color="#CBD5E1" />
-              <Text style={styles.secondaryActionBtnText}>Thử kiểu khác</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
+            <TouchableOpacity
+              style={styles.primaryActionBtn}
+              onPress={() => {
+                const resolved =
+                  chosenHairStyle || hairStyle || hairStylesList[0] || MOCK_HAIRSTYLES[0];
+                if (onSelectConsultationResult) {
+                  onSelectConsultationResult(resolved, customOptions, tryOnResult);
+                } else {
+                  handleBookWithHairStyle(resolved, tryOnResult);
+                }
+              }}
+              activeOpacity={0.85}
+            >
+              <View style={styles.btnContentRow}>
+                <AppIcon name="scissors" size={14} color="#FFFFFF" />
+                <Text style={styles.primaryActionBtnText}>Chọn dịch vụ</Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <>
+            <View style={styles.resultActionsGrid}>
+              <TouchableOpacity
+                style={[
+                  styles.primaryActionBtn,
+                  (isSavingResult || tryOnResult.isSaved) && styles.savedActionBtn,
+                ]}
+                disabled={isSavingResult || tryOnResult.isSaved}
+                onPress={handleSaveCurrentResult}
+                activeOpacity={0.85}
+              >
+                <View style={styles.btnContentRow}>
+                  <AppIcon
+                    name={tryOnResult.isSaved ? 'check' : 'bookmark'}
+                    size={14}
+                    color="#FFFFFF"
+                  />
+                  <Text style={styles.primaryActionBtnText}>
+                    {tryOnResult.isSaved
+                      ? 'Đã lưu kết quả'
+                      : isSavingResult
+                      ? 'Đang lưu...'
+                      : 'Lưu kết quả'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
 
-        <View style={styles.resultActionsGrid}>
-          <TouchableOpacity
-            style={styles.secondaryActionBtn}
-            onPress={() => {
-              setScreenMode('saved_list');
-              loadHistory();
-            }}
-            activeOpacity={0.8}
-          >
-            <View style={styles.btnContentRow}>
-              <AppIcon name="bookmark" size={14} color="#CBD5E1" />
-              <Text style={styles.secondaryActionBtnText}>Kết quả đã lưu</Text>
+              <TouchableOpacity
+                style={styles.secondaryActionBtn}
+                onPress={() => {
+                  setAiErrorBanner(null);
+                  setStep(2);
+                }}
+                activeOpacity={0.8}
+              >
+                <View style={styles.btnContentRow}>
+                  <AppIcon name="refresh" size={14} color="#CBD5E1" />
+                  <Text style={styles.secondaryActionBtnText}>Thử kiểu khác</Text>
+                </View>
+              </TouchableOpacity>
             </View>
-          </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.primaryActionBtn}
-            onPress={() =>
-              handleBookWithHairStyle(chosenHairStyle, tryOnResult)
-            }
-            activeOpacity={0.85}
-          >
-            <View style={styles.btnContentRow}>
-              <AppIcon name="calendar" size={14} color="#FFFFFF" />
-              <Text style={styles.primaryActionBtnText}>Đặt lịch kiểu này</Text>
+            <View style={styles.resultActionsGrid}>
+              <TouchableOpacity
+                style={styles.secondaryActionBtn}
+                onPress={() => {
+                  if (!isLoggedIn && onRequireLogin) {
+                    onRequireLogin('xem kết quả thử tóc đã lưu');
+                    return;
+                  }
+                  setScreenMode('saved_list');
+                  loadHistory();
+                }}
+                activeOpacity={0.8}
+              >
+                <View style={styles.btnContentRow}>
+                  <AppIcon name="bookmark" size={14} color="#CBD5E1" />
+                  <Text style={styles.secondaryActionBtnText}>Kết quả đã lưu</Text>
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.primaryActionBtn}
+                onPress={() =>
+                  handleBookWithHairStyle(chosenHairStyle, tryOnResult)
+                }
+                activeOpacity={0.85}
+              >
+                <View style={styles.btnContentRow}>
+                  <AppIcon name="calendar" size={14} color="#FFFFFF" />
+                  <Text style={styles.primaryActionBtnText}>Đặt lịch kiểu này</Text>
+                </View>
+              </TouchableOpacity>
             </View>
-          </TouchableOpacity>
-        </View>
+          </>
+        )}
       </View>
     );
   };
@@ -1539,28 +1603,38 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
             <Text style={styles.navBackIcon}>‹</Text>
           </TouchableOpacity>
 
-          <Text style={styles.topNavTitle}>AI thử tóc</Text>
+          <Text style={styles.topNavTitle}>
+            {consultationMode ? 'Tư vấn AI tại quán' : 'AI thử tóc'}
+          </Text>
 
-          <TouchableOpacity
-            style={[
-              styles.navHistoryBtn,
-              screenMode === 'saved_list' && styles.navHistoryBtnActive,
-            ]}
-            disabled={isProcessingAI}
-            onPress={() => {
-              if (screenMode === 'saved_list') {
-                setScreenMode('wizard');
-              } else {
-                setScreenMode('saved_list');
-                loadHistory();
-              }
-            }}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.navHistoryBtnText}>
-              {screenMode === 'saved_list' ? 'Thử tóc' : 'Đã lưu'}
-            </Text>
-          </TouchableOpacity>
+          {consultationMode ? (
+            <View style={{ width: 64 }} />
+          ) : (
+            <TouchableOpacity
+              style={[
+                styles.navHistoryBtn,
+                screenMode === 'saved_list' && styles.navHistoryBtnActive,
+              ]}
+              disabled={isProcessingAI}
+              onPress={() => {
+                if (screenMode === 'saved_list') {
+                  setScreenMode('wizard');
+                } else {
+                  if (!isLoggedIn && onRequireLogin) {
+                    onRequireLogin('xem kết quả thử tóc đã lưu');
+                    return;
+                  }
+                  setScreenMode('saved_list');
+                  loadHistory();
+                }
+              }}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.navHistoryBtnText}>
+                {screenMode === 'saved_list' ? 'Thử tóc' : 'Đã lưu'}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         <ScrollView

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import axios from 'axios';
 import { AuthUser } from '../types/auth';
+import { HairStyleItem } from '../types/hairstyle';
 import { AppointmentRecord, AppointmentStatusType } from '../types/booking';
 import {
   fetchStaffAppointmentsApi,
@@ -20,6 +21,11 @@ import {
 import { API_BASE_URL } from '../services/api';
 import { StaffAvatar } from '../components/StaffAvatar';
 import { AppIcon } from '../components/AppIcon';
+import {
+  ConsultationAIContext,
+  ConsultationModal,
+} from '../components/ConsultationModal';
+import { AITryOnResultRecord } from '../types/hairstyle';
 import { useToast } from '../components/Toast';
 import { useCustomDialog } from '../components/CustomDialog';
 
@@ -29,6 +35,14 @@ interface StaffAppointmentsScreenProps {
   onNotificationPress?: () => void;
   hasUnreadNotifications?: boolean;
   onSwitchToCustomerRole?: () => void;
+  onOpenAITryOn?: (hairStyle?: HairStyleItem | null) => void;
+  pendingAIResult?: {
+    hairStyle: HairStyleItem;
+    customOptions: Record<string, string>;
+    result: AITryOnResultRecord | null;
+    nonce: number;
+  } | null;
+  onConsumeAIResult?: () => void;
 }
 
 type StatusFilter = 'all' | 'PENDING' | 'CONFIRMED' | 'COMPLETED';
@@ -49,11 +63,36 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
   onNotificationPress,
   hasUnreadNotifications = false,
   onSwitchToCustomerRole,
+  onOpenAITryOn,
+  pendingAIResult,
+  onConsumeAIResult,
 }) => {
   const toast = useToast();
   const dialog = useCustomDialog();
 
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([]);
+  const [consultTarget, setConsultTarget] = useState<AppointmentRecord | null>(
+    null,
+  );
+  const [lastConsultAppt, setLastConsultAppt] =
+    useState<AppointmentRecord | null>(null);
+  const [consultAIContext, setConsultAIContext] =
+    useState<ConsultationAIContext | null>(null);
+
+  useEffect(() => {
+    if (!pendingAIResult) return;
+    const targetAppt = lastConsultAppt || appointments.find((a) => a.status === 'CONFIRMED') || null;
+    if (targetAppt) {
+      setConsultAIContext({
+        hairStyleId: String(pendingAIResult.hairStyle.id),
+        customOptions: pendingAIResult.customOptions,
+        aiTryOnResultId: pendingAIResult.result?.id || null,
+        aiTryOnResultImageUrl: pendingAIResult.result?.resultImageUrl || null,
+      });
+      setConsultTarget(targetAppt);
+    }
+    if (onConsumeAIResult) onConsumeAIResult();
+  }, [pendingAIResult, lastConsultAppt, appointments, onConsumeAIResult]);
   const [salonStaffs, setSalonStaffs] =
     useState<StaffFilterOption[]>(DEFAULT_STAFF_FILTER);
   const [loading, setLoading] = useState<boolean>(true);
@@ -226,7 +265,15 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
           color: '#34D399',
           label: 'Đã hoàn thành',
         };
+      case 'NO_SHOW':
+        return {
+          bg: '#3B2314',
+          border: '#F97316',
+          color: '#FB923C',
+          label: 'Không đến',
+        };
       case 'CANCELLED':
+      default:
         return {
           bg: '#33141B',
           border: '#EF4444',
@@ -575,6 +622,27 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
                       </View>
                     ) : null}
 
+                    {(() => {
+                      const svcSubtotal = (appt.services || []).reduce(
+                        (sum, s) => sum + Number(s.price || 0),
+                        0,
+                      );
+                      const discountAmt = Math.max(
+                        0,
+                        svcSubtotal - Number(appt.totalPrice || 0),
+                      );
+                      return discountAmt > 0 ? (
+                        <View style={styles.discountRow}>
+                          <Text style={styles.discountLabel}>
+                            Ưu đãi VIP (10%):
+                          </Text>
+                          <Text style={styles.discountValue}>
+                            -{discountAmt.toLocaleString('vi-VN')}đ
+                          </Text>
+                        </View>
+                      ) : null;
+                    })()}
+
                     <View style={styles.totalRow}>
                       <Text style={styles.totalLabel}>Tổng tiền:</Text>
                       <Text style={styles.totalPrice}>
@@ -608,25 +676,42 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
                     )}
 
                     {appt.status === 'CONFIRMED' && (
-                      <TouchableOpacity
-                        style={[
-                          styles.completeBtn,
-                          isActionLoading && styles.btnDisabled,
-                        ]}
-                        activeOpacity={0.8}
-                        disabled={isActionLoading}
-                        onPress={() => handleCompleteAppointment(appt)}
-                      >
-                        {isActionLoading ? (
-                          <ActivityIndicator size="small" color="#FFFFFF" />
-                        ) : (
-                          <>
-                            <Text style={styles.completeBtnText}>
-                              ✔ Tích đã hoàn thành lịch
-                            </Text>
-                          </>
-                        )}
-                      </TouchableOpacity>
+                      <View style={{ flex: 1, gap: 8 }}>
+                        <TouchableOpacity
+                          style={styles.consultBtn}
+                          activeOpacity={0.8}
+                          disabled={isActionLoading}
+                          onPress={() => {
+                            setConsultAIContext(null);
+                            setLastConsultAppt(appt);
+                            setConsultTarget(appt);
+                          }}
+                        >
+                          <AppIcon name="sparkle" size={14} color="#38BDF8" />
+                          <Text style={styles.consultBtnText}>
+                            Tư vấn & Chốt dịch vụ (AI)
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[
+                            styles.completeBtn,
+                            isActionLoading && styles.btnDisabled,
+                          ]}
+                          activeOpacity={0.8}
+                          disabled={isActionLoading}
+                          onPress={() => handleCompleteAppointment(appt)}
+                        >
+                          {isActionLoading ? (
+                            <ActivityIndicator size="small" color="#FFFFFF" />
+                          ) : (
+                            <>
+                              <Text style={styles.completeBtnText}>
+                                ✔ Tích đã hoàn thành lịch
+                              </Text>
+                            </>
+                          )}
+                        </TouchableOpacity>
+                      </View>
                     )}
 
                     {appt.status === 'COMPLETED' && (
@@ -643,6 +728,21 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
           )}
         </View>
       </ScrollView>
+
+      <ConsultationModal
+        visible={consultTarget !== null}
+        appointment={consultTarget}
+        aiContext={consultAIContext}
+        onClose={() => setConsultTarget(null)}
+        onSaved={() => {
+          setConsultAIContext(null);
+          loadAppointments();
+        }}
+        onOpenAITryOn={(hs) => {
+          if (consultTarget) setLastConsultAppt(consultTarget);
+          if (onOpenAITryOn) onOpenAITryOn(hs);
+        }}
+      />
     </View>
   );
 };
@@ -651,6 +751,37 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#050B17',
+  },
+  consultBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+    borderRadius: 12,
+    backgroundColor: 'rgba(56, 189, 248, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.45)',
+  },
+  consultBtnText: {
+    color: '#38BDF8',
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  discountRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 6,
+  },
+  discountLabel: {
+    color: '#94A3B8',
+    fontSize: 12.5,
+  },
+  discountValue: {
+    color: '#F87171',
+    fontSize: 12.5,
+    fontWeight: '700',
   },
   header: {
     flexDirection: 'row',

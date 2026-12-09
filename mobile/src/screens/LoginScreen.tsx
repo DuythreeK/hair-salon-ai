@@ -11,7 +11,6 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { HairstyleAvatar } from '../components/HairstyleAvatar';
 import { FloatingBookingButton } from '../components/FloatingBookingButton';
 import { AppIcon } from '../components/AppIcon';
 import { loginApi } from '../services/authApi';
@@ -100,9 +99,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Top Illustration Card */}
+        {/* Top Salon Brand Emblem (thay cho avatar khi chưa đăng nhập) */}
         <View style={styles.illustrationBox}>
-          <HairstyleAvatar type="bob_ngan" size={130} />
+          <View style={styles.brandOuterRing}>
+            <View style={styles.brandInnerCircle}>
+              <AppIcon name="scissors" size={38} color="#38BDF8" />
+            </View>
+            <View style={styles.brandAccentBadge}>
+              <AppIcon name="sparkle" size={14} color="#FBBF24" />
+            </View>
+          </View>
+          <Text style={styles.brandCaption}>SALON HAIR STUDIO</Text>
         </View>
 
         {/* Form Card */}
@@ -267,6 +274,47 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
     overflow: 'hidden',
+  },
+  brandOuterRing: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: 'rgba(56, 189, 248, 0.08)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(56, 189, 248, 0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  brandInnerCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#0A1527',
+    borderWidth: 1.5,
+    borderColor: '#1E3A5F',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandAccentBadge: {
+    position: 'absolute',
+    right: 2,
+    bottom: 2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#111827',
+    borderWidth: 1.5,
+    borderColor: 'rgba(251, 191, 36, 0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandCaption: {
+    marginTop: 12,
+    color: '#94A3B8',
+    fontSize: 11.5,
+    fontWeight: '800',
+    letterSpacing: 2.2,
   },
   card: {
     backgroundColor: '#101C31',
