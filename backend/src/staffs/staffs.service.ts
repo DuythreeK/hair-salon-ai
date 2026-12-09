@@ -545,7 +545,13 @@ export class StaffsService implements OnModuleInit {
         tags: Array.isArray((r as any).tags) ? (r as any).tags : [],
         comment: r.comment || '',
         createdAt: r.createdAt
-          ? new Date(r.createdAt).toISOString().slice(0, 10)
+          ? (() => {
+              const vn = new Date(new Date(r.createdAt).getTime() + 7 * 3600000);
+              const pad = (n: number) => String(n).padStart(2, '0');
+              return `${vn.getUTCFullYear()}-${pad(vn.getUTCMonth() + 1)}-${pad(
+                vn.getUTCDate(),
+              )}`;
+            })()
           : '',
       })),
     };

@@ -1030,13 +1030,27 @@ export class AdminService {
       return d >= startStr && d <= todayStr;
     };
 
+    const toVnDateStr = (input?: Date | string | null): string => {
+      if (!input) return '';
+      if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.trim())) {
+        return input.trim();
+      }
+      const d = new Date(input);
+      if (Number.isNaN(d.getTime())) return String(input).slice(0, 10);
+      const vn = new Date(d.getTime() + 7 * 3600000);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${vn.getUTCFullYear()}-${pad(vn.getUTCMonth() + 1)}-${pad(
+        vn.getUTCDate(),
+      )}`;
+    };
+
     const filteredAppts = appointments.filter((a) =>
       inRangeDate(a.appointmentDate),
     );
 
     const filteredInvoices = invoices.filter((inv) => {
       const refDate = inv.paidAt
-        ? new Date(inv.paidAt).toISOString().slice(0, 10)
+        ? toVnDateStr(inv.paidAt)
         : inv.appointment?.appointmentDate;
       return inRangeDate(refDate);
     });
@@ -1061,7 +1075,7 @@ export class AdminService {
     const seriesMap = new Map<string, { label: string; amount: number; count: number }>();
     for (const inv of paidInvoices) {
       const d = inv.paidAt
-        ? new Date(inv.paidAt).toISOString().slice(0, 10)
+        ? toVnDateStr(inv.paidAt)
         : String(inv.appointment?.appointmentDate || todayStr).slice(0, 10);
       const label = `${d.slice(8, 10)}/${d.slice(5, 7)}`;
       const entry = seriesMap.get(d) || { label, amount: 0, count: 0 };
@@ -1099,7 +1113,7 @@ export class AdminService {
     // Khách hàng mới trong khoảng thời gian
     const newCustomersCount = customers.filter((c) => {
       if (!c.user?.createdAt) return false;
-      return inRangeDate(new Date(c.user.createdAt).toISOString().slice(0, 10));
+      return inRangeDate(toVnDateStr(c.user.createdAt));
     }).length;
 
     // Top dịch vụ được chọn nhiều
