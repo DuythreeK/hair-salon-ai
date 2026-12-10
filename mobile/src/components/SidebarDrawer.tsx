@@ -34,7 +34,12 @@ export type SidebarNavTarget =
   | 'admin_appointments'
   | 'admin_schedules'
   | 'admin_invoices'
-  | 'admin_customers';
+  | 'admin_customers'
+  | 'admin_staffs'
+  | 'admin_hairstyles'
+  | 'admin_services'
+  | 'admin_skills'
+  | 'admin_reviews';
 
 interface SidebarDrawerProps {
   visible: boolean;
@@ -392,6 +397,41 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                     subLabel: 'Hồ sơ, lịch sử & khóa tài khoản',
                     iconName: 'users',
                     defaultIconColor: '#F59E0B',
+                  },
+                  {
+                    key: 'admin_staffs',
+                    label: 'Quản lý nhân viên',
+                    subLabel: 'Tài khoản, chuyên môn & chứng chỉ',
+                    iconName: 'user',
+                    defaultIconColor: '#38BDF8',
+                  },
+                  {
+                    key: 'admin_hairstyles',
+                    label: 'Quản lý kiểu tóc',
+                    subLabel: 'Mẫu tóc, ảnh AI thử & dịch vụ',
+                    iconName: 'sparkle',
+                    defaultIconColor: '#EC4899',
+                  },
+                  {
+                    key: 'admin_services',
+                    label: 'Quản lý dịch vụ & giá',
+                    subLabel: 'Danh mục, bảng giá & lịch sử giá',
+                    iconName: 'scissors',
+                    defaultIconColor: '#14B8A6',
+                  },
+                  {
+                    key: 'admin_skills',
+                    label: 'Kỹ năng nhân viên',
+                    subLabel: 'Gán nhanh thợ theo kiểu & dịch vụ',
+                    iconName: 'check',
+                    defaultIconColor: '#A78BFA',
+                  },
+                  {
+                    key: 'admin_reviews',
+                    label: 'Quản lý đánh giá',
+                    subLabel: 'Lọc sao, thống kê TB & ẩn vi phạm',
+                    iconText: '★',
+                    defaultIconColor: '#FBBF24',
                   },
                 ] as SidebarMenuItemConfig[])
               : user?.role === 'STAFF'
