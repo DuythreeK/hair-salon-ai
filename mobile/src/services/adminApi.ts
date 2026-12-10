@@ -443,3 +443,457 @@ export async function fetchAdminDashboardStatsApi(
     throw new Error(extractErrorMessage(err, 'Không thể tải thống kê doanh thu.'));
   }
 }
+
+// =========================================================================
+// #36: QUẢN LÝ NHÂN VIÊN & THÔNG TIN CHUYÊN MÔN
+// =========================================================================
+export interface AdminStaffItem {
+  id: string;
+  userId: string;
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  avatarUrl: string | null;
+  title: string;
+  bio: string;
+  specialty: string;
+  certificates: string;
+  experienceYears: number;
+  ratingAvg: number;
+  isActive: boolean;
+  skillCount?: number;
+}
+
+export async function fetchAdminStaffsApi(params?: {
+  search?: string;
+  isActive?: string;
+}): Promise<AdminStaffItem[]> {
+  try {
+    const res = await axios.get(`${API_BASE_URL}/admin/staffs`, {
+      params,
+      timeout: 5000,
+    });
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải danh sách nhân viên.'));
+  }
+}
+
+export async function createAdminStaffApi(payload: {
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  password?: string;
+  avatarUrl?: string;
+  title?: string;
+  experienceYears?: number;
+  bio?: string;
+  specialty?: string;
+  certificates?: string;
+}): Promise<AdminStaffItem> {
+  try {
+    const res = await axios.post(`${API_BASE_URL}/admin/staffs`, payload, {
+      timeout: 5000,
+    });
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tạo nhân viên mới.'));
+  }
+}
+
+export async function updateAdminStaffApi(
+  id: string,
+  payload: {
+    fullName?: string;
+    phoneNumber?: string;
+    avatarUrl?: string;
+    title?: string;
+    experienceYears?: number;
+    bio?: string;
+    specialty?: string;
+    certificates?: string;
+  },
+): Promise<AdminStaffItem> {
+  try {
+    const res = await axios.patch(`${API_BASE_URL}/admin/staffs/${id}`, payload, {
+      timeout: 5000,
+    });
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể cập nhật nhân viên.'));
+  }
+}
+
+export async function toggleAdminStaffStatusApi(
+  id: string,
+  isActive: boolean,
+): Promise<{ id: string; isActive: boolean; message: string }> {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/staffs/${id}/status`,
+      { isActive },
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể cập nhật trạng thái nhân viên.'));
+  }
+}
+
+// =========================================================================
+// #37: QUẢN LÝ KIỂU TÓC
+// =========================================================================
+export interface AdminHairStyleItem {
+  id: string;
+  name: string;
+  genderCategory: 'MALE' | 'FEMALE' | 'UNISEX';
+  styleType: string;
+  lengthCategory: string;
+  description: string;
+  imageUrl: string;
+  relatedServiceIds: string[];
+  relatedServiceNames?: string[];
+  isActive: boolean;
+}
+
+export async function fetchAdminHairStylesApi(params?: {
+  search?: string;
+  genderCategory?: string;
+  lengthCategory?: string;
+  isActive?: string;
+}): Promise<AdminHairStyleItem[]> {
+  try {
+    const res = await axios.get(`${API_BASE_URL}/admin/hair-styles`, {
+      params,
+      timeout: 5000,
+    });
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải danh sách kiểu tóc.'));
+  }
+}
+
+export async function createAdminHairStyleApi(payload: {
+  name: string;
+  genderCategory?: 'MALE' | 'FEMALE' | 'UNISEX';
+  styleType?: string;
+  lengthCategory?: string;
+  description?: string;
+  imageUrl?: string;
+  relatedServiceIds?: string[];
+}): Promise<AdminHairStyleItem> {
+  try {
+    const res = await axios.post(`${API_BASE_URL}/admin/hair-styles`, payload, {
+      timeout: 5000,
+    });
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể thêm kiểu tóc.'));
+  }
+}
+
+export async function updateAdminHairStyleApi(
+  id: string,
+  payload: {
+    name?: string;
+    genderCategory?: 'MALE' | 'FEMALE' | 'UNISEX';
+    styleType?: string;
+    lengthCategory?: string;
+    description?: string;
+    imageUrl?: string;
+    relatedServiceIds?: string[];
+  },
+): Promise<AdminHairStyleItem> {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/hair-styles/${id}`,
+      payload,
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể cập nhật kiểu tóc.'));
+  }
+}
+
+export async function toggleAdminHairStyleStatusApi(
+  id: string,
+  isActive: boolean,
+): Promise<{ id: string; isActive: boolean; message: string }> {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/hair-styles/${id}/status`,
+      { isActive },
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể cập nhật trạng thái kiểu tóc.'));
+  }
+}
+
+// =========================================================================
+// #38: QUẢN LÝ DỊCH VỤ & BẢNG GIÁ
+// =========================================================================
+export interface AdminServiceItem {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  price: number;
+  durationMinutes: number;
+  imageUrl: string | null;
+  isAvailable: boolean;
+  ratingAvg?: number;
+  reviewCount?: number;
+}
+
+export interface AdminServicePriceHistoryItem {
+  id: string;
+  serviceId: string;
+  oldPrice: number;
+  newPrice: number;
+  note: string;
+  changedAt: string;
+}
+
+export async function fetchAdminServicesApi(params?: {
+  search?: string;
+  category?: string;
+  isAvailable?: string;
+}): Promise<AdminServiceItem[]> {
+  try {
+    const res = await axios.get(`${API_BASE_URL}/admin/services`, {
+      params,
+      timeout: 5000,
+    });
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải danh sách dịch vụ.'));
+  }
+}
+
+export async function createAdminServiceApi(payload: {
+  name: string;
+  category?: string;
+  description?: string;
+  price: number;
+  durationMinutes: number;
+  imageUrl?: string;
+}): Promise<AdminServiceItem> {
+  try {
+    const res = await axios.post(`${API_BASE_URL}/admin/services`, payload, {
+      timeout: 5000,
+    });
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể thêm dịch vụ mới.'));
+  }
+}
+
+export async function updateAdminServiceApi(
+  id: string,
+  payload: {
+    name?: string;
+    category?: string;
+    description?: string;
+    price?: number;
+    durationMinutes?: number;
+    imageUrl?: string;
+    priceNote?: string;
+  },
+): Promise<AdminServiceItem> {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/services/${id}`,
+      payload,
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể cập nhật dịch vụ.'));
+  }
+}
+
+export async function toggleAdminServiceStatusApi(
+  id: string,
+  isAvailable: boolean,
+): Promise<{ id: string; isAvailable: boolean; message: string }> {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/services/${id}/status`,
+      { isAvailable },
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể cập nhật trạng thái dịch vụ.'));
+  }
+}
+
+export async function fetchAdminServicePriceHistoryApi(
+  serviceId: string,
+): Promise<AdminServicePriceHistoryItem[]> {
+  try {
+    const res = await axios.get(
+      `${API_BASE_URL}/admin/services/${serviceId}/price-history`,
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải lịch sử thay đổi giá.'));
+  }
+}
+
+// =========================================================================
+// #39: QUẢN LÝ KỸ NĂNG NHÂN VIÊN
+// =========================================================================
+export interface AdminStaffSkillItem {
+  id: string;
+  staffId: string;
+  staffName: string;
+  hairStyleId: string | null;
+  hairStyleName: string | null;
+  serviceId: string | null;
+  serviceName: string | null;
+  proficiencyLevel: string;
+}
+
+export async function fetchAdminStaffSkillsApi(params?: {
+  staffId?: string;
+  hairStyleId?: string;
+  serviceId?: string;
+}): Promise<AdminStaffSkillItem[]> {
+  try {
+    const res = await axios.get(`${API_BASE_URL}/admin/staff-skills`, {
+      params,
+      timeout: 5000,
+    });
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải kỹ năng nhân viên.'));
+  }
+}
+
+export async function assignAdminStaffSkillsBulkApi(payload: {
+  mode: 'by_staff' | 'by_target';
+  staffId?: string;
+  hairStyleIds?: string[];
+  serviceIds?: string[];
+  targetType?: 'hairstyle' | 'service';
+  targetId?: string;
+  staffIds?: string[];
+  proficiencyLevel?: string;
+}): Promise<{ success: boolean; count: number }> {
+  try {
+    const res = await axios.post(
+      `${API_BASE_URL}/admin/staff-skills/bulk`,
+      payload,
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể gán kỹ năng nhân viên.'));
+  }
+}
+
+export async function updateAdminStaffSkillApi(
+  id: string,
+  proficiencyLevel: string,
+): Promise<{ id: string; proficiencyLevel: string }> {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/staff-skills/${id}`,
+      { proficiencyLevel },
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể cập nhật mức độ thành thạo.'));
+  }
+}
+
+export async function deleteAdminStaffSkillApi(id: string): Promise<void> {
+  try {
+    await axios.delete(`${API_BASE_URL}/admin/staff-skills/${id}`, {
+      timeout: 5000,
+    });
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể gỡ kỹ năng.'));
+  }
+}
+
+// =========================================================================
+// #40: QUẢN LÝ ĐÁNH GIÁ KHÁCH HÀNG
+// =========================================================================
+export interface AdminReviewItem {
+  id: string;
+  appointmentId: string;
+  customerId: string;
+  customerName: string;
+  staffId: string;
+  staffName: string;
+  serviceId: string;
+  serviceName: string;
+  rating: number;
+  staffRating: number;
+  tags: string[];
+  comment: string;
+  isHidden: boolean;
+  createdAt: string;
+}
+
+export interface AdminReviewsResponse {
+  stats: {
+    totalReviews: number;
+    visibleReviews: number;
+    hiddenReviews: number;
+    avgServiceRating: number;
+    avgStaffRating: number;
+    starDistribution: Record<number, number>;
+  };
+  data: AdminReviewItem[];
+}
+
+export async function fetchAdminReviewsApi(params?: {
+  serviceId?: string;
+  staffId?: string;
+  rating?: string;
+  isHidden?: string;
+}): Promise<AdminReviewsResponse> {
+  try {
+    const res = await axios.get(`${API_BASE_URL}/admin/reviews`, {
+      params,
+      timeout: 5000,
+    });
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải danh sách đánh giá.'));
+  }
+}
+
+export async function toggleAdminReviewVisibilityApi(
+  id: string,
+  isHidden: boolean,
+): Promise<{ id: string; isHidden: boolean; message: string }> {
+  try {
+    const res = await axios.patch(
+      `${API_BASE_URL}/admin/reviews/${id}/visibility`,
+      { isHidden },
+      { timeout: 5000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể cập nhật hiển thị đánh giá.'));
+  }
+}
+
+export async function deleteAdminReviewApi(id: string): Promise<void> {
+  try {
+    await axios.delete(`${API_BASE_URL}/admin/reviews/${id}`, {
+      timeout: 5000,
+    });
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể xóa đánh giá.'));
+  }
+}

@@ -61,6 +61,11 @@ import { AdminAppointmentsScreen } from './src/screens/admin/AdminAppointmentsSc
 import { AdminWorkSchedulesScreen } from './src/screens/admin/AdminWorkSchedulesScreen';
 import { AdminInvoicesScreen } from './src/screens/admin/AdminInvoicesScreen';
 import { AdminCustomersScreen } from './src/screens/admin/AdminCustomersScreen';
+import { AdminStaffsScreen } from './src/screens/admin/AdminStaffsScreen';
+import { AdminHairStylesScreen } from './src/screens/admin/AdminHairStylesScreen';
+import { AdminServicesScreen } from './src/screens/admin/AdminServicesScreen';
+import { AdminStaffSkillsScreen } from './src/screens/admin/AdminStaffSkillsScreen';
+import { AdminReviewsScreen } from './src/screens/admin/AdminReviewsScreen';
 
 const ADMIN_DEMO_USER: AuthUser = {
   id: '1',
@@ -418,6 +423,21 @@ function MainApp() {
     } else if (target === 'admin_customers') {
       if (!requireAuth('quản lý khách hàng')) return;
       setAdminTab('customers');
+    } else if (target === 'admin_staffs') {
+      if (!requireAuth('quản lý nhân viên')) return;
+      setAdminTab('staffs');
+    } else if (target === 'admin_hairstyles') {
+      if (!requireAuth('quản lý kiểu tóc')) return;
+      setAdminTab('hairstyles');
+    } else if (target === 'admin_services') {
+      if (!requireAuth('quản lý dịch vụ & bảng giá')) return;
+      setAdminTab('services');
+    } else if (target === 'admin_skills') {
+      if (!requireAuth('quản lý kỹ năng nhân viên')) return;
+      setAdminTab('skills');
+    } else if (target === 'admin_reviews') {
+      if (!requireAuth('quản lý đánh giá')) return;
+      setAdminTab('reviews');
     } else if (target === 'staff_appointments') {
       if (!requireAuth('lịch hẹn nhân viên')) return;
       setIsReviewOpen(false);
@@ -517,8 +537,28 @@ function MainApp() {
             <AdminInvoicesScreen
               onMenuPress={() => setIsSidebarOpen(true)}
             />
-          ) : (
+          ) : adminTab === 'customers' ? (
             <AdminCustomersScreen
+              onMenuPress={() => setIsSidebarOpen(true)}
+            />
+          ) : adminTab === 'staffs' ? (
+            <AdminStaffsScreen
+              onMenuPress={() => setIsSidebarOpen(true)}
+            />
+          ) : adminTab === 'hairstyles' ? (
+            <AdminHairStylesScreen
+              onMenuPress={() => setIsSidebarOpen(true)}
+            />
+          ) : adminTab === 'services' ? (
+            <AdminServicesScreen
+              onMenuPress={() => setIsSidebarOpen(true)}
+            />
+          ) : adminTab === 'skills' ? (
+            <AdminStaffSkillsScreen
+              onMenuPress={() => setIsSidebarOpen(true)}
+            />
+          ) : (
+            <AdminReviewsScreen
               onMenuPress={() => setIsSidebarOpen(true)}
             />
           )

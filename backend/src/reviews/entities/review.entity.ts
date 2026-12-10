@@ -43,6 +43,9 @@ export class Review {
   @Column({ type: 'text', nullable: true })
   comment: string | null;
 
+  @Column({ type: 'tinyint', width: 1, nullable: false, default: 0 })
+  isHidden: number;
+
   @CreateDateColumn({ type: 'timestamp', nullable: false })
   createdAt: Date;
 
