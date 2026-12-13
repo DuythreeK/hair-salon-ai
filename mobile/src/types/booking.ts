@@ -2,7 +2,8 @@ export type AppointmentStatusType =
   | 'PENDING'
   | 'CONFIRMED'
   | 'COMPLETED'
-  | 'CANCELLED';
+  | 'CANCELLED'
+  | 'NO_SHOW';
 
 export interface StaffMember {
   id: string;
@@ -55,6 +56,21 @@ export interface BookedServiceSummary {
   durationMinutes: number;
 }
 
+export interface AppointmentInvoiceSummary {
+  id: string;
+  subtotal: number;
+  discount: number;
+  amount: number;
+  paymentStatus: 'UNPAID' | 'PAID' | 'REFUNDED';
+  paidAt: string | null;
+  payments: Array<{
+    id: string;
+    amount: number;
+    paymentMethod: string;
+    transactionCode: string | null;
+  }>;
+}
+
 export interface AppointmentRecord {
   id: string;
   bookingCode: string;
@@ -66,6 +82,9 @@ export interface AppointmentRecord {
   staffRating: number;
   hairStyleId?: string | null;
   hairStyleName?: string | null;
+  aiTryOnResultId?: string | null;
+  aiTryOnResultImageUrl?: string | null;
+  consultationNote?: string;
   appointmentDate: string; // YYYY-MM-DD
   startTime: string; // HH:mm
   endTime: string; // HH:mm
@@ -76,6 +95,7 @@ export interface AppointmentRecord {
   status: AppointmentStatusType;
   isNotificationRead?: boolean;
   services: BookedServiceSummary[];
+  invoice?: AppointmentInvoiceSummary | null;
   note?: string;
   location: string;
   createdAt?: string;

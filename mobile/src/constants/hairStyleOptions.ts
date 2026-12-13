@@ -313,3 +313,125 @@ export function getCustomizationOptionsForHairStyle(
 
   return LAYER_NU_XOAN_SONG_OPTIONS;
 }
+
+export interface OptionServiceRecommendation {
+  optionKey: string;
+  optionLabel: string;
+  optionValue: string;
+  suggestedLabel: string;
+  keywords: string[];
+}
+
+/**
+ * Ánh xạ các tùy chọn mở rộng (Màu tóc, Độ xoăn, Độ phồng, Fade, Kết cấu...) sang dịch vụ đề xuất tương ứng
+ */
+export function getServiceRecommendationsForOptions(
+  customOptions?: Record<string, string> | null,
+): OptionServiceRecommendation[] {
+  if (!customOptions) return [];
+  const results: OptionServiceRecommendation[] = [];
+
+  for (const [key, rawValue] of Object.entries(customOptions)) {
+    const val = (rawValue || '').trim();
+    if (!val) continue;
+    const lower = val.toLowerCase();
+
+    if (key === 'color') {
+      if (lower !== 'đen') {
+        results.push({
+          optionKey: key,
+          optionLabel: 'Màu tóc',
+          optionValue: val,
+          suggestedLabel: 'Nhuộm tóc',
+          keywords: ['nhuộm', 'nhuom'],
+        });
+        if (
+          lower.includes('bạch kim') ||
+          lower.includes('khói') ||
+          lower.includes('vàng sáng')
+        ) {
+          results.push({
+            optionKey: `${key}_care`,
+            optionLabel: 'Tẩy / Nâng tông sáng',
+            optionValue: val,
+            suggestedLabel: 'Phục hồi / Dưỡng tóc',
+            keywords: ['phục hồi', 'keratin', 'collagen', 'dưỡng', 'tẩy'],
+          });
+        }
+      }
+      continue;
+    }
+
+    if (key === 'curl' || key === 'texture') {
+      if (
+        lower.includes('xoăn') ||
+        lower.includes('sóng') ||
+        lower.includes('uốn')
+      ) {
+        results.push({
+          optionKey: key,
+          optionLabel: key === 'curl' ? 'Độ xoăn' : 'Kết cấu tóc',
+          optionValue: val,
+          suggestedLabel: 'Uốn tóc',
+          keywords: ['uốn', 'xoăn'],
+        });
+      } else if (lower.includes('thẳng')) {
+        results.push({
+          optionKey: key,
+          optionLabel: 'Kết cấu tóc',
+          optionValue: val,
+          suggestedLabel: 'Duỗi tóc',
+          keywords: ['duỗi', 'ép'],
+        });
+      }
+      continue;
+    }
+
+    if (key === 'volume') {
+      if (lower.includes('phồng')) {
+        results.push({
+          optionKey: key,
+          optionLabel: 'Độ phồng',
+          optionValue: val,
+          suggestedLabel: 'Uốn phồng / Tạo kiểu',
+          keywords: ['uốn', 'tạo kiểu', 'phồng'],
+        });
+      }
+      continue;
+    }
+
+    if (key === 'fade') {
+      results.push({
+        optionKey: key,
+        optionLabel: 'Kiểu Fade',
+        optionValue: val,
+        suggestedLabel: 'Cắt tóc nam / Fade',
+        keywords: ['cắt tóc nam', 'fade', 'cắt'],
+      });
+      continue;
+    }
+
+    if (key === 'styling') {
+      results.push({
+        optionKey: key,
+        optionLabel: 'Kiểu vuốt / Tạo kiểu',
+        optionValue: val,
+        suggestedLabel: 'Tạo kiểu / Cắt tóc',
+        keywords: ['tạo kiểu', 'cắt'],
+      });
+      continue;
+    }
+
+    if (key === 'bangs' && lower !== 'không mái') {
+      results.push({
+        optionKey: key,
+        optionLabel: 'Kiểu mái',
+        optionValue: val,
+        suggestedLabel: 'Cắt tạo kiểu / Cắt mái',
+        keywords: ['cắt'],
+      });
+    }
+  }
+
+  return results;
+}

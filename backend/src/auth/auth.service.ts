@@ -112,6 +112,12 @@ export class AuthService {
       throw new UnauthorizedException('Email hoặc mật khẩu không chính xác');
     }
 
+    if (Number(user.isActive ?? 1) === 0) {
+      throw new UnauthorizedException(
+        'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.',
+      );
+    }
+
     const token = this.generateToken(user);
     return {
       accessToken: token,

@@ -29,7 +29,17 @@ export type SidebarNavTarget =
   | 'reviews'
   | 'ai_chat'
   | 'staff_appointments'
-  | 'staff_dashboard';
+  | 'staff_dashboard'
+  | 'admin_dashboard'
+  | 'admin_appointments'
+  | 'admin_schedules'
+  | 'admin_invoices'
+  | 'admin_customers'
+  | 'admin_staffs'
+  | 'admin_hairstyles'
+  | 'admin_services'
+  | 'admin_skills'
+  | 'admin_reviews';
 
 interface SidebarDrawerProps {
   visible: boolean;
@@ -39,6 +49,7 @@ interface SidebarDrawerProps {
   onNavigate: (target: SidebarNavTarget) => void;
   onLogout?: () => void;
   onSwitchRole?: () => void;
+  onSwitchToAdmin?: () => void;
 }
 
 interface SidebarMenuItemConfig {
@@ -122,6 +133,7 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   onNavigate,
   onLogout,
   onSwitchRole,
+  onSwitchToAdmin,
 }) => {
   const insets = useSafeAreaInsets();
   const topPadding = Math.max(
@@ -267,23 +279,25 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
           {/* User Header */}
           <View style={[styles.header, { paddingTop: topPadding + 12 }]}>
             <View style={styles.avatarBox}>
-              <Text style={styles.avatarText}>
-                {user?.fullName
-                  ? user.fullName
-                      .split(' ')
-                      .map((w) => w[0])
-                      .slice(-2)
-                      .join('')
-                      .toUpperCase()
-                  : 'AD'}
-              </Text>
+              {user?.fullName ? (
+                <Text style={styles.avatarText}>
+                  {user.fullName
+                    .split(' ')
+                    .map((w) => w[0])
+                    .slice(-2)
+                    .join('')
+                    .toUpperCase()}
+                </Text>
+              ) : (
+                <AppIcon name="user" size={24} color="#38BDF8" />
+              )}
             </View>
             <View style={styles.userInfo}>
               <Text style={styles.userName}>
-                {user?.fullName || 'Nguyen Van An'}
+                {user?.fullName || 'Chưa đăng nhập'}
               </Text>
               <Text style={styles.userPhone}>
-                {user?.phoneNumber || '0912 345 678'}
+                {user?.phoneNumber || 'Đăng nhập để đặt lịch'}
               </Text>
               {/* <View style={styles.badgeWrapper}>
                 <Text style={styles.badgeText}>
@@ -297,20 +311,47 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
             </View>
           </View>
 
-          {/* Quick Role Switcher Button */}
-          {onSwitchRole && (
+          {/* Quick Role Switcher Buttons (chỉ hiển thị khi đã đăng nhập) */}
+          {user && onSwitchRole && (
             <TouchableOpacity
-              style={styles.drawerRoleSwitchBtn}
+              style={[styles.drawerRoleSwitchBtn, { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }]}
               activeOpacity={0.8}
               onPress={() => {
                 onClose();
                 onSwitchRole();
               }}
             >
+              <AppIcon name="refresh" size={14} color="#38BDF8" />
               <Text style={styles.drawerRoleSwitchText}>
-                {user?.role === 'STAFF'
-                  ? '🔄 Chuyển sang tài khoản Khách hàng'
-                  : '🔄 Chuyển sang tài khoản Nhân viên (Stylist)'}
+                {user?.role === 'STAFF' || user?.role === 'ADMIN'
+                  ? 'Chuyển sang Khách hàng'
+                  : 'Chuyển sang Nhân viên (Stylist)'}
+              </Text>
+            </TouchableOpacity>
+          )}
+          {user && onSwitchToAdmin && user?.role !== 'ADMIN' && (
+            <TouchableOpacity
+              style={[
+                styles.drawerRoleSwitchBtn,
+                {
+                  marginTop: 6,
+                  borderColor: '#F59E0B60',
+                  backgroundColor: '#F59E0B15',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                },
+              ]}
+              activeOpacity={0.8}
+              onPress={() => {
+                onClose();
+                onSwitchToAdmin();
+              }}
+            >
+              <AppIcon name="shield" size={15} color="#FBBF24" />
+              <Text style={[styles.drawerRoleSwitchText, { color: '#FBBF24' }]}>
+                Chuyển sang Quản trị viên (Admin)
               </Text>
             </TouchableOpacity>
           )}
@@ -320,7 +361,80 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
             style={styles.menuScroll}
             showsVerticalScrollIndicator={false}
           >
-            {(user?.role === 'STAFF'
+            {(user?.role === 'ADMIN'
+              ? ([
+                  {
+                    key: 'admin_dashboard',
+                    label: 'Doanh thu & Thống kê',
+                    subLabel: 'Báo cáo hiệu suất toàn salon',
+                    iconName: 'chart',
+                    defaultIconColor: '#38BDF8',
+                  },
+                  {
+                    key: 'admin_appointments',
+                    label: 'Quản lý lịch hẹn',
+                    subLabel: 'Xác nhận, điều phối & trạng thái',
+                    iconName: 'calendar',
+                    defaultIconColor: '#60A5FA',
+                  },
+                  {
+                    key: 'admin_schedules',
+                    label: 'Lịch làm việc nhân viên',
+                    subLabel: 'Ca làm, ngày nghỉ & giờ bận',
+                    iconName: 'clock',
+                    defaultIconColor: '#A78BFA',
+                  },
+                  {
+                    key: 'admin_invoices',
+                    label: 'Hóa đơn & Thanh toán',
+                    subLabel: 'Thu ngân, in phiếu & hoàn tiền',
+                    iconName: 'receipt',
+                    defaultIconColor: '#10B981',
+                  },
+                  {
+                    key: 'admin_customers',
+                    label: 'Quản lý khách hàng',
+                    subLabel: 'Hồ sơ, lịch sử & khóa tài khoản',
+                    iconName: 'users',
+                    defaultIconColor: '#F59E0B',
+                  },
+                  {
+                    key: 'admin_staffs',
+                    label: 'Quản lý nhân viên',
+                    subLabel: 'Tài khoản, chuyên môn & chứng chỉ',
+                    iconName: 'user',
+                    defaultIconColor: '#38BDF8',
+                  },
+                  {
+                    key: 'admin_hairstyles',
+                    label: 'Quản lý kiểu tóc',
+                    subLabel: 'Mẫu tóc, ảnh AI thử & dịch vụ',
+                    iconName: 'sparkle',
+                    defaultIconColor: '#EC4899',
+                  },
+                  {
+                    key: 'admin_services',
+                    label: 'Quản lý dịch vụ & giá',
+                    subLabel: 'Danh mục, bảng giá & lịch sử giá',
+                    iconName: 'scissors',
+                    defaultIconColor: '#14B8A6',
+                  },
+                  {
+                    key: 'admin_skills',
+                    label: 'Kỹ năng nhân viên',
+                    subLabel: 'Gán nhanh thợ theo kiểu & dịch vụ',
+                    iconName: 'check',
+                    defaultIconColor: '#A78BFA',
+                  },
+                  {
+                    key: 'admin_reviews',
+                    label: 'Quản lý đánh giá',
+                    subLabel: 'Lọc sao, thống kê TB & ẩn vi phạm',
+                    iconText: '★',
+                    defaultIconColor: '#FBBF24',
+                  },
+                ] as SidebarMenuItemConfig[])
+              : user?.role === 'STAFF'
               ? ([
                   {
                     key: 'staff_appointments',
@@ -432,23 +546,43 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
             })}
           </ScrollView>
 
-          {/* Footer: Logout */}
+          {/* Footer: Logout or Login */}
           <View style={styles.footer}>
-            <TouchableOpacity
-              style={styles.logoutBtn}
-              onPress={() => {
-                animateClose(() => {
-                  onClose();
-                  if (onLogout) onLogout();
-                });
-              }}
-              activeOpacity={0.7}
-            >
-              <View style={[styles.iconCircle, styles.iconCircleLogout]}>
-                <AppIcon name="logout" size={16} color="#EF4444" />
-              </View>
-              <Text style={styles.logoutText}>Đăng xuất</Text>
-            </TouchableOpacity>
+            {user ? (
+              <TouchableOpacity
+                style={styles.logoutBtn}
+                onPress={() => {
+                  animateClose(() => {
+                    onClose();
+                    if (onLogout) onLogout();
+                  });
+                }}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.iconCircle, styles.iconCircleLogout]}>
+                  <AppIcon name="logout" size={16} color="#EF4444" />
+                </View>
+                <Text style={styles.logoutText}>Đăng xuất</Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={styles.logoutBtn}
+                onPress={() => handleNavigate('profile')}
+                activeOpacity={0.7}
+              >
+                <View
+                  style={[
+                    styles.iconCircle,
+                    { backgroundColor: 'rgba(56, 189, 248, 0.14)' },
+                  ]}
+                >
+                  <AppIcon name="user" size={16} color="#38BDF8" />
+                </View>
+                <Text style={[styles.logoutText, { color: '#38BDF8' }]}>
+                  Đăng nhập / Đăng ký
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         </Animated.View>
       </View>

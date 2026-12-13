@@ -38,6 +38,9 @@ export class User {
   @Column({ type: 'varchar', length: 255, nullable: true })
   avatarUrl: string | null;
 
+  @Column({ type: 'tinyint', width: 1, nullable: false, default: 1 })
+  isActive: number;
+
   @CreateDateColumn({ type: 'timestamp', nullable: false })
   createdAt: Date;
 

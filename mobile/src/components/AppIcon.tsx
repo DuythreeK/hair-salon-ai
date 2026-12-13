@@ -26,7 +26,11 @@ export type IconName =
   | 'menu'
   | 'star'
   | 'pricetag'
-  | 'hair';
+  | 'hair'
+  | 'search'
+  | 'chart'
+  | 'receipt'
+  | 'shield';
 
 interface AppIconProps {
   name: IconName;
@@ -1006,6 +1010,175 @@ export const AppIcon: React.FC<AppIconProps> = ({
                 transform: [{ rotate: '-12deg' }],
               }}
             />
+          </View>
+        );
+
+      case 'search':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Magnifier lens */}
+            <View
+              style={{
+                position: 'absolute',
+                top: size * 0.12,
+                left: size * 0.12,
+                width: size * 0.56,
+                height: size * 0.56,
+                borderRadius: size * 0.28,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+              }}
+            />
+            {/* Handle */}
+            <View
+              style={{
+                position: 'absolute',
+                bottom: size * 0.16,
+                right: size * 0.1,
+                width: size * 0.34,
+                height: strokeWidth + 0.2,
+                backgroundColor: activeColor,
+                borderRadius: 1,
+                transform: [{ rotate: '45deg' }],
+              }}
+            />
+          </View>
+        );
+
+      case 'chart':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            {/* Bars */}
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'flex-end',
+                justifyContent: 'space-between',
+                width: size * 0.72,
+                height: size * 0.68,
+                paddingBottom: 2,
+              }}
+            >
+              <View
+                style={{
+                  width: size * 0.16,
+                  height: size * 0.32,
+                  borderRadius: 2,
+                  borderWidth: strokeWidth,
+                  borderColor: activeColor,
+                  backgroundColor: focused ? 'rgba(56, 189, 248, 0.22)' : 'transparent',
+                }}
+              />
+              <View
+                style={{
+                  width: size * 0.16,
+                  height: size * 0.62,
+                  borderRadius: 2,
+                  borderWidth: strokeWidth,
+                  borderColor: activeColor,
+                  backgroundColor: focused ? 'rgba(56, 189, 248, 0.22)' : 'transparent',
+                }}
+              />
+              <View
+                style={{
+                  width: size * 0.16,
+                  height: size * 0.46,
+                  borderRadius: 2,
+                  borderWidth: strokeWidth,
+                  borderColor: activeColor,
+                  backgroundColor: focused ? 'rgba(56, 189, 248, 0.22)' : 'transparent',
+                }}
+              />
+            </View>
+            {/* Baseline */}
+            <View
+              style={{
+                position: 'absolute',
+                bottom: size * 0.12,
+                width: size * 0.84,
+                height: strokeWidth,
+                backgroundColor: activeColor,
+                borderRadius: 1,
+              }}
+            />
+          </View>
+        );
+
+      case 'receipt':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            <View
+              style={{
+                width: size * 0.72,
+                height: size * 0.84,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+                borderRadius: 4,
+                paddingHorizontal: size * 0.12,
+                paddingVertical: size * 0.16,
+                justifyContent: 'space-between',
+                backgroundColor: focused ? 'rgba(56, 189, 248, 0.14)' : 'transparent',
+              }}
+            >
+              <View
+                style={{
+                  width: '100%',
+                  height: strokeWidth,
+                  backgroundColor: activeColor,
+                  borderRadius: 1,
+                }}
+              />
+              <View
+                style={{
+                  width: '100%',
+                  height: strokeWidth,
+                  backgroundColor: activeColor,
+                  borderRadius: 1,
+                }}
+              />
+              <View
+                style={{
+                  width: '65%',
+                  height: strokeWidth,
+                  backgroundColor: activeColor,
+                  borderRadius: 1,
+                }}
+              />
+            </View>
+          </View>
+        );
+
+      case 'shield':
+        return (
+          <View style={[styles.center, { width: size, height: size }]}>
+            <View
+              style={{
+                width: size * 0.72,
+                height: size * 0.82,
+                borderWidth: strokeWidth,
+                borderColor: activeColor,
+                borderTopLeftRadius: size * 0.14,
+                borderTopRightRadius: size * 0.14,
+                borderBottomLeftRadius: size * 0.36,
+                borderBottomRightRadius: size * 0.36,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: focused ? 'rgba(56, 189, 248, 0.15)' : 'transparent',
+              }}
+            >
+              {/* Inner checkmark */}
+              <View
+                style={{
+                  width: size * 0.28,
+                  height: size * 0.16,
+                  borderLeftWidth: strokeWidth,
+                  borderBottomWidth: strokeWidth,
+                  borderColor: activeColor,
+                  transform: [{ rotate: '-45deg' }],
+                  marginBottom: size * 0.05,
+                }}
+              />
+            </View>
           </View>
         );
 

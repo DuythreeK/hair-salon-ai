@@ -141,4 +141,23 @@ export class AppointmentsController {
   ) {
     return this.appointmentsService.updateStatus(id, dto.status);
   }
+
+  /**
+   * PATCH /appointments/:id/consult
+   * Nhân viên / Admin tư vấn tại quán & chốt dịch vụ thực tế, kiểu tóc, ghi chú
+   */
+  @Patch(':id/consult')
+  @HttpCode(HttpStatus.OK)
+  async updateConsultation(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      hairStyleId?: string | null;
+      serviceIds?: string[];
+      consultationNote?: string;
+      aiTryOnResultId?: string | null;
+    },
+  ) {
+    return this.appointmentsService.updateConsultationServices(id, body);
+  }
 }
