@@ -3,9 +3,11 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  OnModuleInit,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
+import * as bcrypt from 'bcrypt';
 import { User } from '../users/entities/user.entity';
 import { Customer } from '../customers/entities/customer.entity';
 import { Staff } from '../staffs/entities/staff.entity';
@@ -13,13 +15,17 @@ import { WorkSchedule } from '../work-schedules/entities/work-schedule.entity';
 import { Appointment } from '../appointments/entities/appointment.entity';
 import { AppointmentDetail } from '../appointment-details/entities/appointment-detail.entity';
 import { Service } from '../services/entities/service.entity';
+import { ServicePriceHistory } from '../services/entities/service-price-history.entity';
 import { HairStyle } from '../hair-styles/entities/hair-style.entity';
+import { StaffSkill } from '../staff-skills/entities/staff-skill.entity';
 import { Invoice } from '../invoices/entities/invoice.entity';
 import { Payment } from '../payments/entities/payment.entity';
 import { Review } from '../reviews/entities/review.entity';
 import { AppointmentStatus } from '../common/enums/appointment-status.enum';
 import { WorkScheduleStatus } from '../common/enums/work-schedule-status.enum';
 import { PaymentStatus } from '../common/enums/payment-status.enum';
+import { UserRole } from '../common/enums/user-role.enum';
+import { GenderCategory } from '../common/enums/gender-category.enum';
 
 const ALLOWED_STATUS_TRANSITIONS: Record<string, AppointmentStatus[]> = {
   [AppointmentStatus.PENDING]: [
@@ -37,7 +43,7 @@ const ALLOWED_STATUS_TRANSITIONS: Record<string, AppointmentStatus[]> = {
 };
 
 @Injectable()
-export class AdminService {
+export class AdminService implements OnModuleInit {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
@@ -53,8 +59,12 @@ export class AdminService {
     private readonly appointmentDetailRepository: Repository<AppointmentDetail>,
     @InjectRepository(Service)
     private readonly serviceRepository: Repository<Service>,
+    @InjectRepository(ServicePriceHistory)
+    private readonly servicePriceHistoryRepository: Repository<ServicePriceHistory>,
     @InjectRepository(HairStyle)
     private readonly hairStyleRepository: Repository<HairStyle>,
+    @InjectRepository(StaffSkill)
+    private readonly staffSkillRepository: Repository<StaffSkill>,
     @InjectRepository(Invoice)
     private readonly invoiceRepository: Repository<Invoice>,
     @InjectRepository(Payment)
@@ -62,6 +72,65 @@ export class AdminService {
     @InjectRepository(Review)
     private readonly reviewRepository: Repository<Review>,
   ) {}
+
+  private async ensureColumn(
+    table: string,
+    column: string,
+    definition: string,
+  ): Promise<void> {
+    const cols: any[] = await this.userRepository.query(
+      `SHOW COLUMNS FROM \`${table}\` LIKE "${column}"`,
+    );
+    if (!cols || cols.length === 0) {
+      await this.userRepository.query(
+        `ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition}`,
+      );
+    }
+  }
+
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.ensureColumn('staffs', 'title', 'VARCHAR(100) NULL');
+      await this.ensureColumn('staffs', 'specialty', 'VARCHAR(255) NULL');
+      await this.ensureColumn('staffs', 'certificates', 'VARCHAR(500) NULL');
+      await this.ensureColumn('hair_styles', 'styleType', 'VARCHAR(80) NULL');
+      await this.ensureColumn(
+        'hair_styles',
+        'lengthCategory',
+        'VARCHAR(20) NULL DEFAULT "MEDIUM"',
+      );
+      await this.ensureColumn('hair_styles', 'relatedServiceIds', 'TEXT NULL');
+      await this.ensureColumn(
+        'hair_styles',
+        'isActive',
+        'TINYINT(1) NOT NULL DEFAULT 1',
+      );
+      await this.ensureColumn(
+        'staff_skills',
+        'proficiencyLevel',
+        'VARCHAR(30) NOT NULL DEFAULT "EXPERT"',
+      );
+      await this.ensureColumn(
+        'reviews',
+        'isHidden',
+        'TINYINT(1) NOT NULL DEFAULT 0',
+      );
+      await this.userRepository.query(`
+        CREATE TABLE IF NOT EXISTS \`service_price_histories\` (
+          \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+          \`serviceId\` BIGINT UNSIGNED NOT NULL,
+          \`oldPrice\` DECIMAL(10,2) NOT NULL,
+          \`newPrice\` DECIMAL(10,2) NOT NULL,
+          \`note\` VARCHAR(255) NULL,
+          \`changedAt\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (\`id\`),
+          INDEX \`IDX_sph_serviceId\` (\`serviceId\`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+      `);
+    } catch {
+      // Ignore in non-MySQL / test environments
+    }
+  }
 
   private timeToMinutes(timeStr: string): number {
     const parts = (timeStr || '00:00').trim().split(':').map(Number);
@@ -1218,5 +1287,836 @@ export class AdminService {
       topHairStyles,
       staffPerformance,
     };
+  }
+
+  // =========================================================================
+  // #36: QUẢN LÝ NHÂN VIÊN & THÔNG TIN CHUYÊN MÔN
+  // =========================================================================
+  async getStaffs(params?: { search?: string; isActive?: string }) {
+    const staffs = await this.staffRepository.find({
+      relations: ['user', 'staffSkills'],
+      order: { id: 'ASC' },
+    });
+
+    let items = staffs.map((s) => ({
+      id: String(s.id),
+      userId: String(s.userId),
+      fullName: s.user?.fullName || `Stylist #${s.id}`,
+      email: s.user?.email || '',
+      phoneNumber: s.user?.phoneNumber || '',
+      avatarUrl: s.user?.avatarUrl || null,
+      title: s.title || 'Stylist',
+      bio: s.bio || '',
+      specialty: s.specialty || '',
+      certificates: s.certificates || '',
+      experienceYears: Number(s.experienceYears || 0),
+      ratingAvg: Number(s.ratingAvg || 5),
+      isActive: Boolean(s.isActive),
+      skillCount: s.staffSkills?.length || 0,
+    }));
+
+    if (params?.search?.trim()) {
+      const q = params.search.trim().toLowerCase();
+      items = items.filter(
+        (s) =>
+          s.fullName.toLowerCase().includes(q) ||
+          s.title.toLowerCase().includes(q) ||
+          s.specialty.toLowerCase().includes(q) ||
+          s.phoneNumber.toLowerCase().includes(q),
+      );
+    }
+
+    if (params?.isActive === '1' || params?.isActive === 'true') {
+      items = items.filter((s) => s.isActive);
+    } else if (params?.isActive === '0' || params?.isActive === 'false') {
+      items = items.filter((s) => !s.isActive);
+    }
+
+    return items;
+  }
+
+  async createStaff(payload: {
+    fullName: string;
+    email: string;
+    phoneNumber: string;
+    password?: string;
+    avatarUrl?: string;
+    title?: string;
+    experienceYears?: number;
+    bio?: string;
+    specialty?: string;
+    certificates?: string;
+  }) {
+    const fullName = (payload.fullName || '').trim();
+    const email = (payload.email || '').trim().toLowerCase();
+    const phoneNumber = (payload.phoneNumber || '').trim();
+    if (!fullName || !email || !phoneNumber) {
+      throw new BadRequestException(
+        'Vui lòng nhập đầy đủ họ tên, email và số điện thoại nhân viên.',
+      );
+    }
+
+    const existingUser = await this.userRepository.findOne({
+      where: [{ email }, { phoneNumber }],
+    });
+    if (existingUser) {
+      throw new ConflictException(
+        'Email hoặc số điện thoại đã được sử dụng trong hệ thống.',
+      );
+    }
+
+    const rawPassword = (payload.password || '123456').trim();
+    const passwordHash = await bcrypt.hash(rawPassword, 10);
+
+    const savedUser = await this.userRepository.save(
+      this.userRepository.create({
+        fullName,
+        email,
+        phoneNumber,
+        passwordHash,
+        role: UserRole.STAFF,
+        avatarUrl: payload.avatarUrl?.trim() || null,
+        isActive: 1,
+      }),
+    );
+
+    const savedStaff = await this.staffRepository.save(
+      this.staffRepository.create({
+        userId: savedUser.id,
+        title: payload.title?.trim() || 'Stylist',
+        bio: payload.bio?.trim() || null,
+        specialty: payload.specialty?.trim() || null,
+        certificates: payload.certificates?.trim() || null,
+        experienceYears: Math.max(0, Number(payload.experienceYears || 0)),
+        ratingAvg: 5.0,
+        isActive: 1,
+      }),
+    );
+
+    return {
+      id: String(savedStaff.id),
+      userId: String(savedUser.id),
+      fullName: savedUser.fullName,
+      email: savedUser.email,
+      phoneNumber: savedUser.phoneNumber,
+      avatarUrl: savedUser.avatarUrl,
+      title: savedStaff.title || 'Stylist',
+      bio: savedStaff.bio || '',
+      specialty: savedStaff.specialty || '',
+      certificates: savedStaff.certificates || '',
+      experienceYears: Number(savedStaff.experienceYears || 0),
+      ratingAvg: Number(savedStaff.ratingAvg || 5),
+      isActive: true,
+      skillCount: 0,
+    };
+  }
+
+  async updateStaff(
+    staffId: string,
+    payload: {
+      fullName?: string;
+      phoneNumber?: string;
+      avatarUrl?: string;
+      title?: string;
+      experienceYears?: number;
+      bio?: string;
+      specialty?: string;
+      certificates?: string;
+    },
+  ) {
+    const staff = await this.staffRepository.findOne({
+      where: { id: staffId },
+      relations: ['user'],
+    });
+    if (!staff) {
+      throw new NotFoundException(`Không tìm thấy nhân viên #${staffId}.`);
+    }
+
+    if (staff.user) {
+      if (payload.fullName !== undefined && payload.fullName.trim()) {
+        staff.user.fullName = payload.fullName.trim();
+      }
+      if (payload.phoneNumber !== undefined && payload.phoneNumber.trim()) {
+        staff.user.phoneNumber = payload.phoneNumber.trim();
+      }
+      if (payload.avatarUrl !== undefined) {
+        staff.user.avatarUrl = payload.avatarUrl.trim() || null;
+      }
+      await this.userRepository.save(staff.user);
+    }
+
+    if (payload.title !== undefined) {
+      staff.title = payload.title.trim() || null;
+    }
+    if (payload.experienceYears !== undefined) {
+      staff.experienceYears = Math.max(0, Number(payload.experienceYears || 0));
+    }
+    if (payload.bio !== undefined) {
+      staff.bio = payload.bio.trim() || null;
+    }
+    if (payload.specialty !== undefined) {
+      staff.specialty = payload.specialty.trim() || null;
+    }
+    if (payload.certificates !== undefined) {
+      staff.certificates = payload.certificates.trim() || null;
+    }
+
+    await this.staffRepository.save(staff);
+
+    return {
+      id: String(staff.id),
+      userId: String(staff.userId),
+      fullName: staff.user?.fullName || '',
+      email: staff.user?.email || '',
+      phoneNumber: staff.user?.phoneNumber || '',
+      avatarUrl: staff.user?.avatarUrl || null,
+      title: staff.title || 'Stylist',
+      bio: staff.bio || '',
+      specialty: staff.specialty || '',
+      certificates: staff.certificates || '',
+      experienceYears: Number(staff.experienceYears || 0),
+      ratingAvg: Number(staff.ratingAvg || 5),
+      isActive: Boolean(staff.isActive),
+    };
+  }
+
+  async toggleStaffStatus(staffId: string, isActive: boolean) {
+    const staff = await this.staffRepository.findOne({
+      where: { id: staffId },
+      relations: ['user'],
+    });
+    if (!staff) {
+      throw new NotFoundException(`Không tìm thấy nhân viên #${staffId}.`);
+    }
+    staff.isActive = isActive ? 1 : 0;
+    await this.staffRepository.save(staff);
+    if (staff.user) {
+      staff.user.isActive = isActive ? 1 : 0;
+      await this.userRepository.save(staff.user);
+    }
+    return {
+      id: String(staff.id),
+      isActive: Boolean(staff.isActive),
+      message: isActive ? 'Đã hiển thị lại nhân viên.' : 'Đã ẩn nhân viên.',
+    };
+  }
+
+  // =========================================================================
+  // #37: QUẢN LÝ CÁC KIỂU TÓC
+  // =========================================================================
+  private parseServiceIds(raw?: string | null): string[] {
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.map(String) : [];
+    } catch {
+      return raw
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+  }
+
+  async getHairStyles(params?: {
+    search?: string;
+    genderCategory?: string;
+    lengthCategory?: string;
+    isActive?: string;
+  }) {
+    const list = await this.hairStyleRepository.find({
+      order: { id: 'ASC' },
+    });
+    const services = await this.serviceRepository.find({ order: { id: 'ASC' } });
+    const serviceMap = new Map(services.map((s) => [String(s.id), s.name]));
+
+    let items = list.map((h) => {
+      const relatedIds = this.parseServiceIds(h.relatedServiceIds);
+      return {
+        id: String(h.id),
+        name: h.name,
+        genderCategory: h.genderCategory,
+        styleType: h.styleType || 'Hiện đại',
+        lengthCategory: h.lengthCategory || 'MEDIUM',
+        description: h.description || '',
+        imageUrl: h.imageUrl,
+        relatedServiceIds: relatedIds,
+        relatedServiceNames: relatedIds
+          .map((id) => serviceMap.get(id))
+          .filter(Boolean) as string[],
+        isActive: h.isActive !== 0,
+      };
+    });
+
+    if (params?.search?.trim()) {
+      const q = params.search.trim().toLowerCase();
+      items = items.filter(
+        (h) =>
+          h.name.toLowerCase().includes(q) ||
+          h.description.toLowerCase().includes(q) ||
+          h.styleType.toLowerCase().includes(q),
+      );
+    }
+    if (params?.genderCategory && params.genderCategory !== 'all') {
+      items = items.filter((h) => h.genderCategory === params.genderCategory);
+    }
+    if (params?.lengthCategory && params.lengthCategory !== 'all') {
+      items = items.filter((h) => h.lengthCategory === params.lengthCategory);
+    }
+    if (params?.isActive === '1' || params?.isActive === 'true') {
+      items = items.filter((h) => h.isActive);
+    } else if (params?.isActive === '0' || params?.isActive === 'false') {
+      items = items.filter((h) => !h.isActive);
+    }
+
+    return items;
+  }
+
+  async createHairStyle(payload: {
+    name: string;
+    genderCategory?: GenderCategory;
+    styleType?: string;
+    lengthCategory?: string;
+    description?: string;
+    imageUrl?: string;
+    relatedServiceIds?: string[];
+  }) {
+    const name = (payload.name || '').trim();
+    if (!name) {
+      throw new BadRequestException('Tên kiểu tóc không được để trống.');
+    }
+
+    const saved = await this.hairStyleRepository.save(
+      this.hairStyleRepository.create({
+        name,
+        genderCategory: payload.genderCategory || GenderCategory.UNISEX,
+        styleType: payload.styleType?.trim() || 'Hiện đại',
+        lengthCategory: payload.lengthCategory || 'MEDIUM',
+        description: payload.description?.trim() || null,
+        imageUrl:
+          payload.imageUrl?.trim() ||
+          'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=600',
+        relatedServiceIds: JSON.stringify(
+          (payload.relatedServiceIds || []).map(String),
+        ),
+        isActive: 1,
+      }),
+    );
+
+    return {
+      id: String(saved.id),
+      name: saved.name,
+      genderCategory: saved.genderCategory,
+      styleType: saved.styleType || 'Hiện đại',
+      lengthCategory: saved.lengthCategory || 'MEDIUM',
+      description: saved.description || '',
+      imageUrl: saved.imageUrl,
+      relatedServiceIds: this.parseServiceIds(saved.relatedServiceIds),
+      isActive: true,
+    };
+  }
+
+  async updateHairStyle(
+    id: string,
+    payload: {
+      name?: string;
+      genderCategory?: GenderCategory;
+      styleType?: string;
+      lengthCategory?: string;
+      description?: string;
+      imageUrl?: string;
+      relatedServiceIds?: string[];
+    },
+  ) {
+    const hairStyle = await this.hairStyleRepository.findOne({ where: { id } });
+    if (!hairStyle) {
+      throw new NotFoundException(`Không tìm thấy kiểu tóc #${id}.`);
+    }
+
+    if (payload.name !== undefined && payload.name.trim()) {
+      hairStyle.name = payload.name.trim();
+    }
+    if (payload.genderCategory !== undefined) {
+      hairStyle.genderCategory = payload.genderCategory;
+    }
+    if (payload.styleType !== undefined) {
+      hairStyle.styleType = payload.styleType.trim() || null;
+    }
+    if (payload.lengthCategory !== undefined) {
+      hairStyle.lengthCategory = payload.lengthCategory;
+    }
+    if (payload.description !== undefined) {
+      hairStyle.description = payload.description.trim() || null;
+    }
+    if (payload.imageUrl !== undefined && payload.imageUrl.trim()) {
+      hairStyle.imageUrl = payload.imageUrl.trim();
+    }
+    if (payload.relatedServiceIds !== undefined) {
+      hairStyle.relatedServiceIds = JSON.stringify(
+        payload.relatedServiceIds.map(String),
+      );
+    }
+
+    await this.hairStyleRepository.save(hairStyle);
+    return {
+      id: String(hairStyle.id),
+      name: hairStyle.name,
+      genderCategory: hairStyle.genderCategory,
+      styleType: hairStyle.styleType || 'Hiện đại',
+      lengthCategory: hairStyle.lengthCategory || 'MEDIUM',
+      description: hairStyle.description || '',
+      imageUrl: hairStyle.imageUrl,
+      relatedServiceIds: this.parseServiceIds(hairStyle.relatedServiceIds),
+      isActive: hairStyle.isActive !== 0,
+    };
+  }
+
+  async toggleHairStyleStatus(id: string, isActive: boolean) {
+    const hairStyle = await this.hairStyleRepository.findOne({ where: { id } });
+    if (!hairStyle) {
+      throw new NotFoundException(`Không tìm thấy kiểu tóc #${id}.`);
+    }
+    hairStyle.isActive = isActive ? 1 : 0;
+    await this.hairStyleRepository.save(hairStyle);
+    return {
+      id: String(hairStyle.id),
+      isActive: Boolean(hairStyle.isActive),
+      message: isActive ? 'Đã hiển thị lại kiểu tóc.' : 'Đã ẩn kiểu tóc.',
+    };
+  }
+
+  // =========================================================================
+  // #38: QUẢN LÝ DỊCH VỤ & BẢNG GIÁ (KÈM LỊCH SỬ THAY ĐỔI GIÁ)
+  // =========================================================================
+  async getServices(params?: {
+    search?: string;
+    category?: string;
+    isAvailable?: string;
+  }) {
+    const services = await this.serviceRepository.find({
+      order: { id: 'ASC' },
+    });
+
+    let items = services.map((s) => ({
+      id: String(s.id),
+      name: s.name,
+      category: s.category || 'cut',
+      description: s.description || '',
+      price: Number(s.price || 0),
+      durationMinutes: Number(s.durationMinutes || 30),
+      imageUrl: s.imageUrl || null,
+      isAvailable: s.isAvailable !== 0,
+      ratingAvg: Number(s.ratingAvg || 5),
+      reviewCount: Number(s.reviewCount || 0),
+    }));
+
+    if (params?.search?.trim()) {
+      const q = params.search.trim().toLowerCase();
+      items = items.filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          s.description.toLowerCase().includes(q),
+      );
+    }
+    if (params?.category && params.category !== 'all') {
+      items = items.filter((s) => s.category === params.category);
+    }
+    if (params?.isAvailable === '1' || params?.isAvailable === 'true') {
+      items = items.filter((s) => s.isAvailable);
+    } else if (params?.isAvailable === '0' || params?.isAvailable === 'false') {
+      items = items.filter((s) => !s.isAvailable);
+    }
+
+    return items;
+  }
+
+  async createService(payload: {
+    name: string;
+    category?: string;
+    description?: string;
+    price: number;
+    durationMinutes: number;
+    imageUrl?: string;
+  }) {
+    const name = (payload.name || '').trim();
+    if (!name) {
+      throw new BadRequestException('Tên dịch vụ không được để trống.');
+    }
+    const price = Math.max(0, Number(payload.price || 0));
+    const durationMinutes = Math.max(5, Number(payload.durationMinutes || 30));
+
+    const saved = await this.serviceRepository.save(
+      this.serviceRepository.create({
+        name,
+        category: payload.category?.trim() || 'cut',
+        description: payload.description?.trim() || null,
+        price,
+        durationMinutes,
+        imageUrl: payload.imageUrl?.trim() || null,
+        isAvailable: 1,
+        ratingAvg: 5.0,
+        reviewCount: 0,
+      }),
+    );
+
+    await this.servicePriceHistoryRepository.save(
+      this.servicePriceHistoryRepository.create({
+        serviceId: saved.id,
+        oldPrice: price,
+        newPrice: price,
+        note: 'Khởi tạo giá dịch vụ mới',
+      }),
+    );
+
+    return {
+      id: String(saved.id),
+      name: saved.name,
+      category: saved.category || 'cut',
+      description: saved.description || '',
+      price: Number(saved.price),
+      durationMinutes: Number(saved.durationMinutes),
+      imageUrl: saved.imageUrl,
+      isAvailable: true,
+    };
+  }
+
+  async updateService(
+    id: string,
+    payload: {
+      name?: string;
+      category?: string;
+      description?: string;
+      price?: number;
+      durationMinutes?: number;
+      imageUrl?: string;
+      priceNote?: string;
+    },
+  ) {
+    const service = await this.serviceRepository.findOne({ where: { id } });
+    if (!service) {
+      throw new NotFoundException(`Không tìm thấy dịch vụ #${id}.`);
+    }
+
+    const oldPrice = Number(service.price);
+
+    if (payload.name !== undefined && payload.name.trim()) {
+      service.name = payload.name.trim();
+    }
+    if (payload.category !== undefined) {
+      service.category = payload.category.trim() || 'cut';
+    }
+    if (payload.description !== undefined) {
+      service.description = payload.description.trim() || null;
+    }
+    if (payload.durationMinutes !== undefined) {
+      service.durationMinutes = Math.max(
+        5,
+        Number(payload.durationMinutes || 30),
+      );
+    }
+    if (payload.imageUrl !== undefined) {
+      service.imageUrl = payload.imageUrl.trim() || null;
+    }
+    if (payload.price !== undefined) {
+      const nextPrice = Math.max(0, Number(payload.price));
+      service.price = nextPrice;
+      if (nextPrice !== oldPrice) {
+        await this.servicePriceHistoryRepository.save(
+          this.servicePriceHistoryRepository.create({
+            serviceId: service.id,
+            oldPrice,
+            newPrice: nextPrice,
+            note: payload.priceNote?.trim() || 'Admin cập nhật bảng giá',
+          }),
+        );
+      }
+    }
+
+    await this.serviceRepository.save(service);
+
+    return {
+      id: String(service.id),
+      name: service.name,
+      category: service.category || 'cut',
+      description: service.description || '',
+      price: Number(service.price),
+      durationMinutes: Number(service.durationMinutes),
+      imageUrl: service.imageUrl,
+      isAvailable: service.isAvailable !== 0,
+    };
+  }
+
+  async toggleServiceStatus(id: string, isAvailable: boolean) {
+    const service = await this.serviceRepository.findOne({ where: { id } });
+    if (!service) {
+      throw new NotFoundException(`Không tìm thấy dịch vụ #${id}.`);
+    }
+    service.isAvailable = isAvailable ? 1 : 0;
+    await this.serviceRepository.save(service);
+    return {
+      id: String(service.id),
+      isAvailable: Boolean(service.isAvailable),
+      message: isAvailable ? 'Đã hiển thị lại dịch vụ.' : 'Đã ẩn dịch vụ.',
+    };
+  }
+
+  async getServicePriceHistory(serviceId: string) {
+    const history = await this.servicePriceHistoryRepository.find({
+      where: { serviceId },
+      order: { changedAt: 'DESC', id: 'DESC' },
+    });
+    return history.map((h) => ({
+      id: String(h.id),
+      serviceId: String(h.serviceId),
+      oldPrice: Number(h.oldPrice),
+      newPrice: Number(h.newPrice),
+      note: h.note || '',
+      changedAt: h.changedAt,
+    }));
+  }
+
+  // =========================================================================
+  // #39: QUẢN LÝ KỸ NĂNG NHÂN VIÊN THEO KIỂU TÓC / DỊCH VỤ
+  // =========================================================================
+  async getStaffSkills(params?: {
+    staffId?: string;
+    hairStyleId?: string;
+    serviceId?: string;
+  }) {
+    const skills = await this.staffSkillRepository.find({
+      relations: ['staff', 'staff.user', 'hairStyle', 'service'],
+      order: { id: 'ASC' },
+    });
+
+    let items = skills.map((sk) => ({
+      id: String(sk.id),
+      staffId: String(sk.staffId),
+      staffName: sk.staff?.user?.fullName || `Stylist #${sk.staffId}`,
+      hairStyleId: sk.hairStyleId ? String(sk.hairStyleId) : null,
+      hairStyleName: sk.hairStyle?.name || null,
+      serviceId: sk.serviceId ? String(sk.serviceId) : null,
+      serviceName: sk.service?.name || null,
+      proficiencyLevel: sk.proficiencyLevel || 'EXPERT',
+    }));
+
+    if (params?.staffId) {
+      items = items.filter((i) => i.staffId === String(params.staffId));
+    }
+    if (params?.hairStyleId) {
+      items = items.filter((i) => i.hairStyleId === String(params.hairStyleId));
+    }
+    if (params?.serviceId) {
+      items = items.filter((i) => i.serviceId === String(params.serviceId));
+    }
+
+    return items;
+  }
+
+  async assignStaffSkillsBulk(payload: {
+    mode: 'by_staff' | 'by_target';
+    staffId?: string;
+    hairStyleIds?: string[];
+    serviceIds?: string[];
+    targetType?: 'hairstyle' | 'service';
+    targetId?: string;
+    staffIds?: string[];
+    proficiencyLevel?: string;
+  }) {
+    const level = payload.proficiencyLevel || 'EXPERT';
+
+    if (payload.mode === 'by_staff') {
+      if (!payload.staffId) {
+        throw new BadRequestException('Vui lòng chọn nhân viên.');
+      }
+      const staffId = String(payload.staffId);
+      const existing = await this.staffSkillRepository.find({
+        where: { staffId },
+      });
+      if (existing.length > 0) {
+        await this.staffSkillRepository.remove(existing);
+      }
+
+      const toCreate: StaffSkill[] = [];
+      for (const hsId of payload.hairStyleIds || []) {
+        toCreate.push(
+          this.staffSkillRepository.create({
+            staffId,
+            hairStyleId: String(hsId),
+            serviceId: null,
+            proficiencyLevel: level,
+          }),
+        );
+      }
+      for (const svcId of payload.serviceIds || []) {
+        toCreate.push(
+          this.staffSkillRepository.create({
+            staffId,
+            hairStyleId: null,
+            serviceId: String(svcId),
+            proficiencyLevel: level,
+          }),
+        );
+      }
+      if (toCreate.length > 0) {
+        await this.staffSkillRepository.save(toCreate);
+      }
+      return { success: true, count: toCreate.length };
+    }
+
+    if (!payload.targetType || !payload.targetId) {
+      throw new BadRequestException('Vui lòng chọn kiểu tóc hoặc dịch vụ.');
+    }
+    const targetId = String(payload.targetId);
+    const existing = await this.staffSkillRepository.find({
+      where:
+        payload.targetType === 'hairstyle'
+          ? { hairStyleId: targetId }
+          : { serviceId: targetId },
+    });
+    if (existing.length > 0) {
+      await this.staffSkillRepository.remove(existing);
+    }
+
+    const toCreate = (payload.staffIds || []).map((sId) =>
+      this.staffSkillRepository.create({
+        staffId: String(sId),
+        hairStyleId: payload.targetType === 'hairstyle' ? targetId : null,
+        serviceId: payload.targetType === 'service' ? targetId : null,
+        proficiencyLevel: level,
+      }),
+    );
+    if (toCreate.length > 0) {
+      await this.staffSkillRepository.save(toCreate);
+    }
+    return { success: true, count: toCreate.length };
+  }
+
+  async updateStaffSkill(id: string, proficiencyLevel: string) {
+    const skill = await this.staffSkillRepository.findOne({ where: { id } });
+    if (!skill) {
+      throw new NotFoundException(`Không tìm thấy kỹ năng #${id}.`);
+    }
+    skill.proficiencyLevel = proficiencyLevel || 'EXPERT';
+    await this.staffSkillRepository.save(skill);
+    return { id: String(skill.id), proficiencyLevel: skill.proficiencyLevel };
+  }
+
+  async deleteStaffSkill(id: string) {
+    const skill = await this.staffSkillRepository.findOne({ where: { id } });
+    if (!skill) {
+      throw new NotFoundException(`Không tìm thấy kỹ năng #${id}.`);
+    }
+    await this.staffSkillRepository.remove(skill);
+    return { success: true, id };
+  }
+
+  // =========================================================================
+  // #40: QUẢN LÝ ĐÁNH GIÁ CỦA KHÁCH HÀNG
+  // =========================================================================
+  async getReviews(params?: {
+    serviceId?: string;
+    staffId?: string;
+    rating?: string;
+    isHidden?: string;
+  }) {
+    const reviews = await this.reviewRepository.find({
+      relations: ['customer', 'customer.user', 'staff', 'staff.user', 'service'],
+      order: { createdAt: 'DESC', id: 'DESC' },
+    });
+
+    const visibleReviews = reviews.filter((r) => !r.isHidden);
+    const totalVisible = visibleReviews.length;
+    const avgServiceRating =
+      totalVisible > 0
+        ? Number(
+            (
+              visibleReviews.reduce((s, r) => s + Number(r.rating || 0), 0) /
+              totalVisible
+            ).toFixed(2),
+          )
+        : 5.0;
+    const avgStaffRating =
+      totalVisible > 0
+        ? Number(
+            (
+              visibleReviews.reduce(
+                (s, r) => s + Number(r.staffRating ?? r.rating ?? 5),
+                0,
+              ) / totalVisible
+            ).toFixed(2),
+          )
+        : 5.0;
+
+    const starDistribution: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    for (const r of visibleReviews) {
+      const star = Math.min(5, Math.max(1, Number(r.rating || 5)));
+      starDistribution[star] += 1;
+    }
+
+    let items = reviews.map((r) => ({
+      id: String(r.id),
+      appointmentId: String(r.appointmentId),
+      customerId: String(r.customerId),
+      customerName: r.customer?.user?.fullName || `Khách hàng #${r.customerId}`,
+      staffId: String(r.staffId),
+      staffName: r.staff?.user?.fullName || `Stylist #${r.staffId}`,
+      serviceId: String(r.serviceId),
+      serviceName: r.service?.name || `Dịch vụ #${r.serviceId}`,
+      rating: Number(r.rating),
+      staffRating: Number(r.staffRating ?? r.rating),
+      tags: r.tags ? r.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
+      comment: r.comment || '',
+      isHidden: Boolean(r.isHidden),
+      createdAt: r.createdAt,
+    }));
+
+    if (params?.serviceId && params.serviceId !== 'all') {
+      items = items.filter((r) => r.serviceId === String(params.serviceId));
+    }
+    if (params?.staffId && params.staffId !== 'all') {
+      items = items.filter((r) => r.staffId === String(params.staffId));
+    }
+    if (params?.rating && params.rating !== 'all') {
+      items = items.filter((r) => r.rating === Number(params.rating));
+    }
+    if (params?.isHidden === '1' || params?.isHidden === 'true') {
+      items = items.filter((r) => r.isHidden);
+    } else if (params?.isHidden === '0' || params?.isHidden === 'false') {
+      items = items.filter((r) => !r.isHidden);
+    }
+
+    return {
+      stats: {
+        totalReviews: reviews.length,
+        visibleReviews: totalVisible,
+        hiddenReviews: reviews.length - totalVisible,
+        avgServiceRating,
+        avgStaffRating,
+        starDistribution,
+      },
+      data: items,
+    };
+  }
+
+  async toggleReviewVisibility(id: string, isHidden: boolean) {
+    const review = await this.reviewRepository.findOne({ where: { id } });
+    if (!review) {
+      throw new NotFoundException(`Không tìm thấy đánh giá #${id}.`);
+    }
+    review.isHidden = isHidden ? 1 : 0;
+    await this.reviewRepository.save(review);
+    return {
+      id: String(review.id),
+      isHidden: Boolean(review.isHidden),
+      message: isHidden ? 'Đã ẩn đánh giá vi phạm.' : 'Đã hiển thị lại đánh giá.',
+    };
+  }
+
+  async deleteReview(id: string) {
+    const review = await this.reviewRepository.findOne({ where: { id } });
+    if (!review) {
+      throw new NotFoundException(`Không tìm thấy đánh giá #${id}.`);
+    }
+    await this.reviewRepository.remove(review);
+    return { success: true, id };
   }
 }

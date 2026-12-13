@@ -8,7 +8,12 @@ export type AdminTabType =
   | 'appointments'
   | 'schedules'
   | 'invoices'
-  | 'customers';
+  | 'customers'
+  | 'staffs'
+  | 'hairstyles'
+  | 'services'
+  | 'skills'
+  | 'reviews';
 
 interface AdminBottomTabBarProps {
   currentTab: AdminTabType;

@@ -21,6 +21,18 @@ export class HairStyle {
   @Column({ type: 'varchar', length: 255, nullable: false })
   imageUrl: string;
 
+  @Column({ type: 'varchar', length: 80, nullable: true })
+  styleType: string | null;
+
+  @Column({ type: 'varchar', length: 20, nullable: true, default: 'MEDIUM' })
+  lengthCategory: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  relatedServiceIds: string | null;
+
+  @Column({ type: 'tinyint', width: 1, nullable: false, default: 1 })
+  isActive: number;
+
   @OneToMany(() => StaffSkill, (staffSkill) => staffSkill.hairStyle)
   staffSkills: StaffSkill[];
 

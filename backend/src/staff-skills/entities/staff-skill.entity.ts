@@ -27,6 +27,9 @@ export class StaffSkill {
   @Column({ type: 'bigint', unsigned: true, nullable: true })
   serviceId: string | null;
 
+  @Column({ type: 'varchar', length: 30, nullable: false, default: 'EXPERT' })
+  proficiencyLevel: string;
+
   @ManyToOne(() => Staff, (staff) => staff.staffSkills, {
     onDelete: 'CASCADE',
     onUpdate: 'CASCADE',

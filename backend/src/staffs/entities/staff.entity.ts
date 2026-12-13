@@ -24,6 +24,15 @@ export class Staff {
   @Column({ type: 'varchar', length: 255, nullable: true })
   bio: string | null;
 
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  title: string | null;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  specialty: string | null;
+
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  certificates: string | null;
+
   @Column({ type: 'int', nullable: false, default: 0 })
   experienceYears: number;
 

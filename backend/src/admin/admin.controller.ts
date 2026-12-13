@@ -11,6 +11,7 @@ import {
 import { AdminService } from './admin.service';
 import { AppointmentStatus } from '../common/enums/appointment-status.enum';
 import { WorkScheduleStatus } from '../common/enums/work-schedule-status.enum';
+import { GenderCategory } from '../common/enums/gender-category.enum';
 
 @Controller(['admin', 'api/v1/admin'])
 export class AdminController {
@@ -183,5 +184,235 @@ export class AdminController {
     @Query('range') range?: 'today' | 'week' | 'month' | 'all',
   ) {
     return this.adminService.getDashboardStats(range || 'month');
+  }
+
+  // ================= #36: QUẢN LÝ NHÂN VIÊN & CHUYÊN MÔN =================
+  @Get('staffs')
+  getStaffs(
+    @Query('search') search?: string,
+    @Query('isActive') isActive?: string,
+  ) {
+    return this.adminService.getStaffs({ search, isActive });
+  }
+
+  @Post('staffs')
+  createStaff(
+    @Body()
+    body: {
+      fullName: string;
+      email: string;
+      phoneNumber: string;
+      password?: string;
+      avatarUrl?: string;
+      title?: string;
+      experienceYears?: number;
+      bio?: string;
+      specialty?: string;
+      certificates?: string;
+    },
+  ) {
+    return this.adminService.createStaff(body);
+  }
+
+  @Patch('staffs/:id')
+  updateStaff(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      fullName?: string;
+      phoneNumber?: string;
+      avatarUrl?: string;
+      title?: string;
+      experienceYears?: number;
+      bio?: string;
+      specialty?: string;
+      certificates?: string;
+    },
+  ) {
+    return this.adminService.updateStaff(id, body);
+  }
+
+  @Patch('staffs/:id/status')
+  toggleStaffStatus(
+    @Param('id') id: string,
+    @Body() body: { isActive: boolean },
+  ) {
+    return this.adminService.toggleStaffStatus(id, Boolean(body?.isActive));
+  }
+
+  // ================= #37: QUẢN LÝ KIỂU TÓC =================
+  @Get('hair-styles')
+  getHairStyles(
+    @Query('search') search?: string,
+    @Query('genderCategory') genderCategory?: string,
+    @Query('lengthCategory') lengthCategory?: string,
+    @Query('isActive') isActive?: string,
+  ) {
+    return this.adminService.getHairStyles({
+      search,
+      genderCategory,
+      lengthCategory,
+      isActive,
+    });
+  }
+
+  @Post('hair-styles')
+  createHairStyle(
+    @Body()
+    body: {
+      name: string;
+      genderCategory?: GenderCategory;
+      styleType?: string;
+      lengthCategory?: string;
+      description?: string;
+      imageUrl?: string;
+      relatedServiceIds?: string[];
+    },
+  ) {
+    return this.adminService.createHairStyle(body);
+  }
+
+  @Patch('hair-styles/:id')
+  updateHairStyle(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      name?: string;
+      genderCategory?: GenderCategory;
+      styleType?: string;
+      lengthCategory?: string;
+      description?: string;
+      imageUrl?: string;
+      relatedServiceIds?: string[];
+    },
+  ) {
+    return this.adminService.updateHairStyle(id, body);
+  }
+
+  @Patch('hair-styles/:id/status')
+  toggleHairStyleStatus(
+    @Param('id') id: string,
+    @Body() body: { isActive: boolean },
+  ) {
+    return this.adminService.toggleHairStyleStatus(id, Boolean(body?.isActive));
+  }
+
+  // ================= #38: QUẢN LÝ DỊCH VỤ & BẢNG GIÁ =================
+  @Get('services')
+  getServices(
+    @Query('search') search?: string,
+    @Query('category') category?: string,
+    @Query('isAvailable') isAvailable?: string,
+  ) {
+    return this.adminService.getServices({ search, category, isAvailable });
+  }
+
+  @Post('services')
+  createService(
+    @Body()
+    body: {
+      name: string;
+      category?: string;
+      description?: string;
+      price: number;
+      durationMinutes: number;
+      imageUrl?: string;
+    },
+  ) {
+    return this.adminService.createService(body);
+  }
+
+  @Patch('services/:id')
+  updateService(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      name?: string;
+      category?: string;
+      description?: string;
+      price?: number;
+      durationMinutes?: number;
+      imageUrl?: string;
+      priceNote?: string;
+    },
+  ) {
+    return this.adminService.updateService(id, body);
+  }
+
+  @Patch('services/:id/status')
+  toggleServiceStatus(
+    @Param('id') id: string,
+    @Body() body: { isAvailable: boolean },
+  ) {
+    return this.adminService.toggleServiceStatus(id, Boolean(body?.isAvailable));
+  }
+
+  @Get('services/:id/price-history')
+  getServicePriceHistory(@Param('id') id: string) {
+    return this.adminService.getServicePriceHistory(id);
+  }
+
+  // ================= #39: QUẢN LÝ KỸ NĂNG NHÂN VIÊN =================
+  @Get('staff-skills')
+  getStaffSkills(
+    @Query('staffId') staffId?: string,
+    @Query('hairStyleId') hairStyleId?: string,
+    @Query('serviceId') serviceId?: string,
+  ) {
+    return this.adminService.getStaffSkills({ staffId, hairStyleId, serviceId });
+  }
+
+  @Post('staff-skills/bulk')
+  assignStaffSkillsBulk(
+    @Body()
+    body: {
+      mode: 'by_staff' | 'by_target';
+      staffId?: string;
+      hairStyleIds?: string[];
+      serviceIds?: string[];
+      targetType?: 'hairstyle' | 'service';
+      targetId?: string;
+      staffIds?: string[];
+      proficiencyLevel?: string;
+    },
+  ) {
+    return this.adminService.assignStaffSkillsBulk(body);
+  }
+
+  @Patch('staff-skills/:id')
+  updateStaffSkill(
+    @Param('id') id: string,
+    @Body() body: { proficiencyLevel: string },
+  ) {
+    return this.adminService.updateStaffSkill(id, body.proficiencyLevel);
+  }
+
+  @Delete('staff-skills/:id')
+  deleteStaffSkill(@Param('id') id: string) {
+    return this.adminService.deleteStaffSkill(id);
+  }
+
+  // ================= #40: QUẢN LÝ ĐÁNH GIÁ KHÁCH HÀNG =================
+  @Get('reviews')
+  getReviews(
+    @Query('serviceId') serviceId?: string,
+    @Query('staffId') staffId?: string,
+    @Query('rating') rating?: string,
+    @Query('isHidden') isHidden?: string,
+  ) {
+    return this.adminService.getReviews({ serviceId, staffId, rating, isHidden });
+  }
+
+  @Patch('reviews/:id/visibility')
+  toggleReviewVisibility(
+    @Param('id') id: string,
+    @Body() body: { isHidden: boolean },
+  ) {
+    return this.adminService.toggleReviewVisibility(id, Boolean(body?.isHidden));
+  }
+
+  @Delete('reviews/:id')
+  deleteReview(@Param('id') id: string) {
+    return this.adminService.deleteReview(id);
   }
 }
