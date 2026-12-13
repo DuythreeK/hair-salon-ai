@@ -632,4 +632,3 @@ const styles = StyleSheet.create({
   },
   saveBtnText: { color: '#FFFFFF', fontWeight: '700' },
 });
-
