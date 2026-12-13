@@ -626,4 +626,3 @@ const styles = StyleSheet.create({
   historyNote: { color: '#CBD5E1', fontSize: 12, marginTop: 2 },
   historyDate: { color: '#64748B', fontSize: 11, marginTop: 2 },
 });
-

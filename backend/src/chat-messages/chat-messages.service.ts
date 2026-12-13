@@ -224,8 +224,8 @@ export class ChatMessagesService {
   /**
    * Khớp các thẻ gợi ý từ dữ liệu THỰC TẾ trong DB (chỉ hiện đúng lúc cần)
    * - Tư vấn bình thường / hỏi ngoài lề: không lặp lại thẻ kiểu tóc hay nút đặt lịch
-   * - Hỏi về kiểu tóc nào / thông tin kiểu tóc của quán: hiện thẻ kiểu tóc (chưa hiện nút đặt lịch)
-   * - Nói muốn đặt / cắt kiểu tóc này: hiện thẻ kèm nút Đặt lịch (canBook: true)
+   * - Hỏi thông tin / chi tiết kiểu tóc hoặc dịch vụ: hiện thẻ tương ứng để bấm Xem chi tiết
+   * - Khách nhắn muốn đặt lịch HOẶC AI hỏi khách có muốn đặt lịch: hiện thẻ kèm nút Đặt lịch (canBook: true)
    */
   private matchRealSuggestions(
     userContent: string,
@@ -240,33 +240,21 @@ export class ChatMessagesService {
     canBook: boolean;
   } {
     const userLower = userContent.toLowerCase();
+    const aiLower = aiResponse.toLowerCase();
+    const recentLower = recentContext.toLowerCase();
 
-    const wantsBooking =
-      /(đặt\s*lịch|đặt\s*cắt|book\s*lịch|muốn\s*đặt|muốn\s*cắt|hẹn\s*lịch|đăng\s*ký\s*cắt|làm\s*kiểu\s*này|cắt\s*kiểu\s*này|chọn\s*kiểu\s*này|đặt\s*kiểu\s*này)/i.test(
+    const userWantsBooking =
+      /(đặt\s*lịch|đặt\s*cắt|book\s*lịch|muốn\s*đặt|muốn\s*cắt|hẹn\s*lịch|đăng\s*ký\s*cắt|làm\s*kiểu\s*này|cắt\s*kiểu\s*này|chọn\s*kiểu\s*này|đặt\s*kiểu\s*này|đặt\s*ngay|book\s*ngay)/i.test(
         userLower,
       );
 
-    const mentionsExactHairStyle = dbHairStyles.some((hs) =>
-      userLower.includes(hs.name.toLowerCase()),
-    );
-
-    const wantsHairStyleInfo =
-      mentionsExactHairStyle ||
-      /(kiểu\s*tóc\s*nào|mẫu\s*tóc\s*nào|tư\s*vấn\s*kiểu|gợi\s*ý\s*kiểu|hợp\s*kiểu\s*gì|để\s*tóc\s*gì|cắt\s*kiểu\s*gì|tóc\s*nào\s*hợp|kiểu\s*nào\s*đẹp|thông\s*tin.*kiểu\s*tóc|kiểu\s*tóc\s*của\s*quán|có\s*những\s*kiểu\s*nào|mẫu\s*tóc\s*của\s*salon|xem\s*kiểu\s*tóc)/i.test(
-        userLower,
+    const aiAsksBooking =
+      /(có\s*muốn\s*đặt\s*lịch|muốn\s*đặt\s*lịch|đặt\s*lịch\s*ngay|đặt\s*lịch\s*không|lên\s*lịch\s*hẹn|hỗ\s*trợ\s*đặt\s*lịch|đặt\s*lịch\s*cắt)/i.test(
+        aiLower,
       );
 
-    // Tư vấn thông thường / ngoài lề -> không spam thẻ kiểu tóc lặp lại
-    if (!wantsBooking && !wantsHairStyleInfo) {
-      return { hairStyles: [], services: [], canBook: false };
-    }
+    const wantsBooking = userWantsBooking || aiAsksBooking;
 
-    // Khi đặt lịch, ưu tiên khớp tên kiểu tóc từ câu hiện tại, phản hồi AI, hoặc lượt tư vấn ngay trước đó
-    const matchText = wantsBooking
-      ? `${userContent} ${aiResponse} ${recentContext}`.toLowerCase()
-      : `${userContent} ${aiResponse}`.toLowerCase();
-
-    // 1. Ưu tiên khớp CHÍNH XÁC tên kiểu tóc trong câu hỏi của người dùng
     const genericTokens = new Set([
       'kiểu',
       'tóc',
@@ -288,48 +276,98 @@ export class ChatMessagesService {
       'tiết',
       'thông',
       'tin',
+      'dịch',
+      'vụ',
+      'gói',
+      'này',
     ]);
 
-    const exactUserHair = dbHairStyles.filter((hs) => {
-      const nameLower = hs.name.toLowerCase();
-      if (userLower.includes(nameLower)) return true;
-      const distinctiveWords = nameLower
-        .split(/\s+/)
-        .filter((w) => w.length >= 3 && !genericTokens.has(w));
-      return distinctiveWords.some((w) => userLower.includes(w));
-    });
+    const findExactHairInText = (text: string) =>
+      dbHairStyles.filter((hs) => {
+        const nameLower = hs.name.toLowerCase();
+        if (text.includes(nameLower)) return true;
+        const distinctiveWords = nameLower
+          .split(/\s+/)
+          .filter((w) => w.length >= 3 && !genericTokens.has(w));
+        return distinctiveWords.some((w) => text.includes(w));
+      });
 
-    let matchedHair: HairStyle[] = [];
-    if (exactUserHair.length > 0) {
-      // Người dùng hỏi đích danh 1 (hoặc vài) kiểu -> CHỈ trả về đúng kiểu đó
-      matchedHair = exactUserHair;
-    } else {
-      const aiLower = aiResponse.toLowerCase();
-      const exactAiHair = dbHairStyles.filter((hs) =>
-        aiLower.includes(hs.name.toLowerCase()),
+    const findExactServiceInText = (text: string) =>
+      dbServices.filter((svc) => {
+        const nameLower = svc.name.toLowerCase();
+        if (text.includes(nameLower)) return true;
+        const distinctiveWords = nameLower
+          .split(/\s+/)
+          .filter((w) => w.length >= 3 && !genericTokens.has(w));
+        return distinctiveWords.some((w) => text.includes(w));
+      });
+
+    const exactUserHair = findExactHairInText(userLower);
+    const exactUserServices = findExactServiceInText(userLower);
+
+    const asksAboutPronounThis =
+      /(kiểu\s*(tóc\s*)?này|mẫu\s*(tóc\s*)?này|dịch\s*vụ\s*này|gói\s*này)/i.test(
+        userLower,
       );
 
-      if (exactAiHair.length > 0) {
-        matchedHair = exactAiHair;
+    const wantsHairStyleInfo =
+      exactUserHair.length > 0 ||
+      /(kiểu\s*tóc\s*nào|mẫu\s*tóc\s*nào|tư\s*vấn\s*kiểu|gợi\s*ý\s*kiểu|hợp\s*kiểu\s*gì|để\s*tóc\s*gì|cắt\s*kiểu\s*gì|tóc\s*nào\s*hợp|kiểu\s*nào\s*đẹp|thông\s*tin.*kiểu\s*tóc|chi\s*tiết.*kiểu|kiểu\s*tóc\s*của\s*quán|có\s*những\s*kiểu\s*nào|mẫu\s*tóc\s*của\s*salon|xem\s*kiểu\s*tóc|kiểu\s*(tóc\s*)?này|mẫu\s*(tóc\s*)?này)/i.test(
+        userLower,
+      );
+
+    const wantsServiceInfo =
+      exactUserServices.length > 0 ||
+      /(dịch\s*vụ|bảng\s*giá|giá\s*bao\s*nhiêu|bao\s*nhiêu\s*tiền|chi\s*phí|giá\s*cả|chi\s*tiết.*dịch\s*vụ|thông\s*tin.*dịch\s*vụ)/i.test(
+        userLower,
+      );
+
+    // Tư vấn thông thường / ngoài lề -> không spam thẻ kiểu tóc lặp lại
+    if (!wantsBooking && !wantsHairStyleInfo && !wantsServiceInfo) {
+      return { hairStyles: [], services: [], canBook: false };
+    }
+
+    const matchText =
+      wantsBooking || asksAboutPronounThis
+        ? `${userContent} ${aiResponse} ${recentContext}`.toLowerCase()
+        : `${userContent} ${aiResponse}`.toLowerCase();
+
+    // 1. Khớp kiểu tóc
+    let matchedHair: HairStyle[] = [];
+    if (wantsHairStyleInfo || wantsBooking) {
+      if (exactUserHair.length > 0) {
+        matchedHair = exactUserHair;
       } else {
-        matchedHair = dbHairStyles.filter((hs) => {
-          const nameLower = hs.name.toLowerCase();
-          const descLower = (hs.description || '').toLowerCase();
-          if (matchText.includes(nameLower)) return true;
-          if (userLower.includes('nam') && hs.genderCategory === 'MALE') return true;
-          if (userLower.includes('nữ') && hs.genderCategory === 'FEMALE') return true;
-          if (userLower.includes('tròn') && (nameLower.includes('layer') || nameLower.includes('sóng'))) return true;
-          if (userLower.includes('ngắn') && (nameLower.includes('bob') || nameLower.includes('pixie') || nameLower.includes('fade'))) return true;
-          if (userLower.includes('uốn') && (nameLower.includes('uốn') || descLower.includes('uốn'))) return true;
-          return false;
-        });
+        const exactAiHair = findExactHairInText(aiLower);
+        if (exactAiHair.length > 0) {
+          matchedHair = exactAiHair;
+        } else if (wantsBooking || asksAboutPronounThis) {
+          const exactRecentHair = findExactHairInText(recentLower);
+          if (exactRecentHair.length > 0) {
+            matchedHair = exactRecentHair.slice(0, 1);
+          }
+        }
+
+        if (matchedHair.length === 0 && wantsHairStyleInfo) {
+          matchedHair = dbHairStyles.filter((hs) => {
+            const nameLower = hs.name.toLowerCase();
+            const descLower = (hs.description || '').toLowerCase();
+            if (matchText.includes(nameLower)) return true;
+            if (userLower.includes('nam') && hs.genderCategory === 'MALE') return true;
+            if (userLower.includes('nữ') && hs.genderCategory === 'FEMALE') return true;
+            if (userLower.includes('tròn') && (nameLower.includes('layer') || nameLower.includes('sóng'))) return true;
+            if (userLower.includes('ngắn') && (nameLower.includes('bob') || nameLower.includes('pixie') || nameLower.includes('fade'))) return true;
+            if (userLower.includes('uốn') && (nameLower.includes('uốn') || descLower.includes('uốn'))) return true;
+            return false;
+          });
+          if (matchedHair.length === 0) {
+            matchedHair = dbHairStyles.slice(0, 3);
+          }
+        }
       }
     }
 
-    const hairSource =
-      matchedHair.length > 0 ? matchedHair : dbHairStyles.slice(0, 3);
-
-    const hairStyles: ChatSuggestionItem[] = hairSource
+    const hairStyles: ChatSuggestionItem[] = matchedHair
       .slice(0, 3)
       .map((hs) => ({
         id: String(hs.id),
@@ -341,27 +379,32 @@ export class ChatMessagesService {
         detailUrl: `/hair-styles/${hs.id}`,
       }));
 
-    if (!wantsBooking) {
-      return { hairStyles, services: [], canBook: false };
+    // 2. Khớp dịch vụ (hiện khi hỏi thông tin dịch vụ/bảng giá HOẶC khi vào luồng đặt lịch)
+    let matchedServices: Service[] = [];
+    if (wantsServiceInfo || wantsBooking) {
+      if (exactUserServices.length > 0) {
+        matchedServices = exactUserServices;
+      } else {
+        matchedServices = dbServices.filter((svc) => {
+          const nameLower = svc.name.toLowerCase();
+          if (matchText.includes(nameLower)) return true;
+          if (matchText.includes('uốn') && nameLower.includes('uốn')) return true;
+          if (matchText.includes('nhuộm') && nameLower.includes('nhuộm')) return true;
+          if ((matchText.includes('phục hồi') || matchText.includes('hư tổn') || matchText.includes('khô') || matchText.includes('dưỡng')) && nameLower.includes('phục hồi')) return true;
+          if (matchText.includes('gội') && nameLower.includes('gội')) return true;
+          if ((matchText.includes('cắt') || matchText.includes('nam') || matchText.includes('nữ')) && nameLower.includes('cắt')) return true;
+          if (matchText.includes('duỗi') && nameLower.includes('duỗi')) return true;
+          return false;
+        });
+
+        if (matchedServices.length === 0 && (wantsServiceInfo || (wantsBooking && hairStyles.length === 0))) {
+          matchedServices = dbServices.slice(0, 2);
+        }
+      }
     }
 
-    const matchedServices = dbServices.filter((svc) => {
-      const nameLower = svc.name.toLowerCase();
-      if (matchText.includes(nameLower)) return true;
-      if (matchText.includes('uốn') && nameLower.includes('uốn')) return true;
-      if (matchText.includes('nhuộm') && nameLower.includes('nhuộm')) return true;
-      if ((matchText.includes('phục hồi') || matchText.includes('hư tổn') || matchText.includes('khô') || matchText.includes('dưỡng')) && nameLower.includes('phục hồi')) return true;
-      if (matchText.includes('gội') && nameLower.includes('gội')) return true;
-      if ((matchText.includes('cắt') || matchText.includes('nam') || matchText.includes('nữ')) && nameLower.includes('cắt')) return true;
-      if (matchText.includes('duỗi') && nameLower.includes('duỗi')) return true;
-      return false;
-    });
-
-    const serviceSource =
-      matchedServices.length > 0 ? matchedServices : dbServices.slice(0, 2);
-
-    const services: ChatSuggestionItem[] = serviceSource
-      .slice(0, 2)
+    const services: ChatSuggestionItem[] = matchedServices
+      .slice(0, 3)
       .map((svc) => ({
         id: String(svc.id),
         type: 'service',
@@ -373,7 +416,7 @@ export class ChatMessagesService {
         detailUrl: `/services/${svc.id}`,
       }));
 
-    return { hairStyles, services, canBook: true };
+    return { hairStyles, services, canBook: wantsBooking };
   }
 
   /**

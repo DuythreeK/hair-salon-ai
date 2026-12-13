@@ -898,8 +898,17 @@ function MainApp() {
           setIsReviewOpen(false);
           setIsStaffsOpen(false);
           setSelectedStaff(null);
+          setSelectedServiceDetail(null);
           setCurrentTab('hairstyles');
           setSelectedHairStyle(hs);
+        }}
+        onSelectService={(svc) => {
+          setIsReviewOpen(false);
+          setIsStaffsOpen(false);
+          setSelectedStaff(null);
+          setSelectedHairStyle(null);
+          setCurrentTab('services');
+          setSelectedServiceDetail(svc);
         }}
         onBookSuggestion={handleBookFromChatSuggestion}
       />

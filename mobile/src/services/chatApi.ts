@@ -139,20 +139,34 @@ export function buildSmartSuggestionsFromText(
   aiText: string = '',
 ): ChatSuggestionsPayload {
   const userLower = userContent.toLowerCase();
-  const wantsBooking =
-    /(đặt\s*lịch|đặt\s*cắt|book\s*lịch|muốn\s*đặt|muốn\s*cắt|hẹn\s*lịch|đăng\s*ký\s*cắt|làm\s*kiểu\s*này|cắt\s*kiểu\s*này|chọn\s*kiểu\s*này|đặt\s*kiểu\s*này)/i.test(
+  const aiLower = aiText.toLowerCase();
+  const userWantsBooking =
+    /(đặt\s*lịch|đặt\s*cắt|book\s*lịch|muốn\s*đặt|muốn\s*cắt|hẹn\s*lịch|đăng\s*ký\s*cắt|làm\s*kiểu\s*này|cắt\s*kiểu\s*này|chọn\s*kiểu\s*này|đặt\s*kiểu\s*này|đặt\s*ngay|book\s*ngay)/i.test(
       userLower,
     );
+  const aiAsksBooking =
+    /(có\s*muốn\s*đặt\s*lịch|muốn\s*đặt\s*lịch|đặt\s*lịch\s*ngay|đặt\s*lịch\s*không|lên\s*lịch\s*hẹn|hỗ\s*trợ\s*đặt\s*lịch|đặt\s*lịch\s*cắt)/i.test(
+      aiLower,
+    );
+  const wantsBooking = userWantsBooking || aiAsksBooking;
   const mentionsHair = MOCK_HAIRSTYLES.some((hs) =>
     userLower.includes(hs.name.toLowerCase()),
   );
+  const mentionsService = MOCK_SERVICES.some((s) =>
+    userLower.includes(s.name.toLowerCase()),
+  );
   const wantsHairStyleInfo =
     mentionsHair ||
-    /(kiểu\s*tóc\s*nào|mẫu\s*tóc\s*nào|tư\s*vấn\s*kiểu|gợi\s*ý\s*kiểu|hợp\s*kiểu\s*gì|để\s*tóc\s*gì|cắt\s*kiểu\s*gì|tóc\s*nào\s*hợp|kiểu\s*nào\s*đẹp|thông\s*tin.*kiểu\s*tóc|kiểu\s*tóc\s*của\s*quán|có\s*những\s*kiểu\s*nào|mẫu\s*tóc\s*của\s*salon|xem\s*kiểu\s*tóc)/i.test(
+    /(kiểu\s*tóc\s*nào|mẫu\s*tóc\s*nào|tư\s*vấn\s*kiểu|gợi\s*ý\s*kiểu|hợp\s*kiểu\s*gì|để\s*tóc\s*gì|cắt\s*kiểu\s*gì|tóc\s*nào\s*hợp|kiểu\s*nào\s*đẹp|thông\s*tin.*kiểu\s*tóc|chi\s*tiết.*kiểu|kiểu\s*tóc\s*của\s*quán|có\s*những\s*kiểu\s*nào|mẫu\s*tóc\s*của\s*salon|xem\s*kiểu\s*tóc|kiểu\s*(tóc\s*)?này|mẫu\s*(tóc\s*)?này)/i.test(
+      userLower,
+    );
+  const wantsServiceInfo =
+    mentionsService ||
+    /(dịch\s*vụ|bảng\s*giá|giá\s*bao\s*nhiêu|bao\s*nhiêu\s*tiền|chi\s*phí|giá\s*cả|chi\s*tiết.*dịch\s*vụ|thông\s*tin.*dịch\s*vụ)/i.test(
       userLower,
     );
 
-  if (!wantsBooking && !wantsHairStyleInfo) {
+  if (!wantsBooking && !wantsHairStyleInfo && !wantsServiceInfo) {
     return { hairStyles: [], services: [], canBook: false };
   }
 
@@ -209,8 +223,8 @@ export function buildSmartSuggestionsFromText(
   }));
 
   return {
-    hairStyles,
-    services: wantsBooking ? services : [],
+    hairStyles: wantsHairStyleInfo || wantsBooking ? hairStyles : [],
+    services: wantsServiceInfo || wantsBooking ? services : [],
     canBook: wantsBooking,
   };
 }
