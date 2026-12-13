@@ -8,6 +8,7 @@ import {
 } from 'react-native-safe-area-context';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ServicesScreen } from './src/screens/ServicesScreen';
+import { ServiceDetailScreen } from './src/screens/ServiceDetailScreen';
 import { HairStylesScreen } from './src/screens/HairStylesScreen';
 import { HairStyleDetailScreen } from './src/screens/HairStyleDetailScreen';
 import { BookingScreen, BookingViewMode } from './src/screens/BookingScreen';
@@ -150,6 +151,8 @@ function MainApp() {
 
   const [selectedHairStyle, setSelectedHairStyle] =
     useState<HairStyleItem | null>(null);
+  const [selectedServiceForDetail, setSelectedServiceForDetail] =
+    useState<ServiceItem | null>(null);
   const [aiTryOnTarget, setAiTryOnTarget] = useState<HairStyleItem | null>(
     null,
   );
@@ -423,12 +426,22 @@ function MainApp() {
             onSelectHairstyle={handleSelectHairStyle}
           />
         ) : currentTab === 'services' ? (
-          <ServicesScreen
-            onStartBooking={handleStartBookingWithService}
-            onMenuPress={() => setIsSidebarOpen(true)}
-            onNotificationPress={() => setIsNotificationOpen(true)}
-            hasUnreadNotifications={hasUnreadNotifications}
-          />
+          selectedServiceForDetail ? (
+            <ServiceDetailScreen
+              service={selectedServiceForDetail}
+              onBack={() => setSelectedServiceForDetail(null)}
+              onBookPress={handleStartBookingWithService}
+              onNotificationPress={() => setIsNotificationOpen(true)}
+              hasUnreadNotifications={hasUnreadNotifications}
+            />
+          ) : (
+            <ServicesScreen
+              onStartBooking={handleStartBookingWithService}
+              onMenuPress={() => setIsSidebarOpen(true)}
+              onNotificationPress={() => setIsNotificationOpen(true)}
+              hasUnreadNotifications={hasUnreadNotifications}
+            />
+          )
         ) : currentTab === 'hairstyles' ? (
           selectedHairStyle ? (
             <HairStyleDetailScreen
@@ -515,8 +528,11 @@ function MainApp() {
         )}
       </View>
 
-      {/* Bottom Tab Bar (shown when not viewing hairstyle detail, staff detail, or review screen) */}
-      {!selectedHairStyle && !isReviewOpen && !selectedStaff && (
+      {/* Bottom Tab Bar (shown when not viewing hairstyle/service/staff detail or review screen) */}
+      {!selectedHairStyle &&
+        !selectedServiceForDetail &&
+        !isReviewOpen &&
+        !selectedStaff && (
         isStaffRole ? (
           <StaffBottomTabBar
             currentTab={staffTab}
@@ -531,6 +547,7 @@ function MainApp() {
               setSelectedStaff(null);
               setCurrentTab(tab);
               setSelectedHairStyle(null);
+              setSelectedServiceForDetail(null);
               if (tab === 'booking') {
                 setBookingInitialMode('wizard');
               }
@@ -618,8 +635,17 @@ function MainApp() {
           setIsReviewOpen(false);
           setIsStaffsOpen(false);
           setSelectedStaff(null);
+          setSelectedServiceForDetail(null);
           setCurrentTab('hairstyles');
           setSelectedHairStyle(hs);
+        }}
+        onSelectService={(svc) => {
+          setIsReviewOpen(false);
+          setIsStaffsOpen(false);
+          setSelectedStaff(null);
+          setSelectedHairStyle(null);
+          setCurrentTab('services');
+          setSelectedServiceForDetail(svc);
         }}
         onBookSuggestion={handleBookFromChatSuggestion}
       />

@@ -20,7 +20,7 @@ import {
   CustomerHairProfile,
 } from '../types/chat';
 import { HairStyleItem } from '../types/hairstyle';
-import { MOCK_HAIRSTYLES } from '../services/mockHairstyles';
+import { ServiceItem } from '../types/service';
 import {
   MAX_CHAT_MESSAGE_LENGTH,
   extractLocalHairProfile,
@@ -29,6 +29,7 @@ import {
   sendChatMessageApi,
   startNewChatSession,
   resolveHairStyleFromSuggestion,
+  resolveServiceFromSuggestion,
 } from '../services/chatApi';
 import { AppIcon } from './AppIcon';
 
@@ -37,6 +38,7 @@ interface AIChatModalProps {
   user?: AuthUser | null;
   onClose: () => void;
   onSelectHairStyle?: (hairStyle: HairStyleItem) => void;
+  onSelectService?: (service: ServiceItem) => void;
   onBookSuggestion?: (suggestion: ChatSuggestionItem) => void;
 }
 
@@ -101,6 +103,7 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
   user,
   onClose,
   onSelectHairStyle,
+  onSelectService,
   onBookSuggestion,
 }) => {
   const insets = useSafeAreaInsets();
@@ -209,6 +212,12 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
       const found = resolveHairStyleFromSuggestion(item);
       onClose();
       onSelectHairStyle(found);
+      return;
+    }
+    if (item.type === 'service' && onSelectService) {
+      const svc = resolveServiceFromSuggestion(item);
+      onClose();
+      onSelectService(svc);
       return;
     }
     if (onBookSuggestion) {
