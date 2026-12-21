@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -10,14 +10,23 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { AppIcon } from './AppIcon';
-import { AppointmentRecord } from '../types/booking';
+import {
+  AppointmentInvoiceSummary,
+  AppointmentRecord,
+} from '../types/booking';
+import { ensureCustomerInvoiceApi } from '../services/bookingApi';
 import { formatVietnamDateTime } from '../utils/vietnamTime';
 
 interface CustomerInvoiceModalProps {
   visible: boolean;
   appointment: AppointmentRecord | null;
+  isReviewed?: boolean;
   onClose: () => void;
   onOpenReview?: (appointment: AppointmentRecord) => void;
+  onInvoiceCreated?: (
+    appointmentId: string,
+    invoice: AppointmentInvoiceSummary,
+  ) => void;
 }
 
 const SALON_BANK = {
@@ -44,15 +53,59 @@ const formatDateTime = (iso?: string | null) =>
 export const CustomerInvoiceModal: React.FC<CustomerInvoiceModalProps> = ({
   visible,
   appointment,
+  isReviewed = false,
   onClose,
   onOpenReview,
+  onInvoiceCreated,
 }) => {
   const [payTab, setPayTab] = useState<'vietqr' | 'counter'>('vietqr');
   const [qrLoading, setQrLoading] = useState(true);
   const [qrError, setQrError] = useState(false);
   const [qrRetryKey, setQrRetryKey] = useState(0);
+  const [createdInvoice, setCreatedInvoice] =
+    useState<AppointmentInvoiceSummary | null>(null);
+  const [creatingInvoice, setCreatingInvoice] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
-  const invoice = appointment?.invoice || null;
+  useEffect(() => {
+    if (!visible || !appointment) {
+      setCreatedInvoice(null);
+      setCreateError(null);
+      return;
+    }
+
+    if (appointment.invoice) {
+      setCreatedInvoice(appointment.invoice);
+      setCreateError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setCreatingInvoice(true);
+    setCreateError(null);
+    ensureCustomerInvoiceApi(appointment.id)
+      .then((inv) => {
+        if (cancelled) return;
+        setCreatedInvoice(inv);
+        if (onInvoiceCreated) {
+          onInvoiceCreated(appointment.id, inv);
+        }
+      })
+      .catch((err: any) => {
+        if (!cancelled) {
+          setCreateError(err?.message || 'Không thể khởi tạo hóa đơn thanh toán.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setCreatingInvoice(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, appointment, onInvoiceCreated]);
+
+  const invoice = appointment?.invoice || createdInvoice || null;
   const isPaid = invoice?.paymentStatus === 'PAID';
   const isRefunded = invoice?.paymentStatus === 'REFUNDED';
   const isUnpaid = invoice?.paymentStatus === 'UNPAID';
@@ -192,18 +245,21 @@ export const CustomerInvoiceModal: React.FC<CustomerInvoiceModalProps> = ({
               </View>
             </View>
 
-            {/* Waiting for cashier invoice (Cách 2: chặn QR cho đến khi thu ngân xuất hóa đơn) */}
-            {!invoice && (
+            {/* Đang tự động tạo hóa đơn khi khách bấm Thanh toán */}
+            {!invoice && creatingInvoice && (
               <View style={styles.pendingBox}>
-                <AppIcon name="receipt" size={26} color="#38BDF8" />
+                <ActivityIndicator size="small" color="#38BDF8" />
                 <Text style={styles.pendingTitle}>
-                  Thu ngân đang lập hóa đơn chính thức
+                  Đang tạo hóa đơn & mã VietQR...
                 </Text>
-                <Text style={styles.pendingDesc}>
-                  Mã VietQR chuyển khoản sẽ hiển thị ngay khi thu ngân kiểm tra
-                  giảm giá và xuất hóa đơn, giúp đảm bảo đúng số tiền thanh
-                  toán.
-                </Text>
+              </View>
+            )}
+
+            {!invoice && !creatingInvoice && createError && (
+              <View style={styles.pendingBox}>
+                <AppIcon name="alert" size={24} color="#F87171" />
+                <Text style={styles.pendingTitle}>Chưa tạo được hóa đơn</Text>
+                <Text style={styles.pendingDesc}>{createError}</Text>
               </View>
             )}
 
@@ -363,7 +419,9 @@ export const CustomerInvoiceModal: React.FC<CustomerInvoiceModalProps> = ({
                 }}
               >
                 <AppIcon name="star" size={14} color="#0B1222" />
-                <Text style={styles.reviewBtnText}>Đánh giá dịch vụ</Text>
+                <Text style={styles.reviewBtnText}>
+                  {isReviewed ? 'Xem đánh giá' : 'Đánh giá dịch vụ'}
+                </Text>
               </TouchableOpacity>
             )}
           </View>

@@ -7,13 +7,14 @@ import {
   ScrollView,
   TextInput,
   ActivityIndicator,
+  Image,
 } from 'react-native';
-import { HairstyleAvatar } from '../components/HairstyleAvatar';
 import { FloatingBookingButton } from '../components/FloatingBookingButton';
 import { AppIcon } from '../components/AppIcon';
 import { useToast } from '../components/Toast';
 import { useCustomDialog } from '../components/CustomDialog';
 import { reviewApi } from '../services/reviewApi';
+import { API_BASE_URL } from '../services/api';
 import { ReviewItem } from '../types/review';
 import { AppointmentRecord } from '../types/booking';
 import { AuthUser } from '../types/auth';
@@ -29,7 +30,47 @@ interface ReviewScreenProps {
   onReviewSubmitted?: (review: ReviewItem) => void;
 }
 
-const DEFAULT_TAGS = ['Tận tâm', 'Đúng giờ', 'Sạch sẽ', 'Chuyên nghiệp'];
+const DEFAULT_TAGS = [
+  'Tận tâm',
+  'Đúng giờ',
+  'Sạch sẽ',
+  'Chuyên nghiệp',
+  'Đúng kiểu mong muốn',
+  'Giá hợp lý',
+];
+
+const RATING_LABELS: Record<number, { label: string; color: string }> = {
+  1: { label: 'Rất tệ', color: '#F87171' },
+  2: { label: 'Chưa hài lòng', color: '#FB923C' },
+  3: { label: 'Bình thường', color: '#FBBF24' },
+  4: { label: 'Hài lòng', color: '#34D399' },
+  5: { label: 'Tuyệt vời', color: '#60A5FA' },
+};
+
+const MAX_COMMENT_LENGTH = 300;
+
+function resolveMediaUri(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) {
+    return trimmed;
+  }
+  const base = API_BASE_URL.replace(/\/+$/, '');
+  const path = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return `${base}${path}`;
+}
+
+function formatDisplayDate(dateStr?: string): string {
+  if (!dateStr) return '';
+  if (dateStr.includes('/')) return dateStr;
+  const isoPart = String(dateStr).slice(0, 10);
+  const parts = isoPart.split('-');
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+  return dateStr;
+}
 
 export const ReviewScreen: React.FC<ReviewScreenProps> = ({
   appointment,
@@ -44,78 +85,77 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
   const toast = useToast();
   const dialog = useCustomDialog();
 
-  // Giá trị mặc định khớp hoàn toàn với ảnh thiết kế
   const [serviceRating, setServiceRating] = useState<number>(5);
-  const [staffRating, setStaffRating] = useState<number>(4);
-  const [selectedTags, setSelectedTags] = useState<string[]>([
-    'Tận tâm',
-    'Đúng giờ',
-  ]);
-  const [comment, setComment] = useState<string>(
-    'Tóc uốn rất đẹp, đúng ý mình. Chị Lan tư vấn rất kỹ...',
-  );
+  const [staffRating, setStaffRating] = useState<number>(5);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [comment, setComment] = useState<string>('');
   const [previousReviews, setPreviousReviews] = useState<ReviewItem[]>([]);
+  const [loadingData, setLoadingData] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isReviewed, setIsReviewed] = useState<boolean>(false);
 
-  // Thông tin hiển thị của lịch hẹn
-  const currentAppt = appointment || {
-    id: '912',
-    bookingCode: '#HS-0912',
-    customerId: '1',
-    customerName: 'Nguyễn Thị Mai',
-    staffId: '4',
-    staffName: 'Vũ Ngọc Lan',
-    staffRole: 'Chuyên gia uốn',
-    staffRating: 4.9,
-    appointmentDate: '2026-10-02',
-    startTime: '09:00',
-    endTime: '11:00',
-    totalDurationMinutes: 120,
-    subtotalPrice: 800000,
-    discountAmount: 80000,
-    totalPrice: 720000,
-    status: 'COMPLETED' as const,
-    services: [{ id: '3', name: 'Uốn tóc', price: 800000, durationMinutes: 120 }],
-    location: 'Hair Salon · 123 Nguyễn Huệ, Q.1',
-  };
+  const currentAppt: AppointmentRecord | null = appointment || null;
 
-  const serviceName =
-    currentAppt.services && currentAppt.services.length > 0
-      ? currentAppt.services[0].name
-      : 'Uốn tóc';
-  const staffName = currentAppt.staffName || 'Vũ Ngọc Lan';
+  const allServiceNames =
+    currentAppt?.services && currentAppt.services.length > 0
+      ? currentAppt.services.map((s) => s.name).join(' + ')
+      : 'Dịch vụ tại Hair Salon';
+  const staffName = currentAppt?.staffName || 'Stylist Hair Salon';
+  const aiImageUri = resolveMediaUri(currentAppt?.aiTryOnResultImageUrl);
 
-  // Định dạng ngày hiển thị (VD: 02/10/2026)
-  const formatDisplayDate = (dateStr?: string) => {
-    if (!dateStr) return '02/10/2026';
-    if (dateStr.includes('/')) return dateStr;
-    const parts = dateStr.split('-');
-    if (parts.length === 3) {
-      return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    }
-    return dateStr;
-  };
-
-  // Load danh sách đánh giá trước đây
+  // Load lịch sử đánh giá & trạng thái đã đánh giá của lịch hẹn hiện tại
   useEffect(() => {
+    let cancelled = false;
     const loadData = async () => {
+      setLoadingData(true);
       try {
-        const reviews = await reviewApi.getMyReviews(user?.customerId || user?.id || '1');
+        const customerId = user?.customerId || user?.id || '1';
+        const [reviews, apptReviewRes] = await Promise.all([
+          reviewApi.getMyReviews(customerId),
+          currentAppt?.id
+            ? reviewApi.getAppointmentReview(currentAppt.id)
+            : Promise.resolve({ hasReviewed: false, review: null }),
+        ]);
+
+        if (cancelled) return;
         setPreviousReviews(reviews);
 
         if (currentAppt?.id) {
-          const reviewed = await reviewApi.isAppointmentReviewed(currentAppt.id);
+          const matchedReview =
+            apptReviewRes.review ||
+            reviews.find((r) => String(r.appointmentId) === String(currentAppt.id)) ||
+            null;
+          const reviewed = apptReviewRes.hasReviewed || Boolean(matchedReview);
           setIsReviewed(reviewed);
+
+          if (matchedReview) {
+            setServiceRating(
+              Math.min(5, Math.max(1, Number(matchedReview.serviceRating || matchedReview.rating || 5))),
+            );
+            setStaffRating(
+              Math.min(5, Math.max(1, Number(matchedReview.staffRating || matchedReview.rating || 5))),
+            );
+            setSelectedTags(Array.isArray(matchedReview.tags) ? matchedReview.tags : []);
+            setComment(matchedReview.comment || '');
+          } else {
+            setServiceRating(5);
+            setStaffRating(5);
+            setSelectedTags([]);
+            setComment('');
+          }
         }
       } catch (err) {
         console.warn('Lỗi khi tải dữ liệu đánh giá:', err);
+      } finally {
+        if (!cancelled) setLoadingData(false);
       }
     };
     loadData();
+    return () => {
+      cancelled = true;
+    };
   }, [currentAppt?.id, user?.customerId, user?.id]);
 
-  // Toggle tag nhanh
   const toggleTag = (tag: string) => {
     if (selectedTags.includes(tag)) {
       setSelectedTags(selectedTags.filter((t) => t !== tag));
@@ -124,14 +164,22 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
     }
   };
 
-  // Xử lý gửi đánh giá
   const handleSubmitReview = async () => {
-    // 1. Tiêu chí 1: Chỉ cho đánh giá lịch hẹn đã hoàn thành
+    if (!currentAppt) {
+      dialog.alert(
+        'Chưa chọn lịch hẹn',
+        'Vui lòng chọn một lịch hẹn đã hoàn thành từ mục Lịch hẹn của tôi để gửi đánh giá.',
+        'info',
+      );
+      return;
+    }
+
     if (currentAppt.status !== 'COMPLETED') {
       const statusLabels: Record<string, string> = {
         PENDING: 'Chờ xác nhận',
         CONFIRMED: 'Đã xác nhận',
         CANCELLED: 'Đã hủy',
+        NO_SHOW: 'Không đến',
       };
       const label = statusLabels[currentAppt.status] || currentAppt.status;
       dialog.alert(
@@ -142,7 +190,6 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
       return;
     }
 
-    // 2. Tiêu chí 2: Không đánh giá được lịch hẹn của người khác
     const currentUserId = user?.customerId || user?.id || '1';
     if (
       currentAppt.customerId &&
@@ -156,11 +203,10 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
       return;
     }
 
-    // 3. Tiêu chí 3: Mỗi lịch đánh giá 1 lần duy nhất
     if (isReviewed) {
       dialog.alert(
         'Đã đánh giá',
-        `Lịch hẹn này đã được gửi đánh giá trước đó.\nMỗi lịch hẹn chỉ được đánh giá 1 lần.`,
+        'Lịch hẹn này đã được gửi đánh giá trước đó.\nMỗi lịch hẹn chỉ được đánh giá 1 lần.',
         'info',
       );
       return;
@@ -176,12 +222,15 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
         rating: serviceRating,
         tags: selectedTags,
         comment: comment.trim(),
-        serviceId: currentAppt.services?.[0]?.id || '3',
-        staffId: currentAppt.staffId || '4',
+        serviceId: currentAppt.services?.[0]?.id || '1',
+        staffId: currentAppt.staffId || '1',
       });
 
       setIsReviewed(true);
-      setPreviousReviews([res.data, ...previousReviews]);
+      setPreviousReviews((prev) => [
+        res.data,
+        ...prev.filter((item) => String(item.id) !== String(res.data.id)),
+      ]);
 
       toast.success(
         res.message || 'Cảm ơn bạn đã đóng góp ý kiến!',
@@ -194,7 +243,7 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
     } catch (err: any) {
       dialog.alert(
         'Lỗi gửi đánh giá',
-        err.message || 'Không thể gửi đánh giá lúc này. Vui lòng thử lại sau.',
+        err?.message || 'Không thể gửi đánh giá lúc này. Vui lòng thử lại sau.',
         'danger',
       );
     } finally {
@@ -202,7 +251,6 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
     }
   };
 
-  // Helper vẽ sao tương tác
   const renderInteractiveStars = (
     value: number,
     onChange: (val: number) => void,
@@ -218,6 +266,7 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
               onPress={() => !disabled && onChange(star)}
               activeOpacity={disabled ? 1 : 0.7}
               style={styles.starTouch}
+              disabled={disabled}
             >
               <Text
                 style={[
@@ -234,8 +283,7 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
     );
   };
 
-  // Helper hiển thị sao dạng chuỗi cho danh sách lịch sử
-  const renderHistoryStars = (rating: number) => {
+  const renderMiniStars = (rating: number) => {
     const full = Math.min(5, Math.max(1, Math.round(rating)));
     const empty = 5 - full;
     return (
@@ -246,15 +294,8 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
     );
   };
 
-  const getAvatarType = (name: string) => {
-    if (name.includes('nam') || name.includes('Fade') || name.includes('Undercut')) {
-      return 'fade_nam';
-    }
-    if (name.includes('Uốn') || name.includes('Lan')) {
-      return 'uon_xoan_song';
-    }
-    return 'layer_nu';
-  };
+  const serviceRatingMeta = RATING_LABELS[serviceRating] || RATING_LABELS[5];
+  const staffRatingMeta = RATING_LABELS[staffRating] || RATING_LABELS[5];
 
   return (
     <View style={styles.container}>
@@ -265,18 +306,14 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
           onPress={onBack || onMenuPress}
           activeOpacity={0.7}
         >
-          {onBack ? (
-            <Text style={styles.backArrow}>‹</Text>
-          ) : (
-            <View style={styles.hamburgerIcon}>
-              <View style={styles.hamburgerLine} />
-              <View style={[styles.hamburgerLine, { width: 14 }]} />
-              <View style={styles.hamburgerLine} />
-            </View>
-          )}
+          <AppIcon
+            name={onBack ? 'chevron-left' : 'menu'}
+            size={18}
+            color="#FFFFFF"
+          />
         </TouchableOpacity>
 
-        <Text style={styles.headerTitle}>Lịch hẹn</Text>
+        <Text style={styles.headerTitle}>Đánh giá</Text>
 
         <TouchableOpacity
           style={styles.headerBtn}
@@ -284,7 +321,7 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
             onNotificationPress ||
             (() =>
               toast.info(
-                'Bạn có 1 thông báo mới về dịch vụ sắp tới.',
+                'Bạn chưa có thông báo mới.',
                 'Thông báo',
               ))
           }
@@ -304,165 +341,286 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
         <View style={styles.titleSection}>
           <Text style={styles.mainHeading}>Đánh giá dịch vụ</Text>
           <Text style={styles.subHeading}>
-            Chia sẻ trải nghiệm của bạn sau khi hoàn thành
+            Chia sẻ trải nghiệm thực tế của bạn để salon phục vụ tốt hơn
           </Text>
         </View>
 
         {/* Card 1: Review Submission Card */}
-        <View style={styles.reviewCard}>
-          {/* Appointment Header Info */}
-          <View style={styles.apptHeaderRow}>
-            <View style={styles.avatarCircle}>
-              <HairstyleAvatar
-                type={getAvatarType(staffName)}
-                size={48}
+        {currentAppt ? (
+          <View style={styles.reviewCard}>
+            {/* Reviewed Status Banner */}
+            {isReviewed && (
+              <View style={styles.reviewedBanner}>
+                <AppIcon name="check" size={16} color="#34D399" />
+                <Text style={styles.reviewedBannerText}>
+                  Bạn đã gửi đánh giá cho lịch hẹn này
+                </Text>
+              </View>
+            )}
+
+            {/* Appointment Summary Header */}
+            <View style={styles.apptSummaryBox}>
+              <View style={{ flex: 1 }}>
+                <View style={styles.apptCodeRow}>
+                  <View style={styles.apptCodeBadge}>
+                    <Text style={styles.apptCodeText}>
+                      {currentAppt.bookingCode || `#${currentAppt.id}`}
+                    </Text>
+                  </View>
+                  <Text style={styles.apptDateMeta}>
+                    {currentAppt.startTime ? `${currentAppt.startTime} · ` : ''}
+                    {formatDisplayDate(currentAppt.appointmentDate)}
+                  </Text>
+                </View>
+
+                <Text style={styles.apptServiceList}>{allServiceNames}</Text>
+
+                <View style={styles.apptStaffRow}>
+                  <AppIcon name="user" size={13} color="#60A5FA" />
+                  <Text style={styles.apptStaffText}>Stylist: {staffName}</Text>
+                </View>
+
+                {currentAppt.hairStyleName ? (
+                  <View style={styles.apptStaffRow}>
+                    <AppIcon name="sparkle" size={13} color="#93C5FD" />
+                    <Text style={styles.apptHairStyleText}>
+                      Kiểu tóc: {currentAppt.hairStyleName}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+
+              {aiImageUri ? (
+                <View style={styles.aiThumbWrapper}>
+                  <Image
+                    source={{ uri: aiImageUri }}
+                    style={styles.aiThumbImage}
+                    resizeMode="cover"
+                  />
+                  <View style={styles.aiThumbBadge}>
+                    <Text style={styles.aiThumbBadgeText}>AI</Text>
+                  </View>
+                </View>
+              ) : null}
+            </View>
+
+            {/* Service Rating */}
+            <View style={styles.ratingSection}>
+              <View style={styles.ratingHeaderRow}>
+                <Text style={styles.ratingLabel}>Đánh giá dịch vụ</Text>
+                <Text
+                  style={[
+                    styles.ratingFeedbackBadge,
+                    { color: serviceRatingMeta.color },
+                  ]}
+                >
+                  {serviceRating}/5 · {serviceRatingMeta.label}
+                </Text>
+              </View>
+              {renderInteractiveStars(
+                serviceRating,
+                setServiceRating,
+                isReviewed,
+              )}
+            </View>
+
+            {/* Staff Rating */}
+            <View style={styles.ratingSection}>
+              <View style={styles.ratingHeaderRow}>
+                <Text style={styles.ratingLabel}>Đánh giá nhân viên</Text>
+                <Text
+                  style={[
+                    styles.ratingFeedbackBadge,
+                    { color: staffRatingMeta.color },
+                  ]}
+                >
+                  {staffRating}/5 · {staffRatingMeta.label}
+                </Text>
+              </View>
+              {renderInteractiveStars(staffRating, setStaffRating, isReviewed)}
+            </View>
+
+            {/* Quick Tags Chips */}
+            <View style={styles.tagsSection}>
+              <Text style={styles.sectionSubLabel}>Điểm bạn hài lòng</Text>
+              <View style={styles.tagsRow}>
+                {DEFAULT_TAGS.map((tag) => {
+                  const isSelected = selectedTags.includes(tag);
+                  return (
+                    <TouchableOpacity
+                      key={tag}
+                      style={[
+                        styles.tagChip,
+                        isSelected
+                          ? styles.tagChipActive
+                          : styles.tagChipInactive,
+                      ]}
+                      onPress={() => !isReviewed && toggleTag(tag)}
+                      activeOpacity={0.75}
+                      disabled={isReviewed}
+                    >
+                      {isSelected && (
+                        <AppIcon name="check" size={12} color="#FFFFFF" />
+                      )}
+                      <Text
+                        style={[
+                          styles.tagChipText,
+                          isSelected
+                            ? styles.tagChipTextActive
+                            : styles.tagChipTextInactive,
+                        ]}
+                      >
+                        {tag}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Comment TextArea */}
+            <View style={styles.commentSection}>
+              <View style={styles.commentHeaderRow}>
+                <Text style={styles.commentLabel}>Nhận xét chi tiết</Text>
+                <Text style={styles.charCounter}>
+                  {comment.length}/{MAX_COMMENT_LENGTH}
+                </Text>
+              </View>
+              <TextInput
+                style={[
+                  styles.commentInput,
+                  isReviewed && styles.commentInputReadonly,
+                ]}
+                value={comment}
+                onChangeText={setComment}
+                placeholder="Chia sẻ cảm nhận về kiểu tóc, tay nghề stylist hoặc không gian salon..."
+                placeholderTextColor="#64748B"
+                multiline
+                numberOfLines={4}
+                maxLength={MAX_COMMENT_LENGTH}
+                editable={!isReviewed && !isSubmitting}
               />
             </View>
-            <View style={styles.apptHeaderTextCol}>
-              <Text style={styles.apptTitleText}>
-                {serviceName} · {staffName}
-              </Text>
-              <Text style={styles.apptDateText}>
-                {formatDisplayDate(currentAppt.appointmentDate)}
-              </Text>
-            </View>
-          </View>
 
-          {/* Service Rating */}
-          <View style={styles.ratingSection}>
-            <Text style={styles.ratingLabel}>Đánh giá dịch vụ</Text>
-            {renderInteractiveStars(
-              serviceRating,
-              setServiceRating,
-              isReviewed,
-            )}
-          </View>
-
-          {/* Staff Rating */}
-          <View style={styles.ratingSection}>
-            <Text style={styles.ratingLabel}>Đánh giá nhân viên</Text>
-            {renderInteractiveStars(
-              staffRating,
-              setStaffRating,
-              isReviewed,
-            )}
-          </View>
-
-          {/* Quick Tags Chips */}
-          <View style={styles.tagsRow}>
-            {DEFAULT_TAGS.map((tag) => {
-              const isSelected = selectedTags.includes(tag);
-              return (
-                <TouchableOpacity
-                  key={tag}
-                  style={[
-                    styles.tagChip,
-                    isSelected ? styles.tagChipActive : styles.tagChipInactive,
-                  ]}
-                  onPress={() => !isReviewed && toggleTag(tag)}
-                  activeOpacity={0.75}
-                  disabled={isReviewed}
-                >
-                  <Text
-                    style={[
-                      styles.tagChipText,
-                      isSelected
-                        ? styles.tagChipTextActive
-                        : styles.tagChipTextInactive,
-                    ]}
-                  >
-                    {tag}
+            {/* Submit Button */}
+            <TouchableOpacity
+              style={[
+                styles.submitBtn,
+                (isReviewed || isSubmitting) && styles.submitBtnDisabled,
+              ]}
+              onPress={handleSubmitReview}
+              activeOpacity={0.85}
+              disabled={isReviewed || isSubmitting}
+            >
+              {isSubmitting ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <View style={styles.submitBtnInner}>
+                  <AppIcon
+                    name={isReviewed ? 'check' : 'star'}
+                    size={16}
+                    color="#FFFFFF"
+                  />
+                  <Text style={styles.submitBtnText}>
+                    {isReviewed ? 'Đã gửi đánh giá' : 'Gửi đánh giá'}
                   </Text>
-                </TouchableOpacity>
-              );
-            })}
+                </View>
+              )}
+            </TouchableOpacity>
           </View>
-
-          {/* Comment TextArea */}
-          <View style={styles.commentSection}>
-            <Text style={styles.commentLabel}>Nhận xét</Text>
-            <TextInput
-              style={styles.commentInput}
-              value={comment}
-              onChangeText={setComment}
-              placeholder="Tóc uốn rất đẹp, đúng ý mình. Chị Lan tư vấn rất kỹ..."
-              placeholderTextColor="#64748B"
-              multiline
-              numberOfLines={4}
-              editable={!isReviewed && !isSubmitting}
-            />
+        ) : (
+          <View style={styles.emptyApptPromptCard}>
+            <AppIcon name="star" size={26} color="#60A5FA" />
+            <Text style={styles.emptyApptTitle}>
+              Chọn lịch hẹn đã hoàn thành để đánh giá
+            </Text>
+            <Text style={styles.emptyApptDesc}>
+              Bạn có thể bấm nút Đánh giá trực tiếp trên các lịch hẹn đã hoàn
+              thành trong mục Lịch hẹn của tôi.
+            </Text>
           </View>
-
-          {/* Submit Button */}
-          <TouchableOpacity
-            style={[
-              styles.submitBtn,
-              (isReviewed || isSubmitting) && styles.submitBtnDisabled,
-            ]}
-            onPress={handleSubmitReview}
-            activeOpacity={0.85}
-            disabled={isReviewed || isSubmitting}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
-            ) : (
-              <Text style={styles.submitBtnText}>
-                {isReviewed ? '✓ Đã gửi đánh giá' : 'Gửi đánh giá'}
-              </Text>
-            )}
-          </TouchableOpacity>
-        </View>
+        )}
 
         {/* Card 2: Previous Reviews */}
         <View style={styles.historyCard}>
-          <Text style={styles.historyCardTitle}>
-            Đánh giá của bạn trước đây
-          </Text>
+          <View style={styles.historyHeaderRow}>
+            <Text style={styles.historyCardTitle}>
+              Đánh giá của bạn trước đây
+            </Text>
+            {previousReviews.length > 0 && (
+              <View style={styles.historyCountBadge}>
+                <Text style={styles.historyCountText}>
+                  {previousReviews.length}
+                </Text>
+              </View>
+            )}
+          </View>
 
-          {previousReviews.length === 0 ? (
+          {loadingData ? (
+            <View style={styles.loadingBox}>
+              <ActivityIndicator color="#60A5FA" size="small" />
+            </View>
+          ) : previousReviews.length === 0 ? (
             <Text style={styles.emptyHistoryText}>
-              Chưa có đánh giá nào trước đây.
+              Bạn chưa có đánh giá nào trước đây.
             </Text>
           ) : (
-            previousReviews.map((item, index) => {
-              const avatarType = getAvatarType(item.serviceName);
-              return (
-                <View key={item.id || index} style={styles.historyItemRow}>
-                  <View style={styles.historyAvatarCircle}>
-                    <HairstyleAvatar type={avatarType} size={42} />
-                  </View>
-                  <View style={styles.historyInfoCol}>
-                    <View style={styles.historyTitleRow}>
-                      <Text style={styles.historyItemServiceName}>
-                        {item.serviceName}{' '}
-                      </Text>
-                      {renderHistoryStars(item.serviceRating || item.rating || 5)}
-                    </View>
-                    <Text style={styles.historyItemComment} numberOfLines={2}>
-                      {item.comment || 'Dịch vụ rất tốt, nhân viên thân thiện.'}
+            previousReviews.map((item, index) => (
+              <View key={item.id || index} style={styles.historyItemCard}>
+                <View style={styles.historyItemTopRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.historyItemServiceName}>
+                      {item.serviceName || 'Dịch vụ làm đẹp'}
+                    </Text>
+                    <Text style={styles.historyItemMeta}>
+                      Stylist: {item.staffName || 'Nhân viên salon'}
+                      {item.appointmentDate || item.createdAt
+                        ? ` · ${formatDisplayDate(
+                            item.appointmentDate || item.createdAt,
+                          )}`
+                        : ''}
                     </Text>
                   </View>
                 </View>
-              );
-            })
+
+                {/* Scores Row */}
+                <View style={styles.historyScoresRow}>
+                  <View style={styles.historyScorePill}>
+                    <Text style={styles.historyScoreLabel}>Dịch vụ:</Text>
+                    {renderMiniStars(item.serviceRating || item.rating || 5)}
+                  </View>
+                  <View style={styles.historyScorePill}>
+                    <Text style={styles.historyScoreLabel}>Nhân viên:</Text>
+                    {renderMiniStars(item.staffRating || item.rating || 5)}
+                  </View>
+                </View>
+
+                {/* Tags */}
+                {Array.isArray(item.tags) && item.tags.length > 0 && (
+                  <View style={styles.historyTagsRow}>
+                    {item.tags.map((t, i) => (
+                      <View key={`${t}-${i}`} style={styles.historyTagPill}>
+                        <Text style={styles.historyTagText}>{t}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+
+                {/* Comment */}
+                {item.comment ? (
+                  <Text style={styles.historyItemComment}>{item.comment}</Text>
+                ) : null}
+              </View>
+            ))
           )}
         </View>
 
-        {/* Padding bottom */}
-        <View style={{ height: 90 }} />
+        <View style={{ height: 110 }} />
       </ScrollView>
 
-      {/* Floating Action Button: Đặt lịch */}
-      <FloatingBookingButton
-        title="Đặt lịch"
-        onPress={() => {
-          if (onNavigateBooking) {
-            onNavigateBooking();
-          } else {
-            toast.info('Chuyển tới giao diện Đặt lịch...', 'Đặt lịch');
-          }
-        }}
-      />
+      {onNavigateBooking && (
+        <FloatingBookingButton onPress={onNavigateBooking} />
+      )}
     </View>
   );
 };
@@ -470,180 +628,249 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A1224',
+    backgroundColor: '#060D1F',
   },
   headerBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingTop: 14,
+    paddingBottom: 12,
+    backgroundColor: '#081229',
+    borderBottomWidth: 1,
+    borderBottomColor: '#132240',
   },
   headerBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#13213B',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#12203E',
+    borderWidth: 1,
+    borderColor: '#1E335C',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#1E2D4A',
-  },
-  backArrow: {
-    color: '#94A3B8',
-    fontSize: 28,
-    fontWeight: '300',
-    marginTop: -4,
-  },
-  hamburgerIcon: {
-    width: 18,
-    height: 14,
-    justifyContent: 'space-between',
-  },
-  hamburgerLine: {
-    height: 2,
-    backgroundColor: '#94A3B8',
-    borderRadius: 2,
-    width: 18,
   },
   headerTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: 0.3,
-  },
-  bellIcon: {
-    fontSize: 16,
+    color: '#F8FAFC',
+    fontSize: 17,
+    fontWeight: '800',
+    letterSpacing: 0.2,
   },
   bellBadge: {
     position: 'absolute',
-    top: 9,
-    right: 10,
-    width: 7,
-    height: 7,
+    top: 8,
+    right: 8,
+    width: 8,
+    height: 8,
     borderRadius: 4,
     backgroundColor: '#EF4444',
+    borderWidth: 1.5,
+    borderColor: '#12203E',
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingTop: 18,
   },
   titleSection: {
-    marginBottom: 20,
+    marginBottom: 16,
   },
   mainHeading: {
     color: '#FFFFFF',
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
-    letterSpacing: -0.3,
-    marginBottom: 6,
+    marginBottom: 5,
   },
   subHeading: {
     color: '#94A3B8',
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13.5,
+    lineHeight: 19,
   },
-  /* Card 1: Review Card */
   reviewCard: {
-    backgroundColor: '#111C30',
-    borderRadius: 22,
-    padding: 20,
+    backgroundColor: '#0E1A33',
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#1E2D4A',
-    marginBottom: 22,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 14,
-    elevation: 4,
-  },
-  apptHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 22,
-  },
-  avatarCircle: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: '#182C50',
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 14,
-    borderWidth: 1.5,
-    borderColor: '#2563EB',
-  },
-  apptHeaderTextCol: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  apptTitleText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  apptDateText: {
-    color: '#94A3B8',
-    fontSize: 13,
-  },
-  ratingSection: {
+    borderColor: '#1D3158',
+    padding: 16,
     marginBottom: 18,
   },
-  ratingLabel: {
-    color: '#FFFFFF',
-    fontSize: 15,
+  reviewedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.35)',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: 14,
+  },
+  reviewedBannerText: {
+    color: '#34D399',
+    fontSize: 13,
+    fontWeight: '700',
+    flex: 1,
+  },
+  apptSummaryBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    backgroundColor: '#122242',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#213866',
+    padding: 13,
+    marginBottom: 18,
+  },
+  apptCodeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 6,
+  },
+  apptCodeBadge: {
+    backgroundColor: 'rgba(56, 189, 248, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.4)',
+    borderRadius: 7,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  apptCodeText: {
+    color: '#38BDF8',
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  apptDateMeta: {
+    color: '#94A3B8',
+    fontSize: 12,
     fontWeight: '600',
-    marginBottom: 8,
+  },
+  apptServiceList: {
+    color: '#FFFFFF',
+    fontSize: 14.5,
+    fontWeight: '700',
+    lineHeight: 20,
+    marginBottom: 6,
+  },
+  apptStaffRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+  },
+  apptStaffText: {
+    color: '#CBD5E1',
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  apptHairStyleText: {
+    color: '#93C5FD',
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  aiThumbWrapper: {
+    width: 64,
+    height: 76,
+    borderRadius: 10,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#2E4E8C',
+    backgroundColor: '#0A1326',
+  },
+  aiThumbImage: {
+    width: '100%',
+    height: '100%',
+  },
+  aiThumbBadge: {
+    position: 'absolute',
+    right: 4,
+    bottom: 4,
+    backgroundColor: 'rgba(37, 99, 235, 0.9)',
+    borderRadius: 5,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+  },
+  aiThumbBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9.5,
+    fontWeight: '800',
+  },
+  ratingSection: {
+    marginBottom: 16,
+  },
+  ratingHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  ratingLabel: {
+    color: '#E2E8F0',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  ratingFeedbackBadge: {
+    fontSize: 12.5,
+    fontWeight: '700',
   },
   starsRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
   },
   starTouch: {
-    marginRight: 10,
     paddingVertical: 2,
+    paddingRight: 4,
   },
   starGlyph: {
     fontSize: 32,
-    lineHeight: 34,
   },
   starFilled: {
-    color: '#F59E0B',
+    color: '#FBBF24',
   },
   starEmpty: {
-    color: '#1E2D4A',
+    color: '#2B3E63',
+  },
+  tagsSection: {
+    marginTop: 2,
+    marginBottom: 16,
+  },
+  sectionSubLabel: {
+    color: '#CBD5E1',
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 9,
   },
   tagsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginBottom: 20,
   },
   tagChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
   },
   tagChipActive: {
     backgroundColor: '#2563EB',
-    shadowColor: '#2563EB',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.4,
-    shadowRadius: 6,
-    elevation: 2,
+    borderColor: '#60A5FA',
   },
   tagChipInactive: {
-    backgroundColor: '#131F36',
-    borderWidth: 1,
-    borderColor: '#1E2D4A',
+    backgroundColor: '#132241',
+    borderColor: '#233A66',
   },
   tagChipText: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '600',
   },
   tagChipTextActive: {
@@ -653,112 +880,202 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
   },
   commentSection: {
-    marginBottom: 20,
+    marginBottom: 18,
   },
-  commentLabel: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
+  commentHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 8,
   },
+  commentLabel: {
+    color: '#E2E8F0',
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  charCounter: {
+    color: '#64748B',
+    fontSize: 12,
+    fontWeight: '600',
+  },
   commentInput: {
-    backgroundColor: '#0B1324',
+    backgroundColor: '#0A1429',
     borderWidth: 1,
-    borderColor: '#1E2D4A',
+    borderColor: '#223863',
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#FFFFFF',
-    fontSize: 14,
-    minHeight: 85,
+    color: '#F8FAFC',
+    fontSize: 13.5,
+    minHeight: 96,
     textAlignVertical: 'top',
+    lineHeight: 20,
+  },
+  commentInputReadonly: {
+    opacity: 0.8,
   },
   submitBtn: {
-    backgroundColor: '#3B82F6',
-    borderRadius: 24,
-    paddingVertical: 13,
+    backgroundColor: '#2563EB',
+    borderRadius: 14,
+    paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#3B82F6',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 3,
-    alignSelf: 'flex-start',
-    paddingHorizontal: 28,
   },
   submitBtnDisabled: {
-    backgroundColor: '#1E2D4A',
-    shadowOpacity: 0,
+    backgroundColor: '#1E3A5F',
+    opacity: 0.78,
+  },
+  submitBtnInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   submitBtnText: {
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
   },
-  /* Card 2: History Card */
-  historyCard: {
-    backgroundColor: '#111C30',
-    borderRadius: 22,
-    padding: 20,
+  emptyApptPromptCard: {
+    backgroundColor: '#0E1A33',
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#1E2D4A',
-    marginBottom: 16,
+    borderColor: '#1D3158',
+    padding: 20,
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 18,
+  },
+  emptyApptTitle: {
+    color: '#F1F5F9',
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  emptyApptDesc: {
+    color: '#94A3B8',
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 19,
+  },
+  historyCard: {
+    backgroundColor: '#0E1A33',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#1D3158',
+    padding: 16,
+  },
+  historyHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
   },
   historyCardTitle: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 18,
+    fontWeight: '800',
+  },
+  historyCountBadge: {
+    backgroundColor: 'rgba(59, 130, 246, 0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(96, 165, 250, 0.4)',
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 2,
+  },
+  historyCountText: {
+    color: '#60A5FA',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  loadingBox: {
+    paddingVertical: 20,
+    alignItems: 'center',
   },
   emptyHistoryText: {
-    color: '#64748B',
-    fontSize: 14,
-    fontStyle: 'italic',
+    color: '#94A3B8',
+    fontSize: 13.5,
+    textAlign: 'center',
+    paddingVertical: 14,
   },
-  historyItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  historyAvatarCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#182C50',
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 14,
+  historyItemCard: {
+    backgroundColor: '#122242',
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#1E2D4A',
+    borderColor: '#1F3560',
+    padding: 13,
+    marginBottom: 10,
   },
-  historyInfoCol: {
-    flex: 1,
-  },
-  historyTitleRow: {
+  historyItemTopRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 3,
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    marginBottom: 8,
   },
   historyItemServiceName: {
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
+    marginBottom: 2,
+  },
+  historyItemMeta: {
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  historyScoresRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
+  },
+  historyScorePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#0B162D',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: '#1C3057',
+  },
+  historyScoreLabel: {
+    color: '#94A3B8',
+    fontSize: 11.5,
+    fontWeight: '600',
   },
   historyStarsText: {
-    fontSize: 14,
+    fontSize: 12,
   },
   historyStarGold: {
-    color: '#F59E0B',
+    color: '#FBBF24',
   },
   historyStarMuted: {
-    color: '#1E2D4A',
+    color: '#2B3E63',
+  },
+  historyTagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 8,
+  },
+  historyTagPill: {
+    backgroundColor: 'rgba(59, 130, 246, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(96, 165, 250, 0.35)',
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  historyTagText: {
+    color: '#93C5FD',
+    fontSize: 11,
+    fontWeight: '600',
   },
   historyItemComment: {
-    color: '#94A3B8',
+    color: '#E2E8F0',
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
   },
 });
-

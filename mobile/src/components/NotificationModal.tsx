@@ -34,6 +34,7 @@ interface AppointmentNotificationItem {
   appointment: AppointmentRecord;
   title: string;
   message: string;
+  policyNotice?: string;
   status: AppointmentStatusType;
   statusLabel: string;
   timeLabel: string;
@@ -58,6 +59,8 @@ function buildNotificationFromAppointment(
   const timeDisplay = `${appt.startTime} · ${dateDisplay}`;
   const notifKey = `${appt.id}_${appt.status}`;
 
+  const arrivalPolicyNotice = `Lưu ý: Quý khách vui lòng có mặt trong vòng 30 phút kể từ giờ hẹn (${appt.startTime}). Nếu quá 30 phút, salon có thể sắp xếp đổi nhân viên khác hoặc hủy lịch hẹn.`;
+
   switch (appt.status) {
     case 'CONFIRMED':
       return {
@@ -65,6 +68,7 @@ function buildNotificationFromAppointment(
         appointment: appt,
         title: `Lịch hẹn ${appt.bookingCode} đã được xác nhận`,
         message: `Stylist ${appt.staffName} đã xác nhận lịch "${serviceNames}" vào lúc ${appt.startTime} ngày ${dateDisplay}. Hẹn gặp bạn tại salon!`,
+        policyNotice: arrivalPolicyNotice,
         status: appt.status,
         statusLabel: 'Đã xác nhận',
         timeLabel: timeDisplay,
@@ -95,6 +99,18 @@ function buildNotificationFromAppointment(
         accentColor: '#EF4444',
         badgeBg: 'rgba(239, 68, 68, 0.16)',
       };
+    case 'NO_SHOW':
+      return {
+        id: notifKey,
+        appointment: appt,
+        title: `Lịch hẹn ${appt.bookingCode} đã quá giờ hẹn`,
+        message: `Lịch hẹn "${serviceNames}" lúc ${appt.startTime} ngày ${dateDisplay} được ghi nhận Không đến do quá 30 phút kể từ giờ hẹn.`,
+        status: appt.status,
+        statusLabel: 'Không đến',
+        timeLabel: timeDisplay,
+        accentColor: '#94A3B8',
+        badgeBg: 'rgba(148, 163, 184, 0.16)',
+      };
     case 'PENDING':
     default:
       return {
@@ -102,6 +118,7 @@ function buildNotificationFromAppointment(
         appointment: appt,
         title: `Lịch hẹn ${appt.bookingCode} đang chờ xác nhận`,
         message: `Yêu cầu đặt dịch vụ "${serviceNames}" cùng ${appt.staffName} lúc ${appt.startTime} ngày ${dateDisplay} đã được gửi tới salon.`,
+        policyNotice: arrivalPolicyNotice,
         status: appt.status,
         statusLabel: 'Chờ xác nhận',
         timeLabel: timeDisplay,
@@ -152,10 +169,27 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
     }
   }, [visible, loadNotifications]);
 
-  const notifications = useMemo(
-    () => appointments.map(buildNotificationFromAppointment),
-    [appointments],
-  );
+  const notifications = useMemo(() => {
+    const list = appointments.map(buildNotificationFromAppointment);
+    return list.sort((a, b) => {
+      // Ưu tiên 1: Thông báo chưa đọc (vừa thay đổi trạng thái / mới đặt) lên đầu
+      const aUnread = !readIds.includes(a.id) ? 1 : 0;
+      const bUnread = !readIds.includes(b.id) ? 1 : 0;
+      if (aUnread !== bUnread) return bUnread - aUnread;
+
+      // Ưu tiên 2: Thời điểm tạo mới nhất (createdAt giảm dần)
+      const timeA = a.appointment.createdAt
+        ? new Date(a.appointment.createdAt).getTime()
+        : 0;
+      const timeB = b.appointment.createdAt
+        ? new Date(b.appointment.createdAt).getTime()
+        : 0;
+      if (timeA !== timeB) return timeB - timeA;
+
+      // Ưu tiên 3: ID lớn hơn (mới hơn) lên đầu
+      return Number(b.appointment.id || 0) - Number(a.appointment.id || 0);
+    });
+  }, [appointments, readIds]);
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !readIds.includes(n.id)).length,
@@ -326,6 +360,17 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
 
                   <Text style={styles.notifTitle}>{item.title}</Text>
                   <Text style={styles.notifMessage}>{item.message}</Text>
+
+                  {item.policyNotice ? (
+                    <View style={styles.policyNoticeBox}>
+                      <View style={styles.policyNoticeIcon}>
+                        <AppIcon name="clock" size={13} color="#FBBF24" />
+                      </View>
+                      <Text style={styles.policyNoticeText}>
+                        {item.policyNotice}
+                      </Text>
+                    </View>
+                  ) : null}
 
                   <View style={styles.notifFooterRow}>
                     <Text style={styles.notifActionLink}>
@@ -549,6 +594,28 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 18.5,
     marginBottom: 10,
+  },
+  policyNoticeBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.32)',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginBottom: 10,
+  },
+  policyNoticeIcon: {
+    marginTop: 2,
+  },
+  policyNoticeText: {
+    flex: 1,
+    color: '#FDE68A',
+    fontSize: 12,
+    lineHeight: 17.5,
+    fontWeight: '500',
   },
   notifFooterRow: {
     flexDirection: 'row',

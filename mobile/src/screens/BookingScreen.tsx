@@ -28,10 +28,12 @@ import {
   cancelAppointmentApi,
   MOCK_STAFF_MEMBERS,
 } from '../services/bookingApi';
+import { reviewApi } from '../services/reviewApi';
 import { HairstyleAvatar } from '../components/HairstyleAvatar';
 import { StaffAvatar } from '../components/StaffAvatar';
 import { AppIcon } from '../components/AppIcon';
 import { CustomerInvoiceModal } from '../components/CustomerInvoiceModal';
+import { CustomerAppointmentDetailModal } from '../components/CustomerAppointmentDetailModal';
 import { StaffDetailScreen } from './StaffDetailScreen';
 import { StaffItem } from '../types/staff';
 import {
@@ -42,6 +44,11 @@ import { useToast } from '../components/Toast';
 import { useDialog } from '../components/CustomDialog';
 
 export type BookingViewMode = 'wizard' | 'success' | 'my_appointments';
+export type AppointmentFilterTab =
+  | 'upcoming'
+  | 'completed'
+  | 'cancelled'
+  | 'history';
 
 interface BookingScreenProps {
   user: AuthUser | null;
@@ -53,11 +60,11 @@ interface BookingScreenProps {
   onClearInitialHairStyle?: () => void;
   onNavigateHome?: () => void;
   initialViewMode?: BookingViewMode;
+  initialApptFilter?: AppointmentFilterTab;
   onMenuPress?: () => void;
   onOpenReview?: (appointment: AppointmentRecord) => void;
 }
 type WizardStep = 1 | 2 | 3 | 4;
-type AppointmentFilterTab = 'upcoming' | 'completed' | 'cancelled' | 'history';
 
 const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
@@ -121,6 +128,7 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
   onClearInitialHairStyle,
   onNavigateHome,
   initialViewMode,
+  initialApptFilter,
   onMenuPress,
   onOpenReview,
 }) => {
@@ -174,12 +182,22 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
 
   // Lịch hẹn của tôi (Ảnh 16 & 17)
   const [myAppointments, setMyAppointments] = useState<AppointmentRecord[]>([]);
-  const [apptFilter, setApptFilter] =
-    useState<AppointmentFilterTab>('upcoming');
+  const [reviewedApptIds, setReviewedApptIds] = useState<string[]>([]);
+  const [apptFilter, setApptFilter] = useState<AppointmentFilterTab>(
+    initialApptFilter || 'upcoming',
+  );
+
+  useEffect(() => {
+    if (initialApptFilter) {
+      setApptFilter(initialApptFilter);
+    }
+  }, [initialApptFilter]);
   const [loadingAppts, setLoadingAppts] = useState<boolean>(false);
   const [selectedTrackerAppt, setSelectedTrackerAppt] =
     useState<AppointmentRecord | null>(null);
   const [invoiceModalAppt, setInvoiceModalAppt] =
+    useState<AppointmentRecord | null>(null);
+  const [detailModalAppt, setDetailModalAppt] =
     useState<AppointmentRecord | null>(null);
   const [viewingStaffDetail, setViewingStaffDetail] =
     useState<StaffItem | null>(null);
@@ -440,19 +458,31 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
     loadAvailableSlots();
   }, [loadAvailableSlots]);
 
-  // Tải danh sách Lịch hẹn của tôi
+  // Tải danh sách Lịch hẹn của tôi (không phụ thuộc selectedTrackerAppt để không reload lại trang khi bấm Chi tiết)
   const loadMyAppointments = useCallback(async () => {
     setLoadingAppts(true);
     try {
-      const list = await fetchMyAppointmentsApi(user?.customerId || '1');
+      const cid = user?.customerId || '1';
+      const [list, myReviews] = await Promise.all([
+        fetchMyAppointmentsApi(cid),
+        reviewApi.getMyReviews(cid).catch(() => []),
+      ]);
       setMyAppointments(list);
-      if (list.length > 0 && !selectedTrackerAppt) {
-        setSelectedTrackerAppt(list[0]);
+      setReviewedApptIds(
+        myReviews
+          .map((r) => String(r.appointmentId || ''))
+          .filter((id) => id.length > 0),
+      );
+      if (list.length > 0) {
+        setSelectedTrackerAppt((prev) => prev || list[0]);
       }
     } finally {
       setLoadingAppts(false);
     }
-  }, [user?.customerId, selectedTrackerAppt]);
+  }, [user?.customerId]);
+
+  const isApptReviewed = (apptId?: string | null) =>
+    Boolean(apptId && reviewedApptIds.includes(String(apptId)));
 
   useEffect(() => {
     if (viewMode === 'my_appointments') {
@@ -1524,40 +1554,74 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                     </View>
                   </View>
 
-                      {appt.status === 'COMPLETED' && (
-                        <View style={{ marginTop: 12, flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8 }}>
-                          <TouchableOpacity
-                            style={[
-                              styles.apptActionSolidBtn,
-                              {
-                                backgroundColor:
-                                  appt.invoice?.paymentStatus === 'PAID'
-                                    ? '#059669'
-                                    : '#0284C7',
-                              },
-                            ]}
-                            onPress={() => setInvoiceModalAppt(appt)}
-                          >
-                            <Text style={[styles.apptActionSolidText, { color: '#FFFFFF', fontWeight: '700' }]}>
-                              {appt.invoice?.paymentStatus === 'PAID'
-                                ? 'Xem hóa đơn (Đã TT)'
-                                : 'Thanh toán / Hóa đơn'}
-                            </Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            style={[styles.apptActionSolidBtn, { backgroundColor: '#F59E0B' }]}
-                            onPress={() => {
-                              if (onOpenReview) {
-                                onOpenReview(appt);
-                              }
-                            }}
-                          >
-                            <Text style={[styles.apptActionSolidText, { color: '#000000', fontWeight: '800' }]}>
-                              ★ Đánh giá nhân viên & dịch vụ
-                            </Text>
-                          </TouchableOpacity>
-                        </View>
-                      )}
+                      <View style={{ marginTop: 12, flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8 }}>
+                        <TouchableOpacity
+                          style={styles.apptActionOutlineBtn}
+                          onPress={() => {
+                            setSelectedTrackerAppt(appt);
+                            setDetailModalAppt(appt);
+                          }}
+                        >
+                          <Text style={styles.apptActionOutlineText}>
+                            {appt.aiTryOnResultImageUrl ? 'Chi tiết · Ảnh AI' : 'Chi tiết'}
+                          </Text>
+                        </TouchableOpacity>
+                        {appt.status === 'COMPLETED' && (
+                          <>
+                            <TouchableOpacity
+                              style={[
+                                styles.apptActionSolidBtn,
+                                {
+                                  backgroundColor:
+                                    appt.invoice?.paymentStatus === 'PAID'
+                                      ? '#059669'
+                                      : '#0284C7',
+                                },
+                              ]}
+                              onPress={() => setInvoiceModalAppt(appt)}
+                            >
+                              <Text style={[styles.apptActionSolidText, { color: '#FFFFFF', fontWeight: '700' }]}>
+                                {appt.invoice?.paymentStatus === 'PAID'
+                                  ? 'Xem hóa đơn (Đã TT)'
+                                  : 'Thanh toán / Hóa đơn'}
+                              </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={[
+                                styles.apptActionSolidBtn,
+                                isApptReviewed(appt.id)
+                                  ? {
+                                      backgroundColor: '#1E3A5F',
+                                      borderWidth: 1,
+                                      borderColor: '#3B82F6',
+                                    }
+                                  : { backgroundColor: '#F59E0B' },
+                              ]}
+                              onPress={() => {
+                                if (onOpenReview) {
+                                  onOpenReview(appt);
+                                }
+                              }}
+                            >
+                              <Text
+                                style={[
+                                  styles.apptActionSolidText,
+                                  {
+                                    color: isApptReviewed(appt.id)
+                                      ? '#E0F2FE'
+                                      : '#000000',
+                                    fontWeight: '800',
+                                  },
+                                ]}
+                              >
+                                {isApptReviewed(appt.id)
+                                  ? 'Xem đánh giá'
+                                  : '★ Đánh giá nhân viên & dịch vụ'}
+                              </Text>
+                            </TouchableOpacity>
+                          </>
+                        )}
+                      </View>
                 </View>
               );
             })}
@@ -1585,13 +1649,20 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                     activeOpacity={0.85}
                   >
                     <View style={styles.myApptHeaderRow}>
-                      <View style={styles.staffAvatarCircleSmall}>
-                        <HairstyleAvatar
-                          type={getStaffAvatarType(appt.staffName)}
-                          size={44}
-                        />
-                      </View>
                       <View style={{ flex: 1 }}>
+                        <View style={styles.myApptCodeRow}>
+                          <View style={styles.myApptCodeBadge}>
+                            <Text style={styles.myApptCodeText}>
+                              {appt.bookingCode || `#${appt.id}`}
+                            </Text>
+                          </View>
+                          {appt.aiTryOnResultImageUrl ? (
+                            <View style={styles.myApptAiBadge}>
+                              <AppIcon name="sparkle" size={11} color="#93C5FD" />
+                              <Text style={styles.myApptAiBadgeText}>Ảnh AI</Text>
+                            </View>
+                          ) : null}
+                        </View>
                         <Text style={styles.myApptServiceTitle}>
                           {appt.services.map((s) => s.name).join(' + ')}
                         </Text>
@@ -1627,11 +1698,7 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                         style={styles.apptActionOutlineBtn}
                         onPress={() => {
                           setSelectedTrackerAppt(appt);
-                          dialog.alert(
-                            `Chi tiết lịch hẹn ${appt.bookingCode}`,
-                            `• Dịch vụ: ${appt.services.map((s) => s.name).join(', ')}\n• Nhân viên: ${appt.staffName}\n• Thời gian: ${appt.startTime} – ${appt.endTime} (${formatDateDisplay(appt.appointmentDate)})\n• Tổng tiền: ${formatCurrency(appt.totalPrice)}\n• Địa điểm: ${appt.location}`,
-                            'info',
-                          );
+                          setDetailModalAppt(appt);
                         }}
                       >
                         <Text style={styles.apptActionOutlineText}>
@@ -1669,7 +1736,16 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                             </Text>
                           </TouchableOpacity>
                           <TouchableOpacity
-                            style={[styles.apptActionSolidBtn, { backgroundColor: '#F59E0B' }]}
+                            style={[
+                              styles.apptActionSolidBtn,
+                              isApptReviewed(appt.id)
+                                ? {
+                                    backgroundColor: '#1E3A5F',
+                                    borderWidth: 1,
+                                    borderColor: '#3B82F6',
+                                  }
+                                : { backgroundColor: '#F59E0B' },
+                            ]}
                             onPress={() => {
                               if (onOpenReview) {
                                 onOpenReview(appt);
@@ -1681,8 +1757,20 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                               }
                             }}
                           >
-                            <Text style={[styles.apptActionSolidText, { color: '#000000', fontWeight: '800' }]}>
-                              ★ Đánh giá
+                            <Text
+                              style={[
+                                styles.apptActionSolidText,
+                                {
+                                  color: isApptReviewed(appt.id)
+                                    ? '#E0F2FE'
+                                    : '#000000',
+                                  fontWeight: '800',
+                                },
+                              ]}
+                            >
+                              {isApptReviewed(appt.id)
+                                ? 'Xem đánh giá'
+                                : '★ Đánh giá'}
                             </Text>
                           </TouchableOpacity>
                         </>
@@ -1748,7 +1836,11 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                         {
                           width: '100%',
                           paddingVertical: 12,
-                          backgroundColor: '#2563EB',
+                          backgroundColor: isApptReviewed(trackerTarget.id)
+                            ? '#1E3A5F'
+                            : '#2563EB',
+                          borderWidth: isApptReviewed(trackerTarget.id) ? 1 : 0,
+                          borderColor: '#3B82F6',
                         },
                       ]}
                       onPress={() => {
@@ -1763,7 +1855,9 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
                           { fontSize: 15, textAlign: 'center' },
                         ]}
                       >
-                        ★ Đánh giá dịch vụ & nhân viên ngay
+                        {isApptReviewed(trackerTarget.id)
+                          ? 'Xem đánh giá của bạn'
+                          : '★ Đánh giá dịch vụ & nhân viên ngay'}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -1841,8 +1935,26 @@ export const BookingScreen: React.FC<BookingScreenProps> = ({
       <CustomerInvoiceModal
         visible={invoiceModalAppt !== null}
         appointment={invoiceModalAppt}
+        isReviewed={
+          invoiceModalAppt ? isApptReviewed(invoiceModalAppt.id) : false
+        }
         onClose={() => setInvoiceModalAppt(null)}
         onOpenReview={onOpenReview}
+        onInvoiceCreated={(appointmentId, inv) => {
+          setMyAppointments((prev) =>
+            prev.map((a) => (a.id === appointmentId ? { ...a, invoice: inv } : a)),
+          );
+          setInvoiceModalAppt((prev) =>
+            prev && prev.id === appointmentId ? { ...prev, invoice: inv } : prev,
+          );
+        }}
+      />
+
+      {/* Customer Appointment Detail Modal (kèm kết quả thử kiểu tóc AI) */}
+      <CustomerAppointmentDetailModal
+        visible={detailModalAppt !== null}
+        appointment={detailModalAppt}
+        onClose={() => setDetailModalAppt(null)}
       />
 
       {/* Staff Detail Overlay (ấn Back quay lại đúng Bước 2 đặt lịch) */}
@@ -2718,6 +2830,43 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
+  myApptCodeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 6,
+  },
+  myApptCodeBadge: {
+    backgroundColor: 'rgba(56, 189, 248, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.4)',
+    borderRadius: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  myApptCodeText: {
+    color: '#38BDF8',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
+  myApptAiBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(59, 130, 246, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(96, 165, 250, 0.4)',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  myApptAiBadgeText: {
+    color: '#93C5FD',
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
   staffAvatarCircleSmall: {
     width: 46,
     height: 46,
@@ -2870,18 +3019,25 @@ const styles = StyleSheet.create({
   historyKeyValueRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 12,
     marginVertical: 4,
   },
   historyKeyText: {
     fontSize: 12,
     fontWeight: '700',
     color: '#8C9BB5',
+    flexShrink: 0,
+    paddingTop: 1,
   },
   historyValText: {
     fontSize: 13.5,
     fontWeight: '600',
     color: '#FFFFFF',
+    flex: 1,
+    flexShrink: 1,
+    textAlign: 'right',
+    lineHeight: 19,
   },
   selectedHairStyleBanner: {
     flexDirection: 'row',

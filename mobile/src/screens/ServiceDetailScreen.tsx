@@ -10,12 +10,25 @@ import {
   Dimensions,
   NativeSyntheticEvent,
   NativeScrollEvent,
+  ActivityIndicator,
 } from 'react-native';
+import axios from 'axios';
 import { ServiceItem } from '../types/service';
-import { fetchServiceImages } from '../services/api';
+import { API_BASE_URL, fetchServiceImages } from '../services/api';
+import { formatVietnamDate } from '../utils/vietnamTime';
 import { useToast } from '../components/Toast';
 import { useDialog } from '../components/CustomDialog';
 import { AppIcon } from '../components/AppIcon';
+
+interface ServiceReviewRecord {
+  id: string;
+  customerName: string;
+  staffName: string;
+  rating: number;
+  tags: string[];
+  comment: string | null;
+  createdAt: string;
+}
 
 interface ServiceDetailScreenProps {
   service?: ServiceItem | null;
@@ -43,6 +56,10 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
 
   const [galleryUrls, setGalleryUrls] = useState<string[]>(initialGallery);
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
+  const [reviews, setReviews] = useState<ServiceReviewRecord[]>([]);
+  const [ratingAvg, setRatingAvg] = useState<number>(0);
+  const [reviewCount, setReviewCount] = useState<number>(0);
+  const [loadingReviews, setLoadingReviews] = useState<boolean>(false);
   const [heroWidth, setHeroWidth] = useState<number>(
     Dimensions.get('window').width - 32,
   );
@@ -65,6 +82,9 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
     heroScrollRef.current?.scrollTo({ x: 0, animated: false });
 
     if (!service?.id || !/^\d+$/.test(service.id)) {
+      setReviews([]);
+      setRatingAvg(0);
+      setReviewCount(0);
       return;
     }
 
@@ -76,6 +96,28 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
         }
       })
       .catch(() => {});
+
+    setLoadingReviews(true);
+    axios
+      .get(`${API_BASE_URL}/reviews/service/${service.id}`, { timeout: 5000 })
+      .then((res) => {
+        if (!mounted) return;
+        const list = Array.isArray(res.data?.reviews) ? res.data.reviews : [];
+        const count = Number(res.data?.reviewCount ?? list.length);
+        const avg = count > 0 ? Number(res.data?.ratingAvg || 0) : 0;
+        setReviews(list);
+        setReviewCount(count);
+        setRatingAvg(avg);
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setReviews([]);
+        setReviewCount(0);
+        setRatingAvg(0);
+      })
+      .finally(() => {
+        if (mounted) setLoadingReviews(false);
+      });
 
     return () => {
       mounted = false;
@@ -266,10 +308,21 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
           {/* Service Title */}
           <Text style={styles.serviceTitle}>{serviceName}</Text>
 
-          {/* Ratings */}
+          {/* Ratings (dữ liệu thật từ DB) */}
           <View style={styles.ratingRow}>
-            <Text style={styles.starsText}>★★★★★</Text>
-            <Text style={styles.ratingText}>4.8 (126 đánh giá)</Text>
+            {reviewCount > 0 ? (
+              <>
+                <Text style={styles.starsText}>
+                  {'★'.repeat(Math.round(ratingAvg))}
+                  {'☆'.repeat(Math.max(0, 5 - Math.round(ratingAvg)))}
+                </Text>
+                <Text style={styles.ratingText}>
+                  {ratingAvg.toFixed(1)} ({reviewCount} đánh giá)
+                </Text>
+              </>
+            ) : (
+              <Text style={styles.noRatingText}>Chưa có đánh giá</Text>
+            )}
           </View>
 
           {/* Description */}
@@ -312,6 +365,59 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
               <Text style={styles.viewStaffButtonText}>Xem nhân viên phù hợp</Text>
             </TouchableOpacity>
           </View>
+        </View>
+
+        {/* 4. Đánh giá thật từ khách hàng */}
+        <View style={styles.reviewsCard}>
+          <View style={styles.reviewsHeaderRow}>
+            <Text style={styles.reviewsSectionTitle}>
+              Đánh giá từ khách hàng
+            </Text>
+            <Text style={styles.reviewsCountBadge}>
+              {reviewCount > 0 ? `${reviewCount} đánh giá` : '0 đánh giá'}
+            </Text>
+          </View>
+
+          {loadingReviews ? (
+            <View style={styles.reviewsEmptyBox}>
+              <ActivityIndicator size="small" color="#38BDF8" />
+              <Text style={styles.reviewsEmptyText}>Đang tải đánh giá...</Text>
+            </View>
+          ) : reviews.length === 0 ? (
+            <View style={styles.reviewsEmptyBox}>
+              <Text style={styles.reviewsEmptyText}>
+                Chưa có đánh giá nào cho dịch vụ này.
+              </Text>
+            </View>
+          ) : (
+            reviews.map((rev) => (
+              <View key={rev.id} style={styles.reviewItem}>
+                <View style={styles.reviewItemTop}>
+                  <Text style={styles.reviewCustomerName}>
+                    {rev.customerName}
+                  </Text>
+                  <Text style={styles.reviewStars}>
+                    {'★'.repeat(Math.min(5, Math.max(1, Math.round(rev.rating))))}
+                  </Text>
+                </View>
+                <Text style={styles.reviewMeta}>
+                  Stylist: {rev.staffName} · {formatVietnamDate(rev.createdAt)}
+                </Text>
+                {rev.tags && rev.tags.length > 0 && (
+                  <View style={styles.reviewTagsRow}>
+                    {rev.tags.map((t, i) => (
+                      <View key={`${rev.id}_t_${i}`} style={styles.reviewTagPill}>
+                        <Text style={styles.reviewTagText}>{t}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+                {rev.comment ? (
+                  <Text style={styles.reviewComment}>{rev.comment}</Text>
+                ) : null}
+              </View>
+            ))
+          )}
         </View>
       </ScrollView>
 
@@ -678,6 +784,94 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     fontSize: 13,
     fontWeight: '500',
+  },
+  noRatingText: {
+    color: '#64748B',
+    fontSize: 13,
+    fontStyle: 'italic',
+  },
+  reviewsCard: {
+    marginTop: 14,
+    backgroundColor: '#101C31',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#1C2E4C',
+    padding: 16,
+    gap: 10,
+  },
+  reviewsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  reviewsSectionTitle: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  reviewsCountBadge: {
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  reviewsEmptyBox: {
+    paddingVertical: 18,
+    alignItems: 'center',
+    gap: 8,
+  },
+  reviewsEmptyText: {
+    color: '#64748B',
+    fontSize: 13,
+  },
+  reviewItem: {
+    backgroundColor: '#0B1426',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#192946',
+    gap: 4,
+  },
+  reviewItemTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  reviewCustomerName: {
+    color: '#F8FAFC',
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  reviewStars: {
+    color: '#FBBF24',
+    fontSize: 13,
+    letterSpacing: 1,
+  },
+  reviewMeta: {
+    color: '#64748B',
+    fontSize: 11.5,
+  },
+  reviewTagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 4,
+  },
+  reviewTagPill: {
+    backgroundColor: 'rgba(56, 189, 248, 0.14)',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  reviewTagText: {
+    color: '#7DD3FC',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  reviewComment: {
+    color: '#CBD5E1',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 4,
   },
   descriptionText: {
     color: '#94A3B8',
