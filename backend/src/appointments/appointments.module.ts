@@ -12,6 +12,7 @@ import { HairStyle } from '../hair-styles/entities/hair-style.entity';
 import { User } from '../users/entities/user.entity';
 import { Invoice } from '../invoices/entities/invoice.entity';
 import { StaffsModule } from '../staffs/staffs.module';
+import { AITryOnResultsModule } from '../ai-try-on-results/ai-try-on-results.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { StaffsModule } from '../staffs/staffs.module';
       Invoice,
     ]),
     StaffsModule,
+    AITryOnResultsModule,
   ],
   controllers: [AppointmentsController],
   providers: [AppointmentsService],

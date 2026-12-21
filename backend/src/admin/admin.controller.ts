@@ -111,8 +111,17 @@ export class AdminController {
     @Query('staffId') staffId?: string,
     @Query('status') status?: string,
     @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.adminService.getAppointments({ date, staffId, status, search });
+    return this.adminService.getAppointments({
+      date,
+      staffId,
+      status,
+      search,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   @Patch('appointments/:id/status')
@@ -141,8 +150,15 @@ export class AdminController {
   getInvoices(
     @Query('status') status?: string,
     @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.adminService.getInvoices({ status, search });
+    return this.adminService.getInvoices({
+      status,
+      search,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   @Get('invoices/:id')
@@ -399,8 +415,17 @@ export class AdminController {
     @Query('staffId') staffId?: string,
     @Query('rating') rating?: string,
     @Query('isHidden') isHidden?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.adminService.getReviews({ serviceId, staffId, rating, isHidden });
+    return this.adminService.getReviews({
+      serviceId,
+      staffId,
+      rating,
+      isHidden,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   @Patch('reviews/:id/visibility')

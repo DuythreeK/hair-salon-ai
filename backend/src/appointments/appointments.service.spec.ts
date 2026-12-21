@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { AppointmentsService } from './appointments.service';
 import { AppointmentStatus } from '../common/enums/appointment-status.enum';
+import { WorkScheduleStatus } from '../common/enums/work-schedule-status.enum';
 
 describe('AppointmentsService', () => {
   let service: AppointmentsService;
@@ -11,6 +12,7 @@ describe('AppointmentsService', () => {
   let mockCustomerRepo: any;
   let mockWorkScheduleRepo: any;
   let mockUserRepo: any;
+  let mockInvoiceRepo: any;
   let mockStaffsService: any;
   let mockDataSource: any;
 
@@ -56,6 +58,11 @@ describe('AppointmentsService', () => {
       find: jest.fn().mockResolvedValue([]),
     };
     mockUserRepo = {};
+    mockInvoiceRepo = {
+      findOne: jest.fn().mockResolvedValue(null),
+      create: jest.fn((data) => data),
+      save: jest.fn((entity) => ({ ...entity, id: '1' })),
+    };
     mockStaffsService = {
       ensureDefaultStaffs: jest.fn().mockResolvedValue(undefined),
     };
@@ -79,6 +86,7 @@ describe('AppointmentsService', () => {
       mockCustomerRepo,
       mockWorkScheduleRepo,
       mockUserRepo,
+      mockInvoiceRepo,
       mockStaffsService,
       mockDataSource,
     );
@@ -156,6 +164,66 @@ describe('AppointmentsService', () => {
     await expect(service.cancelAppointment('15')).rejects.toThrow(
       BadRequestException,
     );
+  });
+
+  it('should skip OFF staff in work_schedules when staffId is any', async () => {
+    mockStaffRepo.find.mockResolvedValueOnce([
+      {
+        id: '1',
+        userId: '2',
+        experienceYears: 8,
+        ratingAvg: 5.0,
+        isActive: 1,
+        user: { fullName: 'Stylist Nghỉ Phép' },
+      },
+      {
+        id: '2',
+        userId: '3',
+        experienceYears: 5,
+        ratingAvg: 4.8,
+        isActive: 1,
+        user: { fullName: 'Stylist Đang Làm' },
+      },
+    ]);
+    mockWorkScheduleRepo.find.mockResolvedValueOnce([
+      {
+        id: 'ws1',
+        staffId: '1',
+        workDate: '2027-12-20',
+        startTime: '08:00:00',
+        endTime: '22:00:00',
+        status: WorkScheduleStatus.OFF,
+      },
+    ]);
+    mockAppointmentRepo.findOne.mockResolvedValueOnce({
+      id: '101',
+      customerId: '1',
+      staffId: '2',
+      appointmentDate: '2027-12-20',
+      startTime: '14:00:00',
+      endTime: '14:45:00',
+      totalPrice: 150000,
+      status: AppointmentStatus.PENDING,
+      customer: { id: '1', user: { fullName: 'Khách A' } },
+      staff: { id: '2', ratingAvg: 4.8, user: { fullName: 'Stylist Đang Làm' } },
+      appointmentDetails: [
+        {
+          serviceId: '1',
+          priceAtBooking: 150000,
+          service: { id: '1', name: 'Cắt tóc nữ', durationMinutes: 45 },
+        },
+      ],
+    });
+
+    const created = await service.createAppointment({
+      customerId: '1',
+      serviceIds: ['1'],
+      staffId: 'any',
+      appointmentDate: '2027-12-20',
+      startTime: '14:00',
+    });
+
+    expect(created.staffId).toBe('2');
   });
 });
 

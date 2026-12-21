@@ -414,7 +414,8 @@ export class AITryOnResultsService implements OnModuleInit {
   }
 
   /**
-   * Kiểm tra giới hạn tần suất (cooldown) và số lượt thử tối đa trong ngày (quota)
+   * Chỉ chặn gửi trùng khi yêu cầu trước đó đang trong trạng thái PROCESSING;
+   * đã gỡ bỏ giới hạn số lượt thử trong ngày và thời gian chờ giữa các lượt.
    */
   private async enforceRateLimitAndQuota(customerId: string): Promise<void> {
     const latestAttempt = await this.aiTryOnResultRepository.findOne({
@@ -434,31 +435,6 @@ export class AITryOnResultsService implements OnModuleInit {
           HttpStatus.TOO_MANY_REQUESTS,
         );
       }
-
-      if (elapsedMs < this.cooldownSeconds * 1000) {
-        const waitSec = Math.ceil((this.cooldownSeconds * 1000 - elapsedMs) / 1000);
-        throw new HttpException(
-          `Vui lòng đợi ${waitSec} giây trước khi gửi yêu cầu thử kiểu tóc tiếp theo.`,
-          HttpStatus.TOO_MANY_REQUESTS,
-        );
-      }
-    }
-
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-
-    const todayCount = await this.aiTryOnResultRepository.count({
-      where: {
-        customerId,
-        createdAt: MoreThanOrEqual(startOfToday),
-      },
-    });
-
-    if (todayCount >= this.dailyLimit) {
-      throw new HttpException(
-        `Bạn đã sử dụng hết ${this.dailyLimit} lượt thử kiểu tóc AI trong ngày hôm nay. Vui lòng quay lại vào ngày mai.`,
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
     }
   }
 
@@ -646,6 +622,111 @@ export class AITryOnResultsService implements OnModuleInit {
   }
 
   /**
+   * Đưa bản nháp AI trong bộ nhớ (pendingDrafts) lên Cloudinary / ổ đĩa và lưu bản ghi chính thức vào MySQL
+   * thuộc quyền sở hữu của ownerCustomerId.
+   */
+  private async persistPendingDraft(
+    draft: PendingTryOnDraft,
+    ownerCustomerId: string,
+  ): Promise<AITryOnResult> {
+    const targetCustomerId = String(ownerCustomerId);
+    let storedOriginalUrl = draft.originalKey;
+    const origPublicId = path.parse(path.basename(draft.originalKey)).name;
+
+    const generatedBaseName = `gen_${targetCustomerId}_${crypto.randomUUID()}`;
+    const ext = draft.resultMimeType === 'image/png' ? 'png' : 'jpg';
+    const generatedFilename = `${generatedBaseName}.${ext}`;
+    let storedResultUrl = `generated/${generatedFilename}`;
+
+    if (this.cloudinaryService?.isConfigured()) {
+      // Upload song song ảnh gốc & ảnh kết quả AI lên Cloudinary để giảm một nửa thời gian chờ
+      const [origUpload, genUpload] = await Promise.all([
+        this.cloudinaryService
+          .uploadBuffer(draft.portraitBuffer, {
+            folder: 'salon-app/ai-try-on/originals',
+            publicId: origPublicId,
+            format: 'jpg',
+          })
+          .catch((cloudErr) => {
+            this.logger.warn(
+              `Upload ảnh gốc lên Cloudinary thất bại, giữ lưu cục bộ: ${
+                cloudErr instanceof Error ? cloudErr.message : String(cloudErr)
+              }`,
+            );
+            return null;
+          }),
+        this.cloudinaryService
+          .uploadBuffer(draft.resultBuffer, {
+            folder: 'salon-app/ai-try-on/generated',
+            publicId: generatedBaseName,
+            format: 'jpg',
+          })
+          .catch((cloudErr) => {
+            this.logger.warn(
+              `Upload ảnh kết quả lên Cloudinary thất bại, chuyển sang lưu cục bộ: ${
+                cloudErr instanceof Error ? cloudErr.message : String(cloudErr)
+              }`,
+            );
+            return null;
+          }),
+      ]);
+
+      if (origUpload?.secureUrl) {
+        storedOriginalUrl = origUpload.secureUrl;
+      }
+      if (genUpload?.secureUrl) {
+        storedResultUrl = genUpload.secureUrl;
+      } else {
+        const generatedAbsPath = path.join(this.generatedDir, generatedFilename);
+        await fs.promises.writeFile(generatedAbsPath, draft.resultBuffer);
+      }
+    } else {
+      const generatedAbsPath = path.join(this.generatedDir, generatedFilename);
+      await fs.promises.writeFile(generatedAbsPath, draft.resultBuffer);
+    }
+
+    const officialRecord = this.aiTryOnResultRepository.create({
+      customerId: targetCustomerId,
+      hairStyleId: String(draft.hairStyle.id),
+      originalImageUrl: storedOriginalUrl,
+      resultImageUrl: storedResultUrl,
+      status: AITryOnStatus.COMPLETED,
+      consentGiven: true,
+      consentAt: draft.consentAt,
+      processingTimeMs: draft.processingTimeMs,
+      cost: draft.cost,
+      errorMessage: null,
+      isSaved: true,
+    });
+
+    const saved = await this.aiTryOnResultRepository.save(officialRecord);
+    saved.hairStyle = draft.hairStyle;
+    this.pendingDrafts.delete(draft.draftId);
+    return saved;
+  }
+
+  /**
+   * Lưu bản nháp AI từ phiên tư vấn của nhân viên trực tiếp vào hồ sơ khách hàng của lịch hẹn
+   */
+  async persistDraftForCustomer(
+    draftId: string,
+    targetCustomerId: string,
+  ): Promise<AITryOnResult | null> {
+    const trimmedId = String(draftId || '').trim();
+    if (!trimmedId.startsWith('draft_') || !/^\d+$/.test(String(targetCustomerId || '').trim())) {
+      return null;
+    }
+
+    this.pruneExpiredDrafts();
+    const draft = this.pendingDrafts.get(trimmedId);
+    if (!draft) {
+      return null;
+    }
+
+    return this.persistPendingDraft(draft, String(targetCustomerId).trim());
+  }
+
+  /**
    * Lưu kết quả thử tóc chính thức: lúc này mới upload ảnh lên Cloudinary và ghi bản ghi vào MySQL
    */
   async markResultAsSaved(
@@ -669,76 +750,7 @@ export class AITryOnResultsService implements OnModuleInit {
         );
       }
 
-      let storedOriginalUrl = draft.originalKey;
-      const origPublicId = path.parse(path.basename(draft.originalKey)).name;
-      if (this.cloudinaryService?.isConfigured()) {
-        try {
-          const cloudOrig = await this.cloudinaryService.uploadBuffer(
-            draft.portraitBuffer,
-            {
-              folder: 'salon-app/ai-try-on/originals',
-              publicId: origPublicId,
-              format: 'jpg',
-            },
-          );
-          storedOriginalUrl = cloudOrig.secureUrl;
-        } catch (cloudErr) {
-          this.logger.warn(
-            `Upload ảnh gốc lên Cloudinary thất bại, giữ lưu cục bộ: ${
-              cloudErr instanceof Error ? cloudErr.message : String(cloudErr)
-            }`,
-          );
-        }
-      }
-
-      const generatedBaseName = `gen_${customerId}_${crypto.randomUUID()}`;
-      const ext = draft.resultMimeType === 'image/png' ? 'png' : 'jpg';
-      const generatedFilename = `${generatedBaseName}.${ext}`;
-      let storedResultUrl = `generated/${generatedFilename}`;
-
-      if (this.cloudinaryService?.isConfigured()) {
-        try {
-          const cloudGen = await this.cloudinaryService.uploadBuffer(
-            draft.resultBuffer,
-            {
-              folder: 'salon-app/ai-try-on/generated',
-              publicId: generatedBaseName,
-              format: 'jpg',
-            },
-          );
-          storedResultUrl = cloudGen.secureUrl;
-        } catch (cloudErr) {
-          this.logger.warn(
-            `Upload ảnh kết quả lên Cloudinary thất bại, chuyển sang lưu cục bộ: ${
-              cloudErr instanceof Error ? cloudErr.message : String(cloudErr)
-            }`,
-          );
-          const generatedAbsPath = path.join(this.generatedDir, generatedFilename);
-          await fs.promises.writeFile(generatedAbsPath, draft.resultBuffer);
-        }
-      } else {
-        const generatedAbsPath = path.join(this.generatedDir, generatedFilename);
-        await fs.promises.writeFile(generatedAbsPath, draft.resultBuffer);
-      }
-
-      const officialRecord = this.aiTryOnResultRepository.create({
-        customerId,
-        hairStyleId: String(draft.hairStyle.id),
-        originalImageUrl: storedOriginalUrl,
-        resultImageUrl: storedResultUrl,
-        status: AITryOnStatus.COMPLETED,
-        consentGiven: true,
-        consentAt: draft.consentAt,
-        processingTimeMs: draft.processingTimeMs,
-        cost: draft.cost,
-        errorMessage: null,
-        isSaved: true,
-      });
-
-      const saved = await this.aiTryOnResultRepository.save(officialRecord);
-      saved.hairStyle = draft.hairStyle;
-      this.pendingDrafts.delete(trimmedId);
-
+      const saved = await this.persistPendingDraft(draft, customerId);
       return this.formatResultResponse(saved, customerId);
     }
 

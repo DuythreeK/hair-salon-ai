@@ -594,49 +594,123 @@ export class AdminService implements OnModuleInit {
     staffId?: string;
     status?: string;
     search?: string;
+    page?: number;
+    limit?: number;
   }) {
-    const qb = this.appointmentRepository
-      .createQueryBuilder('a')
-      .leftJoinAndSelect('a.customer', 'customer')
-      .leftJoinAndSelect('customer.user', 'customerUser')
-      .leftJoinAndSelect('a.staff', 'staff')
-      .leftJoinAndSelect('staff.user', 'staffUser')
-      .leftJoinAndSelect('a.hairStyle', 'hairStyle')
-      .leftJoinAndSelect('a.aiTryOnResult', 'aiTryOnResult')
-      .leftJoinAndSelect('a.appointmentDetails', 'details')
-      .leftJoinAndSelect('details.service', 'service')
-      .leftJoinAndSelect('a.invoice', 'invoice')
-      .orderBy('a.appointmentDate', 'DESC')
-      .addOrderBy('a.startTime', 'DESC');
-
-    if (params.date) {
-      qb.andWhere('a.appointmentDate = :date', { date: params.date });
-    }
-    if (params.staffId && params.staffId !== 'all') {
-      qb.andWhere('a.staffId = :staffId', { staffId: params.staffId });
-    }
-    if (params.status && params.status !== 'all') {
-      qb.andWhere('a.status = :status', { status: params.status });
-    }
-
-    const list = await qb.getMany();
     const q = (params.search || '').trim().toLowerCase();
 
-    const filtered = q
-      ? list.filter((a) => {
-          const cName = (a.customer?.user?.fullName || '').toLowerCase();
-          const cPhone = (a.customer?.user?.phoneNumber || '').toLowerCase();
-          const sName = (a.staff?.user?.fullName || '').toLowerCase();
-          return (
-            String(a.id).includes(q) ||
-            cName.includes(q) ||
-            cPhone.includes(q) ||
-            sName.includes(q)
-          );
-        })
-      : list;
+    // Bước 1: Truy vấn gọn để lọc, đếm tổng và lấy đúng danh sách ID của trang hiện tại (tránh DISTINCT trên 9 bảng JOIN)
+    const idQb = this.appointmentRepository
+      .createQueryBuilder('a')
+      .select('a.id', 'id')
+      .orderBy('a.appointmentDate', 'DESC')
+      .addOrderBy('a.startTime', 'DESC')
+      .addOrderBy('a.id', 'DESC');
 
-    return filtered.map((a) => ({
+    if (params.date) {
+      idQb.andWhere('a.appointmentDate = :date', { date: params.date });
+    }
+    if (params.staffId && params.staffId !== 'all') {
+      idQb.andWhere('a.staffId = :staffId', { staffId: params.staffId });
+    }
+    if (params.status && params.status !== 'all') {
+      idQb.andWhere('a.status = :status', { status: params.status });
+    }
+    if (q) {
+      idQb
+        .leftJoin('a.customer', 'customer')
+        .leftJoin('customer.user', 'customerUser')
+        .leftJoin('a.staff', 'staff')
+        .leftJoin('staff.user', 'staffUser')
+        .andWhere(
+          '(CAST(a.id AS CHAR) LIKE :q OR LOWER(customerUser.fullName) LIKE :q OR LOWER(customerUser.phoneNumber) LIKE :q OR LOWER(staffUser.fullName) LIKE :q)',
+          { q: `%${q}%` },
+        );
+    }
+
+    const isPaged = params.page !== undefined || params.limit !== undefined;
+    const page = Math.max(1, Number(params.page || 1));
+    const limit = Math.min(50, Math.max(1, Number(params.limit || 10)));
+
+    let total = 0;
+    let rawIds: Array<{ id: string }> = [];
+    if (isPaged) {
+      total = await idQb.clone().getCount();
+      if (total === 0) {
+        return { data: [], total: 0, page, limit, totalPages: 1 };
+      }
+      rawIds = await idQb
+        .offset((page - 1) * limit)
+        .limit(limit)
+        .getRawMany();
+    } else {
+      rawIds = await idQb.getRawMany();
+      total = rawIds.length;
+    }
+
+    const ids = rawIds.map((r) => String(r.id));
+    if (ids.length === 0) {
+      return isPaged
+        ? {
+            data: [],
+            total,
+            page,
+            limit,
+            totalPages: Math.max(1, Math.ceil(total / limit)),
+          }
+        : [];
+    }
+
+    // Bước 2: Chỉ nạp các cột cần thiết cho đúng <= 10 bản ghi của trang hiện tại
+    const rows = await this.appointmentRepository
+      .createQueryBuilder('a')
+      .leftJoin('a.customer', 'customer')
+      .leftJoin('customer.user', 'customerUser')
+      .leftJoin('a.staff', 'staff')
+      .leftJoin('staff.user', 'staffUser')
+      .leftJoin('a.hairStyle', 'hairStyle')
+      .leftJoin('a.aiTryOnResult', 'aiTryOnResult')
+      .leftJoin('a.appointmentDetails', 'details')
+      .leftJoin('details.service', 'service')
+      .leftJoin('a.invoice', 'invoice')
+      .select([
+        'a.id',
+        'a.customerId',
+        'a.staffId',
+        'a.hairStyleId',
+        'a.aiTryOnResultId',
+        'a.consultationNote',
+        'a.appointmentDate',
+        'a.startTime',
+        'a.endTime',
+        'a.totalPrice',
+        'a.status',
+        'a.createdAt',
+        'customer.id',
+        'customerUser.fullName',
+        'customerUser.phoneNumber',
+        'staff.id',
+        'staffUser.fullName',
+        'hairStyle.id',
+        'hairStyle.name',
+        'aiTryOnResult.id',
+        'aiTryOnResult.resultImageUrl',
+        'details.id',
+        'details.serviceId',
+        'details.priceAtBooking',
+        'service.id',
+        'service.name',
+        'service.durationMinutes',
+        'invoice.id',
+        'invoice.paymentStatus',
+      ])
+      .whereInIds(ids)
+      .orderBy('a.appointmentDate', 'DESC')
+      .addOrderBy('a.startTime', 'DESC')
+      .addOrderBy('a.id', 'DESC')
+      .getMany();
+
+    const mapped = rows.map((a) => ({
       id: String(a.id),
       customerId: String(a.customerId),
       customerName: a.customer?.user?.fullName || `Khách #${a.customerId}`,
@@ -665,6 +739,18 @@ export class AdminService implements OnModuleInit {
       })),
       createdAt: a.createdAt,
     }));
+
+    if (isPaged) {
+      return {
+        data: mapped,
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      };
+    }
+
+    return mapped;
   }
 
   async updateAppointmentStatus(id: string, nextStatus: AppointmentStatus) {
@@ -822,7 +908,12 @@ export class AdminService implements OnModuleInit {
   // #34: QUẢN LÝ HÓA ĐƠN & THANH TOÁN
   // =========================================================================
 
-  async getInvoices(params: { status?: string; search?: string }) {
+  async getInvoices(params: {
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }) {
     const qb = this.invoiceRepository
       .createQueryBuilder('inv')
       .leftJoinAndSelect('inv.appointment', 'appt')
@@ -838,24 +929,32 @@ export class AdminService implements OnModuleInit {
     if (params.status && params.status !== 'all') {
       qb.andWhere('inv.paymentStatus = :status', { status: params.status });
     }
+    const q = (params.search || '').trim().toLowerCase();
+    if (q) {
+      qb.andWhere(
+        '(CAST(inv.id AS CHAR) LIKE :q OR CAST(inv.appointmentId AS CHAR) LIKE :q OR LOWER(customerUser.fullName) LIKE :q OR LOWER(customerUser.phoneNumber) LIKE :q)',
+        { q: `%${q}%` },
+      );
+    }
+
+    if (params.page !== undefined || params.limit !== undefined) {
+      const page = Math.max(1, Number(params.page || 1));
+      const limit = Math.min(50, Math.max(1, Number(params.limit || 10)));
+      const [rows, total] = await qb
+        .skip((page - 1) * limit)
+        .take(limit)
+        .getManyAndCount();
+      return {
+        data: rows.map((inv) => this.formatInvoice(inv)),
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      };
+    }
 
     const list = await qb.getMany();
-    const q = (params.search || '').trim().toLowerCase();
-
-    const filtered = q
-      ? list.filter((inv) => {
-          const cName = (inv.appointment?.customer?.user?.fullName || '').toLowerCase();
-          const cPhone = (inv.appointment?.customer?.user?.phoneNumber || '').toLowerCase();
-          return (
-            String(inv.id).includes(q) ||
-            String(inv.appointmentId).includes(q) ||
-            cName.includes(q) ||
-            cPhone.includes(q)
-          );
-        })
-      : list;
-
-    return filtered.map((inv) => this.formatInvoice(inv));
+    return list.map((inv) => this.formatInvoice(inv));
   }
 
   async getInvoiceDetail(id: string) {
@@ -2017,6 +2116,8 @@ export class AdminService implements OnModuleInit {
     staffId?: string;
     rating?: string;
     isHidden?: string;
+    page?: number;
+    limit?: number;
   }) {
     const reviews = await this.reviewRepository.find({
       relations: ['customer', 'customer.user', 'staff', 'staff.user', 'service'],
@@ -2084,6 +2185,18 @@ export class AdminService implements OnModuleInit {
       items = items.filter((r) => !r.isHidden);
     }
 
+    const total = items.length;
+    const page = Math.max(1, Number(params?.page || 1));
+    const limit =
+      params?.page !== undefined || params?.limit !== undefined
+        ? Math.min(50, Math.max(1, Number(params?.limit || 10)))
+        : Math.max(total, 1);
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const pagedData =
+      params?.page !== undefined || params?.limit !== undefined
+        ? items.slice((page - 1) * limit, page * limit)
+        : items;
+
     return {
       stats: {
         totalReviews: reviews.length,
@@ -2093,7 +2206,11 @@ export class AdminService implements OnModuleInit {
         avgStaffRating,
         starDistribution,
       },
-      data: items,
+      data: pagedData,
+      total,
+      page,
+      limit,
+      totalPages,
     };
   }
 
