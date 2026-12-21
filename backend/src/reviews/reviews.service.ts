@@ -393,7 +393,7 @@ export class ReviewsService implements OnModuleInit {
    */
   async getServiceReviews(serviceId: string) {
     const reviews = await this.reviewRepository.find({
-      where: { serviceId },
+      where: { serviceId, isHidden: 0 },
       relations: ['customer', 'customer.user', 'staff', 'staff.user'],
       order: { createdAt: 'DESC' },
     });
@@ -404,7 +404,7 @@ export class ReviewsService implements OnModuleInit {
         ? Math.round(
             (reviews.reduce((sum, r) => sum + Number(r.rating), 0) / total) * 10,
           ) / 10
-        : 5.0;
+        : 0;
 
     return {
       serviceId,

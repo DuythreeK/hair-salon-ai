@@ -14,6 +14,7 @@ import { ServiceItem } from '../types/service';
 import { HairStyleItem } from '../types/hairstyle';
 import { HairstyleAvatar } from '../components/HairstyleAvatar';
 import { AppIcon } from '../components/AppIcon';
+import { HomeSalonBanner } from '../components/HomeSalonBanner';
 
 const { width } = Dimensions.get('window');
 const GRID_GAP = 12;
@@ -100,6 +101,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* Auto-scrolling Salon Showcase Banner (Cloudinary) */}
+        <HomeSalonBanner
+          onOpenBooking={onOpenBooking}
+          onOpenAIModal={onOpenAIModal}
+          onSeeAllServices={onSeeAllServices}
+          onSeeAllHairstyles={onSeeAllHairstyles}
+        />
+
         {/* Hero Card */}
         <View style={styles.heroCard}>
           <View style={styles.heroBadge}>
@@ -133,7 +142,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
 
           {/* Stats Row */}
-          <View style={styles.statsRow}>
+          {/* <View style={styles.statsRow}>
             <View style={styles.statItem}>
               <Text style={styles.statNumber}>12K+</Text>
               <Text style={styles.statLabel}>Khách hàng</Text>
@@ -148,7 +157,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <Text style={styles.statNumber}>4.9★</Text>
               <Text style={styles.statLabel}>Đánh giá</Text>
             </View>
-          </View>
+          </View> */}
         </View>
 
         {/* Quick Access: Lịch hẹn của tôi */}

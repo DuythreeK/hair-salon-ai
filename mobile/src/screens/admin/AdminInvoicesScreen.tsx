@@ -12,15 +12,19 @@ import {
 } from 'react-native';
 import { AppIcon } from '../../components/AppIcon';
 import { AdminCreateInvoiceModal } from '../../components/AdminCreateInvoiceModal';
+import { AdminPaginationBar } from '../../components/AdminPaginationBar';
+import { formatVietnamDateTime } from '../../utils/vietnamTime';
 import { useToast } from '../../components/Toast';
 import { useDialog } from '../../components/CustomDialog';
 import {
   AdminInvoiceItem,
-  fetchAdminInvoicesApi,
+  fetchAdminInvoicesPagedApi,
   updateAdminInvoiceApi,
   recordAdminPaymentApi,
   refundAdminInvoiceApi,
 } from '../../services/adminApi';
+
+const PAGE_LIMIT = 10;
 
 interface AdminInvoicesScreenProps {
   onMenuPress: () => void;
@@ -61,19 +65,8 @@ const INVOICE_STATUS_META: Record<
 const formatCurrency = (val: number) =>
   `${Math.round(Number(val || 0)).toLocaleString('vi-VN')}đ`;
 
-const formatDateTime = (iso?: string | null) => {
-  if (!iso) return '—';
-  try {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(
-      d.getHours(),
-    )}:${pad(d.getMinutes())}`;
-  } catch {
-    return iso;
-  }
-};
+const formatDateTime = (iso?: string | null) =>
+  formatVietnamDateTime(iso, '—');
 
 export const AdminInvoicesScreen: React.FC<AdminInvoicesScreenProps> = ({
   onMenuPress,
@@ -87,6 +80,9 @@ export const AdminInvoicesScreen: React.FC<AdminInvoicesScreenProps> = ({
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   // Create invoice modal
   const [createVisible, setCreateVisible] = useState(false);
@@ -109,18 +105,26 @@ export const AdminInvoicesScreen: React.FC<AdminInvoicesScreenProps> = ({
 
   const loadInvoices = useCallback(async () => {
     try {
-      const data = await fetchAdminInvoicesApi({
+      const paged = await fetchAdminInvoicesPagedApi({
         status: statusFilter !== 'all' ? statusFilter : undefined,
         search: search.trim() || undefined,
+        page,
+        limit: PAGE_LIMIT,
       });
-      setInvoices(data);
+      setInvoices(paged.data);
+      setTotal(paged.total);
+      setTotalPages(paged.totalPages);
     } catch (err: any) {
       toast.error(err?.message || 'Không thể tải danh sách hóa đơn.');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [statusFilter, search, toast]);
+  }, [statusFilter, search, page, toast]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [statusFilter, search]);
 
   useEffect(() => {
     setLoading(true);
@@ -298,7 +302,7 @@ export const AdminInvoicesScreen: React.FC<AdminInvoicesScreenProps> = ({
           }
         >
           <Text style={styles.countText}>
-            Hiển thị {invoices.length} hóa đơn
+            Tổng {total} hóa đơn (Trang {page}/{totalPages})
           </Text>
 
           {invoices.length === 0 ? (
@@ -436,6 +440,13 @@ export const AdminInvoicesScreen: React.FC<AdminInvoicesScreenProps> = ({
               );
             })
           )}
+          <AdminPaginationBar
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            limit={PAGE_LIMIT}
+            onPageChange={setPage}
+          />
         </ScrollView>
       )}
 

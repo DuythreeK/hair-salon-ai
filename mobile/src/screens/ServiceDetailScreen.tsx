@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,12 +7,28 @@ import {
   ScrollView,
   StatusBar,
   Image,
+  Dimensions,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
+  ActivityIndicator,
 } from 'react-native';
+import axios from 'axios';
 import { ServiceItem } from '../types/service';
-import { fetchServiceImages } from '../services/api';
+import { API_BASE_URL, fetchServiceImages } from '../services/api';
+import { formatVietnamDate } from '../utils/vietnamTime';
 import { useToast } from '../components/Toast';
 import { useDialog } from '../components/CustomDialog';
 import { AppIcon } from '../components/AppIcon';
+
+interface ServiceReviewRecord {
+  id: string;
+  customerName: string;
+  staffName: string;
+  rating: number;
+  tags: string[];
+  comment: string | null;
+  createdAt: string;
+}
 
 interface ServiceDetailScreenProps {
   service?: ServiceItem | null;
@@ -40,12 +56,35 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
 
   const [galleryUrls, setGalleryUrls] = useState<string[]>(initialGallery);
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
+  const [reviews, setReviews] = useState<ServiceReviewRecord[]>([]);
+  const [ratingAvg, setRatingAvg] = useState<number>(0);
+  const [reviewCount, setReviewCount] = useState<number>(0);
+  const [loadingReviews, setLoadingReviews] = useState<boolean>(false);
+  const [heroWidth, setHeroWidth] = useState<number>(
+    Dimensions.get('window').width - 32,
+  );
+  const heroScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(
+    null,
+  );
+  const isDraggingRef = useRef<boolean>(false);
+
+  const goToSlide = (idx: number) => {
+    setSelectedIdx(idx);
+    heroScrollRef.current?.scrollTo({
+      x: idx * heroWidth,
+      animated: true,
+    });
+  };
 
   useEffect(() => {
     setSelectedIdx(0);
     setGalleryUrls(initialGallery);
+    heroScrollRef.current?.scrollTo({ x: 0, animated: false });
 
     if (!service?.id || !/^\d+$/.test(service.id)) {
+      setReviews([]);
+      setRatingAvg(0);
+      setReviewCount(0);
       return;
     }
 
@@ -58,15 +97,60 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
       })
       .catch(() => {});
 
+    setLoadingReviews(true);
+    axios
+      .get(`${API_BASE_URL}/reviews/service/${service.id}`, { timeout: 5000 })
+      .then((res) => {
+        if (!mounted) return;
+        const list = Array.isArray(res.data?.reviews) ? res.data.reviews : [];
+        const count = Number(res.data?.reviewCount ?? list.length);
+        const avg = count > 0 ? Number(res.data?.ratingAvg || 0) : 0;
+        setReviews(list);
+        setReviewCount(count);
+        setRatingAvg(avg);
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setReviews([]);
+        setReviewCount(0);
+        setRatingAvg(0);
+      })
+      .finally(() => {
+        if (mounted) setLoadingReviews(false);
+      });
+
     return () => {
       mounted = false;
     };
   }, [service?.id, initialGallery]);
 
-  const activeImageUrl = useMemo(
-    () => galleryUrls[selectedIdx] || service?.imageUrl || null,
-    [galleryUrls, selectedIdx, service?.imageUrl],
-  );
+  // Tự động cuộn chuyển ảnh sang trái khi dịch vụ có nhiều ảnh
+  useEffect(() => {
+    if (galleryUrls.length <= 1) return;
+    const timer = setInterval(() => {
+      if (isDraggingRef.current) return;
+      setSelectedIdx((prev) => {
+        const next = (prev + 1) % galleryUrls.length;
+        heroScrollRef.current?.scrollTo({
+          x: next * heroWidth,
+          animated: true,
+        });
+        return next;
+      });
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [galleryUrls.length, heroWidth]);
+
+  const handleHeroMomentumEnd = (
+    e: NativeSyntheticEvent<NativeScrollEvent>,
+  ) => {
+    isDraggingRef.current = false;
+    if (!heroWidth) return;
+    const idx = Math.round(e.nativeEvent.contentOffset.x / heroWidth);
+    if (idx >= 0 && idx < galleryUrls.length) {
+      setSelectedIdx(idx);
+    }
+  };
 
   // Default values matching the mockup if none passed
   const serviceName = service?.name || 'Uốn tóc tóc';
@@ -135,14 +219,57 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* 1. Large Hero Real Service Photo */}
-        <View style={styles.heroCard}>
-          {activeImageUrl ? (
-            <Image
-              source={{ uri: activeImageUrl }}
-              style={styles.heroImage}
-              resizeMode="cover"
-            />
+        {/* 1. Large Hero Real Service Photo (tự động chuyển ảnh sang trái) */}
+        <View
+          style={styles.heroCard}
+          onLayout={(e) => {
+            const w = e.nativeEvent.layout.width;
+            if (w > 0 && Math.abs(w - heroWidth) > 1) {
+              setHeroWidth(w);
+            }
+          }}
+        >
+          {galleryUrls.length > 0 ? (
+            <>
+              <ScrollView
+                ref={heroScrollRef}
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                decelerationRate="fast"
+                onScrollBeginDrag={() => {
+                  isDraggingRef.current = true;
+                }}
+                onMomentumScrollEnd={handleHeroMomentumEnd}
+                onScrollEndDrag={() => {
+                  setTimeout(() => {
+                    isDraggingRef.current = false;
+                  }, 300);
+                }}
+              >
+                {galleryUrls.map((url, idx) => (
+                  <Image
+                    key={`${url}_${idx}`}
+                    source={{ uri: url }}
+                    style={[styles.heroImage, { width: heroWidth }]}
+                    resizeMode="cover"
+                  />
+                ))}
+              </ScrollView>
+              {galleryUrls.length > 1 && (
+                <View style={styles.heroDotsRow}>
+                  {galleryUrls.map((_, idx) => (
+                    <View
+                      key={idx}
+                      style={[
+                        styles.heroDot,
+                        selectedIdx === idx && styles.heroDotActive,
+                      ]}
+                    />
+                  ))}
+                </View>
+              )}
+            </>
           ) : (
             <Text style={styles.noImageText}>Chưa có hình ảnh</Text>
           )}
@@ -158,7 +285,7 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
                   styles.variantCard,
                   selectedIdx === idx && styles.variantCardActive,
                 ]}
-                onPress={() => setSelectedIdx(idx)}
+                onPress={() => goToSlide(idx)}
                 activeOpacity={0.8}
               >
                 <Image
@@ -181,10 +308,21 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
           {/* Service Title */}
           <Text style={styles.serviceTitle}>{serviceName}</Text>
 
-          {/* Ratings */}
+          {/* Ratings (dữ liệu thật từ DB) */}
           <View style={styles.ratingRow}>
-            <Text style={styles.starsText}>★★★★★</Text>
-            <Text style={styles.ratingText}>4.8 (126 đánh giá)</Text>
+            {reviewCount > 0 ? (
+              <>
+                <Text style={styles.starsText}>
+                  {'★'.repeat(Math.round(ratingAvg))}
+                  {'☆'.repeat(Math.max(0, 5 - Math.round(ratingAvg)))}
+                </Text>
+                <Text style={styles.ratingText}>
+                  {ratingAvg.toFixed(1)} ({reviewCount} đánh giá)
+                </Text>
+              </>
+            ) : (
+              <Text style={styles.noRatingText}>Chưa có đánh giá</Text>
+            )}
           </View>
 
           {/* Description */}
@@ -227,6 +365,59 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
               <Text style={styles.viewStaffButtonText}>Xem nhân viên phù hợp</Text>
             </TouchableOpacity>
           </View>
+        </View>
+
+        {/* 4. Đánh giá thật từ khách hàng */}
+        <View style={styles.reviewsCard}>
+          <View style={styles.reviewsHeaderRow}>
+            <Text style={styles.reviewsSectionTitle}>
+              Đánh giá từ khách hàng
+            </Text>
+            <Text style={styles.reviewsCountBadge}>
+              {reviewCount > 0 ? `${reviewCount} đánh giá` : '0 đánh giá'}
+            </Text>
+          </View>
+
+          {loadingReviews ? (
+            <View style={styles.reviewsEmptyBox}>
+              <ActivityIndicator size="small" color="#38BDF8" />
+              <Text style={styles.reviewsEmptyText}>Đang tải đánh giá...</Text>
+            </View>
+          ) : reviews.length === 0 ? (
+            <View style={styles.reviewsEmptyBox}>
+              <Text style={styles.reviewsEmptyText}>
+                Chưa có đánh giá nào cho dịch vụ này.
+              </Text>
+            </View>
+          ) : (
+            reviews.map((rev) => (
+              <View key={rev.id} style={styles.reviewItem}>
+                <View style={styles.reviewItemTop}>
+                  <Text style={styles.reviewCustomerName}>
+                    {rev.customerName}
+                  </Text>
+                  <Text style={styles.reviewStars}>
+                    {'★'.repeat(Math.min(5, Math.max(1, Math.round(rev.rating))))}
+                  </Text>
+                </View>
+                <Text style={styles.reviewMeta}>
+                  Stylist: {rev.staffName} · {formatVietnamDate(rev.createdAt)}
+                </Text>
+                {rev.tags && rev.tags.length > 0 && (
+                  <View style={styles.reviewTagsRow}>
+                    {rev.tags.map((t, i) => (
+                      <View key={`${rev.id}_t_${i}`} style={styles.reviewTagPill}>
+                        <Text style={styles.reviewTagText}>{t}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+                {rev.comment ? (
+                  <Text style={styles.reviewComment}>{rev.comment}</Text>
+                ) : null}
+              </View>
+            ))
+          )}
         </View>
       </ScrollView>
 
@@ -307,6 +498,27 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 10,
     elevation: 4,
+    position: 'relative',
+  },
+  heroDotsRow: {
+    position: 'absolute',
+    bottom: 10,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+  },
+  heroDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255, 255, 255, 0.4)',
+  },
+  heroDotActive: {
+    width: 18,
+    backgroundColor: '#5591FF',
   },
   heroImage: {
     width: '100%',
@@ -572,6 +784,94 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     fontSize: 13,
     fontWeight: '500',
+  },
+  noRatingText: {
+    color: '#64748B',
+    fontSize: 13,
+    fontStyle: 'italic',
+  },
+  reviewsCard: {
+    marginTop: 14,
+    backgroundColor: '#101C31',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#1C2E4C',
+    padding: 16,
+    gap: 10,
+  },
+  reviewsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  reviewsSectionTitle: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  reviewsCountBadge: {
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  reviewsEmptyBox: {
+    paddingVertical: 18,
+    alignItems: 'center',
+    gap: 8,
+  },
+  reviewsEmptyText: {
+    color: '#64748B',
+    fontSize: 13,
+  },
+  reviewItem: {
+    backgroundColor: '#0B1426',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#192946',
+    gap: 4,
+  },
+  reviewItemTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  reviewCustomerName: {
+    color: '#F8FAFC',
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  reviewStars: {
+    color: '#FBBF24',
+    fontSize: 13,
+    letterSpacing: 1,
+  },
+  reviewMeta: {
+    color: '#64748B',
+    fontSize: 11.5,
+  },
+  reviewTagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 4,
+  },
+  reviewTagPill: {
+    backgroundColor: 'rgba(56, 189, 248, 0.14)',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  reviewTagText: {
+    color: '#7DD3FC',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  reviewComment: {
+    color: '#CBD5E1',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 4,
   },
   descriptionText: {
     color: '#94A3B8',

@@ -6,6 +6,7 @@ import {
   Text,
   StyleSheet,
 } from 'react-native';
+import { AppIcon } from './AppIcon';
 
 interface SearchBarProps {
   query: string;
@@ -23,7 +24,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.searchBox}>
-        <Text style={styles.searchIcon}>🔍</Text>
+        <View style={styles.searchIcon}>
+          <AppIcon name="search" size={16} color="#94A3B8" />
+        </View>
         <TextInput
           style={styles.input}
           placeholder={placeholder}
@@ -66,9 +69,9 @@ const styles = StyleSheet.create({
     height: 44,
   },
   searchIcon: {
-    fontSize: 15,
     marginRight: 8,
-    opacity: 0.8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   input: {
     flex: 1,

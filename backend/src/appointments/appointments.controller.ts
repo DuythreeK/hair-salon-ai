@@ -160,4 +160,14 @@ export class AppointmentsController {
   ) {
     return this.appointmentsService.updateConsultationServices(id, body);
   }
+
+  /**
+   * POST /appointments/:id/invoice
+   * Tự động tạo (hoặc lấy lại nếu đã có) hóa đơn UNPAID khi khách hàng bấm Thanh toán
+   */
+  @Post(':id/invoice')
+  @HttpCode(HttpStatus.OK)
+  async ensureInvoice(@Param('id') id: string) {
+    return this.appointmentsService.ensureInvoiceForAppointment(id);
+  }
 }

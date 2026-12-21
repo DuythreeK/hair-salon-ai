@@ -88,6 +88,39 @@ export const reviewApi = {
   },
 
   /**
+   * Lấy thông tin đánh giá (nếu có) của một lịch hẹn cụ thể
+   */
+  async getAppointmentReview(
+    appointmentId: string,
+  ): Promise<{ hasReviewed: boolean; review: ReviewItem | null }> {
+    const cleanId = String(appointmentId);
+    try {
+      const response = await axios.get(
+        `${API_BASE_URL}/reviews/appointment/${cleanId}`,
+        { timeout: 3500 },
+      );
+      if (response?.data) {
+        if (response.data.hasReviewed) {
+          reviewedAppointmentIds.add(cleanId);
+        }
+        return {
+          hasReviewed: Boolean(response.data.hasReviewed),
+          review: response.data.review || null,
+        };
+      }
+    } catch {
+      // Fallback local store
+    }
+
+    const localMatch =
+      localReviewsStore.find((r) => String(r.appointmentId) === cleanId) || null;
+    return {
+      hasReviewed: Boolean(localMatch) || reviewedAppointmentIds.has(cleanId),
+      review: localMatch,
+    };
+  },
+
+  /**
    * Lấy lịch sử đánh giá của người dùng ("Đánh giá của bạn trước đây")
    */
   async getMyReviews(customerId?: string): Promise<ReviewItem[]> {
@@ -96,10 +129,10 @@ export const reviewApi = {
         `${API_BASE_URL}/reviews/my-reviews`,
         {
           params: customerId ? { customerId } : {},
-          timeout: 3000,
+          timeout: 3500,
         },
       );
-      if (Array.isArray(response?.data) && response.data.length > 0) {
+      if (Array.isArray(response?.data)) {
         response.data.forEach((r: ReviewItem) => {
           if (r.appointmentId) reviewedAppointmentIds.add(String(r.appointmentId));
         });

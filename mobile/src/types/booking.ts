@@ -9,6 +9,9 @@ export interface StaffMember {
   id: string;
   userId?: string;
   fullName: string;
+  email?: string;
+  phoneNumber?: string;
+  avatarUrl?: string | null;
   roleTitle: string;
   bio: string;
   experienceYears: number;

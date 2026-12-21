@@ -143,7 +143,7 @@ export const HairStylesScreen: React.FC<HairStylesScreenProps> = ({
           columnWrapperStyle={styles.columnWrapper}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
-          ListHeaderComponent={renderHeader}
+          ListHeaderComponent={renderHeader()}
           ListEmptyComponent={
             loading ? (
               <View style={styles.emptyBox}>

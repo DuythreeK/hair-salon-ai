@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Optional,
   BadRequestException,
   ConflictException,
   NotFoundException,
@@ -21,6 +22,7 @@ import { UserRole } from '../common/enums/user-role.enum';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { GetAvailableSlotsQueryDto } from './dto/get-available-slots.dto';
 import { StaffsService } from '../staffs/staffs.service';
+import { AITryOnResultsService } from '../ai-try-on-results/ai-try-on-results.service';
 import * as bcrypt from 'bcrypt';
 
 export interface TimeSlotItem {
@@ -77,6 +79,7 @@ export class AppointmentsService {
     private readonly invoiceRepository: Repository<Invoice>,
     private readonly staffsService: StaffsService,
     private readonly dataSource: DataSource,
+    @Optional() private readonly aiTryOnResultsService?: AITryOnResultsService,
   ) {}
 
   /**
@@ -106,6 +109,71 @@ export class AppointmentsService {
   private toSqlTime(timeStr: string): string {
     const mins = this.timeToMinutes(timeStr);
     return `${this.minutesToTime(mins)}:00`;
+  }
+
+  /**
+   * Kiểm tra nhân viên có sẵn sàng làm việc trong khung [startMins, endMins] theo bảng work_schedules hay không.
+   * Quy ước: Nếu không có bản ghi work_schedules trong ngày đó -> mặc định sẵn sàng trong giờ mở cửa salon.
+   */
+  private checkStaffWorkScheduleAvailability(
+    staffSchedules: WorkSchedule[],
+    startMins: number,
+    endMins: number,
+  ): { available: boolean; reason?: 'OFF' | 'BUSY' | 'OUT_OF_SHIFT' } {
+    if (!staffSchedules || staffSchedules.length === 0) {
+      return { available: true };
+    }
+
+    const isOffAllDay = staffSchedules.every(
+      (ws) => ws.status === WorkScheduleStatus.OFF,
+    );
+    if (isOffAllDay) {
+      return { available: false, reason: 'OFF' };
+    }
+
+    const hasOffOverlap = staffSchedules.some(
+      (ws) =>
+        ws.status === WorkScheduleStatus.OFF &&
+        this.isOverlapping(
+          startMins,
+          endMins,
+          this.timeToMinutes(ws.startTime),
+          this.timeToMinutes(ws.endTime),
+        ),
+    );
+    if (hasOffOverlap) {
+      return { available: false, reason: 'OFF' };
+    }
+
+    const hasBusyOverlap = staffSchedules.some(
+      (ws) =>
+        ws.status === WorkScheduleStatus.BUSY &&
+        this.isOverlapping(
+          startMins,
+          endMins,
+          this.timeToMinutes(ws.startTime),
+          this.timeToMinutes(ws.endTime),
+        ),
+    );
+    if (hasBusyOverlap) {
+      return { available: false, reason: 'BUSY' };
+    }
+
+    const availableShifts = staffSchedules.filter(
+      (ws) => ws.status === WorkScheduleStatus.AVAILABLE,
+    );
+    if (availableShifts.length > 0) {
+      const fitsShift = availableShifts.some(
+        (ws) =>
+          startMins >= this.timeToMinutes(ws.startTime) &&
+          endMins <= this.timeToMinutes(ws.endTime),
+      );
+      if (!fitsShift) {
+        return { available: false, reason: 'OUT_OF_SHIFT' };
+      }
+    }
+
+    return { available: true };
   }
 
   /**
@@ -273,43 +341,19 @@ export class AppointmentsService {
       for (const sId of staffIds) {
         // Kiểm tra lịch làm việc (nếu có bản ghi WorkSchedule cho ngày này)
         const staffSchedules = schedules.filter((ws) => String(ws.staffId) === sId);
-        if (staffSchedules.length > 0) {
-          const isOffAllDay = staffSchedules.every(
-            (ws) => ws.status === WorkScheduleStatus.OFF,
-          );
-          if (isOffAllDay) {
+        const scheduleCheck = this.checkStaffWorkScheduleAvailability(
+          staffSchedules,
+          startMins,
+          endMins,
+        );
+        if (!scheduleCheck.available) {
+          if (
+            scheduleCheck.reason === 'OFF' ||
+            scheduleCheck.reason === 'OUT_OF_SHIFT'
+          ) {
             anyStaffOff = true;
-            continue;
           }
-
-          const hasBusyOverlap = staffSchedules.some(
-            (ws) =>
-              ws.status === WorkScheduleStatus.BUSY &&
-              this.isOverlapping(
-                startMins,
-                endMins,
-                this.timeToMinutes(ws.startTime),
-                this.timeToMinutes(ws.endTime),
-              ),
-          );
-          if (hasBusyOverlap) {
-            continue;
-          }
-
-          const availableShifts = staffSchedules.filter(
-            (ws) => ws.status === WorkScheduleStatus.AVAILABLE,
-          );
-          if (availableShifts.length > 0) {
-            const fitsShift = availableShifts.some(
-              (ws) =>
-                startMins >= this.timeToMinutes(ws.startTime) &&
-                endMins <= this.timeToMinutes(ws.endTime),
-            );
-            if (!fitsShift) {
-              anyStaffOff = true;
-              continue;
-            }
-          }
+          continue;
         }
 
         // Kiểm tra trùng với các lịch hẹn đã đặt (PENDING / CONFIRMED)
@@ -547,6 +591,25 @@ export class AppointmentsService {
             );
           }
 
+          // Kiểm tra lịch làm việc (work_schedules) của nhân viên trong ngày đặt
+          const chosenStaffSchedules =
+            (await this.workScheduleRepository.find({
+              where: {
+                staffId: chosenStaff.id,
+                workDate: dto.appointmentDate,
+              },
+            })) || [];
+          const scheduleCheck = this.checkStaffWorkScheduleAvailability(
+            chosenStaffSchedules,
+            startMins,
+            endMins,
+          );
+          if (!scheduleCheck.available) {
+            throw new ConflictException(
+              `Nhân viên ${chosenStaff.user?.fullName || '#' + chosenStaff.id} không có lịch làm việc phù hợp trong khung giờ ${formattedStartTime} – ${formattedEndTime} ngày ${dto.appointmentDate}. Vui lòng chọn khung giờ hoặc nhân viên khác!`,
+            );
+          }
+
           // Đọc và khóa các lịch hẹn hiện có của nhân viên trong ngày đó
           const existingAppts = manager.find
             ? await manager.find(Appointment, {
@@ -627,7 +690,31 @@ export class AppointmentsService {
                 },
               });
 
+          const activeStaffIds = activeStaffs.map((s) => String(s.id));
+          const daySchedules =
+            activeStaffIds.length > 0
+              ? (await this.workScheduleRepository.find({
+                  where: {
+                    workDate: dto.appointmentDate,
+                    staffId: In(activeStaffIds),
+                  },
+                })) || []
+              : [];
+
           for (const candidate of activeStaffs) {
+            // Bỏ qua nhân viên đang nghỉ (OFF), bận (BUSY) hoặc ngoài ca làm việc (work_schedules)
+            const candidateSchedules = daySchedules.filter(
+              (ws) => String(ws.staffId) === String(candidate.id),
+            );
+            const scheduleCheck = this.checkStaffWorkScheduleAvailability(
+              candidateSchedules,
+              startMins,
+              endMins,
+            );
+            if (!scheduleCheck.available) {
+              continue;
+            }
+
             const staffAppts = existingAppts.filter(
               (appt) => String(appt.staffId) === String(candidate.id),
             );
@@ -762,7 +849,12 @@ export class AppointmentsService {
       hairStyleId: appt.hairStyleId ? String(appt.hairStyleId) : null,
       hairStyleName: appt.hairStyle?.name || null,
       aiTryOnResultId: appt.aiTryOnResultId ? String(appt.aiTryOnResultId) : null,
-      aiTryOnResultImageUrl: appt.aiTryOnResult?.resultImageUrl || null,
+      aiTryOnResultImageUrl: appt.aiTryOnResult?.resultImageUrl
+        ? (this.aiTryOnResultsService?.buildSignedMediaUrl(
+            appt.aiTryOnResult.resultImageUrl,
+            String(appt.customerId),
+          ) ?? appt.aiTryOnResult.resultImageUrl)
+        : null,
       consultationNote: appt.consultationNote || '',
       appointmentDate: apptDateStr,
       startTime: String(appt.startTime || '09:00').slice(0, 5),
@@ -857,6 +949,7 @@ export class AppointmentsService {
         startTime: 'DESC',
         id: 'DESC',
       },
+      take: 60,
     });
 
     return appointments.map((a) => this.formatAppointmentEntity(a));
@@ -1091,10 +1184,23 @@ export class AppointmentsService {
     }
 
     if (payload.aiTryOnResultId !== undefined) {
-      appt.aiTryOnResultId =
-        payload.aiTryOnResultId && /^\d+$/.test(String(payload.aiTryOnResultId))
-          ? String(payload.aiTryOnResultId)
-          : null;
+      const rawTryOnId = payload.aiTryOnResultId
+        ? String(payload.aiTryOnResultId).trim()
+        : '';
+      if (rawTryOnId.startsWith('draft_')) {
+        const persisted =
+          await this.aiTryOnResultsService?.persistDraftForCustomer(
+            rawTryOnId,
+            String(appt.customerId),
+          );
+        if (persisted) {
+          appt.aiTryOnResultId = String(persisted.id);
+        }
+      } else if (/^\d+$/.test(rawTryOnId)) {
+        appt.aiTryOnResultId = rawTryOnId;
+      } else if (!rawTryOnId) {
+        appt.aiTryOnResultId = null;
+      }
     }
 
     await this.appointmentRepository.save(appt);
@@ -1111,5 +1217,63 @@ export class AppointmentsService {
     await this.appointmentDetailRepository.save(newDetails);
 
     return this.formatAppointmentResponse(id);
+  }
+
+  /**
+   * Tự động tạo (hoặc lấy lại nếu đã có) hóa đơn UNPAID khi khách hàng bấm Thanh toán trên lịch hẹn COMPLETED
+   */
+  async ensureInvoiceForAppointment(id: string) {
+    if (!/^\d+$/.test(id)) {
+      throw new BadRequestException(`ID lịch hẹn "${id}" không hợp lệ.`);
+    }
+
+    const appt = await this.appointmentRepository.findOne({
+      where: { id },
+      relations: ['appointmentDetails', 'invoice', 'invoice.payments'],
+    });
+    if (!appt) {
+      throw new NotFoundException(`Lịch hẹn với ID "${id}" không tồn tại.`);
+    }
+    if (appt.status !== AppointmentStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Chỉ có thể tạo hóa đơn thanh toán khi lịch hẹn đã hoàn thành.',
+      );
+    }
+
+    const subtotal =
+      appt.appointmentDetails && appt.appointmentDetails.length > 0
+        ? appt.appointmentDetails.reduce(
+            (sum, d) => sum + Number(d.priceAtBooking || 0),
+            0,
+          )
+        : Number(appt.totalPrice || 0);
+
+    let inv = appt.invoice;
+    if (!inv) {
+      const created = this.invoiceRepository.create({
+        appointmentId: String(appt.id),
+        amount: Math.max(0, Number(appt.totalPrice || subtotal)),
+        paymentStatus: PaymentStatus.UNPAID,
+        paidAt: null,
+      });
+      inv = await this.invoiceRepository.save(created);
+      inv.payments = [];
+    }
+
+    const finalAmount = Number(inv.amount || 0);
+    return {
+      id: String(inv.id),
+      subtotal,
+      discount: Math.max(0, subtotal - finalAmount),
+      amount: finalAmount,
+      paymentStatus: inv.paymentStatus,
+      paidAt: inv.paidAt,
+      payments: (inv.payments || []).map((p) => ({
+        id: String(p.id),
+        amount: Number(p.amount || 0),
+        paymentMethod: p.paymentMethod,
+        transactionCode: p.transactionCode || null,
+      })),
+    };
   }
 }

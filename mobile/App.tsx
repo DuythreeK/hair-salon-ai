@@ -11,7 +11,11 @@ import { ServicesScreen } from './src/screens/ServicesScreen';
 import { ServiceDetailScreen } from './src/screens/ServiceDetailScreen';
 import { HairStylesScreen } from './src/screens/HairStylesScreen';
 import { HairStyleDetailScreen } from './src/screens/HairStyleDetailScreen';
-import { BookingScreen, BookingViewMode } from './src/screens/BookingScreen';
+import {
+  BookingScreen,
+  BookingViewMode,
+  AppointmentFilterTab,
+} from './src/screens/BookingScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -232,6 +236,8 @@ function MainApp() {
   );
   const [bookingInitialMode, setBookingInitialMode] =
     useState<BookingViewMode>('wizard');
+  const [bookingInitialFilter, setBookingInitialFilter] =
+    useState<AppointmentFilterTab>('upcoming');
 
   const [selectedHairStyle, setSelectedHairStyle] =
     useState<HairStyleItem | null>(null);
@@ -293,6 +299,7 @@ function MainApp() {
     setIsAIChatOpen(false);
     setIsNotificationOpen(false);
     setAiTryOnTarget(null);
+    setConsultationAIResult(null);
     setSelectedHairStyle(null);
     setSelectedServiceDetail(null);
     setSelectedStaff(null);
@@ -398,6 +405,7 @@ function MainApp() {
     if (!requireAuth('xem lịch hẹn của tôi')) return;
     setSelectedHairStyle(null);
     setBookingInitialMode('my_appointments');
+    setBookingInitialFilter('upcoming');
     setCurrentTab('booking');
   };
 
@@ -566,7 +574,12 @@ function MainApp() {
           <ReviewScreen
             appointment={reviewTargetAppt}
             user={currentUser}
-            onBack={() => setIsReviewOpen(false)}
+            onBack={() => {
+              setIsReviewOpen(false);
+              setBookingInitialMode('my_appointments');
+              setBookingInitialFilter('completed');
+              setCurrentTab('booking');
+            }}
             onMenuPress={() => setIsSidebarOpen(true)}
             onNotificationPress={() => setIsNotificationOpen(true)}
             hasUnreadNotifications={hasUnreadNotifications}
@@ -653,26 +666,6 @@ function MainApp() {
               hasUnreadNotifications={hasUnreadNotifications}
             />
           )
-        ) : selectedHairStyle ? (
-          <HairStyleDetailScreen
-            hairStyle={selectedHairStyle}
-            onBack={handleBackFromDetail}
-            onBookPress={handleBookFromHairStyle}
-            onTryAIPress={handleTryAI}
-            onNotificationPress={handleOpenNotifications}
-            hasUnreadNotifications={hasUnreadNotifications}
-          />
-        ) : selectedServiceDetail ? (
-          <ServiceDetailScreen
-            service={selectedServiceDetail}
-            onBack={() => setSelectedServiceDetail(null)}
-            onBookPress={(svc) => {
-              setSelectedServiceDetail(null);
-              handleStartBookingWithService(svc);
-            }}
-            onNotificationPress={handleOpenNotifications}
-            hasUnreadNotifications={hasUnreadNotifications}
-          />
         ) : currentTab === 'home' ? (
           <HomeScreen
             onMenuPress={() => setIsSidebarOpen(true)}
@@ -712,6 +705,7 @@ function MainApp() {
             initialServices={initialBookingServices}
             initialHairStyle={initialBookingHairStyle}
             initialViewMode={bookingInitialMode}
+            initialApptFilter={bookingInitialFilter}
             onMenuPress={() => setIsSidebarOpen(true)}
             onClearInitialService={() => setInitialBookingService(null)}
             onClearInitialServices={() => setInitialBookingServices(null)}
@@ -770,11 +764,40 @@ function MainApp() {
           />
         )}
         {/* Floating AI Chat Button (nổi góc dưới phải, phía trên nút Đặt lịch) */}
-        {!isStaffRole && !isAdminRole && (
+        {!isStaffRole && !isAdminRole && !selectedHairStyle && !selectedServiceDetail && (
           <FloatingAIChatButton
             onPress={() => setIsAIChatOpen(true)}
             bottomOffset={82}
           />
+        )}
+
+        {/* Detail Overlays: giữ nguyên HomeScreen / HairStylesScreen bên dưới để không bị cuộn về đầu */}
+        {selectedHairStyle && (
+          <View style={[StyleSheet.absoluteFill, { zIndex: 25 }]}>
+            <HairStyleDetailScreen
+              hairStyle={selectedHairStyle}
+              onBack={handleBackFromDetail}
+              onBookPress={handleBookFromHairStyle}
+              onTryAIPress={handleTryAI}
+              onNotificationPress={handleOpenNotifications}
+              hasUnreadNotifications={hasUnreadNotifications}
+            />
+          </View>
+        )}
+
+        {selectedServiceDetail && (
+          <View style={[StyleSheet.absoluteFill, { zIndex: 25 }]}>
+            <ServiceDetailScreen
+              service={selectedServiceDetail}
+              onBack={() => setSelectedServiceDetail(null)}
+              onBookPress={(svc) => {
+                setSelectedServiceDetail(null);
+                handleStartBookingWithService(svc);
+              }}
+              onNotificationPress={handleOpenNotifications}
+              hasUnreadNotifications={hasUnreadNotifications}
+            />
+          </View>
         )}
       </View>
 
@@ -823,8 +846,9 @@ function MainApp() {
         onLogout={handleLogout}
       />
 
-      {/* AI Try-On Modal */}
+      {/* AI Try-On Modal — key theo userId để cô lập hoàn toàn state khi đăng xuất / đổi tài khoản */}
       <AITryOnModal
+        key={`ai-try-on-${currentUser?.id ?? 'guest'}`}
         visible={aiTryOnTarget !== null}
         hairStyle={aiTryOnTarget}
         initialViewMode={aiTryOnViewMode}
