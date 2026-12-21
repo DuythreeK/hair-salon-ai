@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -82,10 +82,17 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
     useState<AppointmentRecord | null>(null);
   const [consultAIContext, setConsultAIContext] =
     useState<ConsultationAIContext | null>(null);
+  const lastConsumedAINonceRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!pendingAIResult) return;
-    const targetAppt = lastConsultAppt || appointments.find((a) => a.status === 'CONFIRMED') || null;
+    if (lastConsumedAINonceRef.current === pendingAIResult.nonce) return;
+    lastConsumedAINonceRef.current = pendingAIResult.nonce;
+
+    const targetAppt =
+      lastConsultAppt ||
+      appointments.find((a) => a.status === 'CONFIRMED' || a.status === 'PENDING') ||
+      null;
     if (targetAppt) {
       setConsultAIContext({
         hairStyleId: String(pendingAIResult.hairStyle.id),
@@ -691,7 +698,7 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
                         >
                           <AppIcon name="sparkle" size={14} color="#38BDF8" />
                           <Text style={styles.consultBtnText}>
-                            Tư vấn & Chốt dịch vụ (AI)
+                            Tư vấn & Chốt dịch vụ
                           </Text>
                         </TouchableOpacity>
                         <TouchableOpacity

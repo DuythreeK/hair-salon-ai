@@ -10,6 +10,7 @@ import {
   AvailableSlotsResult,
   TimeSlot,
   AppointmentRecord,
+  AppointmentInvoiceSummary,
   CreateAppointmentPayload,
   AppointmentStatusType,
 } from '../types/booking';
@@ -825,7 +826,7 @@ export async function consultAppointmentServicesApi(
     const response = await axios.patch<AppointmentRecord>(
       `${API_BASE_URL}/appointments/${appointmentId}/consult`,
       payload,
-      { timeout: 6000 },
+      { timeout: 30000 },
     );
     return response.data;
   } catch (error: any) {
@@ -833,5 +834,26 @@ export async function consultAppointmentServicesApi(
     if (Array.isArray(msg)) throw new Error(msg.join(', '));
     if (typeof msg === 'string' && msg.trim()) throw new Error(msg);
     throw new Error('Không thể cập nhật dịch vụ tư vấn.');
+  }
+}
+
+/**
+ * Tự động tạo (hoặc lấy lại) hóa đơn UNPAID khi khách hàng bấm Thanh toán
+ */
+export async function ensureCustomerInvoiceApi(
+  appointmentId: string,
+): Promise<AppointmentInvoiceSummary> {
+  try {
+    const response = await axios.post<AppointmentInvoiceSummary>(
+      `${API_BASE_URL}/appointments/${appointmentId}/invoice`,
+      {},
+      { timeout: 6000 },
+    );
+    return response.data;
+  } catch (error: any) {
+    const msg = error?.response?.data?.message;
+    if (Array.isArray(msg)) throw new Error(msg.join(', '));
+    if (typeof msg === 'string' && msg.trim()) throw new Error(msg);
+    throw new Error('Không thể tạo hóa đơn thanh toán.');
   }
 }

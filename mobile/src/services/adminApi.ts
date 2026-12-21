@@ -302,6 +302,14 @@ export async function deleteAdminWorkScheduleApi(id: string): Promise<void> {
   }
 }
 
+export interface AdminPagedResponse<T> {
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 // #33 Appointments
 export async function fetchAdminAppointmentsApi(params: {
   date?: string;
@@ -314,7 +322,39 @@ export async function fetchAdminAppointmentsApi(params: {
       params,
       timeout: 5000,
     });
-    return Array.isArray(res.data) ? res.data : [];
+    if (Array.isArray(res.data)) return res.data;
+    if (Array.isArray(res.data?.data)) return res.data.data;
+    return [];
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải danh sách lịch hẹn.'));
+  }
+}
+
+export async function fetchAdminAppointmentsPagedApi(params: {
+  date?: string;
+  staffId?: string;
+  status?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}): Promise<AdminPagedResponse<AdminAppointmentItem>> {
+  try {
+    const page = params.page || 1;
+    const limit = params.limit || 10;
+    const res = await axios.get(`${API_BASE_URL}/admin/appointments`, {
+      params: { ...params, page, limit },
+      timeout: 5000,
+    });
+    if (Array.isArray(res.data)) {
+      return {
+        data: res.data,
+        total: res.data.length,
+        page: 1,
+        limit: res.data.length || limit,
+        totalPages: 1,
+      };
+    }
+    return res.data;
   } catch (err) {
     throw new Error(extractErrorMessage(err, 'Không thể tải danh sách lịch hẹn.'));
   }
@@ -362,7 +402,37 @@ export async function fetchAdminInvoicesApi(params: {
       params,
       timeout: 5000,
     });
-    return Array.isArray(res.data) ? res.data : [];
+    if (Array.isArray(res.data)) return res.data;
+    if (Array.isArray(res.data?.data)) return res.data.data;
+    return [];
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Không thể tải danh sách hóa đơn.'));
+  }
+}
+
+export async function fetchAdminInvoicesPagedApi(params: {
+  status?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}): Promise<AdminPagedResponse<AdminInvoiceItem>> {
+  try {
+    const page = params.page || 1;
+    const limit = params.limit || 10;
+    const res = await axios.get(`${API_BASE_URL}/admin/invoices`, {
+      params: { ...params, page, limit },
+      timeout: 5000,
+    });
+    if (Array.isArray(res.data)) {
+      return {
+        data: res.data,
+        total: res.data.length,
+        page: 1,
+        limit: res.data.length || limit,
+        totalPages: 1,
+      };
+    }
+    return res.data;
   } catch (err) {
     throw new Error(extractErrorMessage(err, 'Không thể tải danh sách hóa đơn.'));
   }
@@ -853,6 +923,10 @@ export interface AdminReviewsResponse {
     starDistribution: Record<number, number>;
   };
   data: AdminReviewItem[];
+  total?: number;
+  page?: number;
+  limit?: number;
+  totalPages?: number;
 }
 
 export async function fetchAdminReviewsApi(params?: {
@@ -860,6 +934,8 @@ export async function fetchAdminReviewsApi(params?: {
   staffId?: string;
   rating?: string;
   isHidden?: string;
+  page?: number;
+  limit?: number;
 }): Promise<AdminReviewsResponse> {
   try {
     const res = await axios.get(`${API_BASE_URL}/admin/reviews`, {

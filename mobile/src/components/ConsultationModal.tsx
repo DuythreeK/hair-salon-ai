@@ -9,6 +9,7 @@ import {
   TextInput,
   ActivityIndicator,
   Image,
+  Keyboard,
 } from 'react-native';
 import { AppIcon } from './AppIcon';
 import { useToast } from './Toast';
@@ -247,7 +248,8 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
   }, [services, selectedServiceIds]);
 
   const handleSave = async () => {
-    if (!appointment) return;
+    Keyboard.dismiss();
+    if (!appointment || saving) return;
     if (selectedServiceIds.length === 0) {
       toast.warning('Vui lòng chọn ít nhất 1 dịch vụ để chốt cho khách hàng.');
       return;
@@ -276,6 +278,10 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
       setSaving(false);
     }
   };
+
+  if (!visible || !appointment) {
+    return null;
+  }
 
   return (
     <Modal
@@ -310,6 +316,7 @@ export const ConsultationModal: React.FC<ConsultationModalProps> = ({
             <ScrollView
               showsVerticalScrollIndicator={false}
               style={styles.bodyScroll}
+              keyboardShouldPersistTaps="handled"
             >
               {/* AI Consultation Action Banner */}
               <View style={styles.aiBanner}>

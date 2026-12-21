@@ -10,6 +10,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { AppIcon } from '../../components/AppIcon';
+import { AdminPaginationBar } from '../../components/AdminPaginationBar';
 import { useToast } from '../../components/Toast';
 import { useCustomDialog } from '../../components/CustomDialog';
 import {
@@ -29,6 +30,7 @@ interface AdminReviewsScreenProps {
 }
 
 const STAR_FILTERS = ['all', '5', '4', '3', '2', '1'];
+const PAGE_LIMIT = 10;
 
 export const AdminReviewsScreen: React.FC<AdminReviewsScreenProps> = ({
   onMenuPress,
@@ -44,31 +46,52 @@ export const AdminReviewsScreen: React.FC<AdminReviewsScreenProps> = ({
   const [starFilter, setStarFilter] = useState('all');
   const [staffFilter, setStaffFilter] = useState('all');
   const [serviceFilter, setServiceFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Tải danh mục nhân viên & dịch vụ 1 lần duy nhất để không gây gọi trùng API đánh giá
+  useEffect(() => {
+    let mounted = true;
+    Promise.all([
+      fetchAdminStaffsApi().catch(() => []),
+      fetchAdminServicesApi().catch(() => []),
+    ]).then(([stList, svcList]) => {
+      if (!mounted) return;
+      setStaffs(stList);
+      setServices(svcList);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const loadData = useCallback(async () => {
     try {
-      const [revRes, stList, svcList] = await Promise.all([
-        fetchAdminReviewsApi({
-          rating: starFilter === 'all' ? undefined : starFilter,
-          staffId: staffFilter === 'all' ? undefined : staffFilter,
-          serviceId: serviceFilter === 'all' ? undefined : serviceFilter,
-        }),
-        staffs.length === 0 ? fetchAdminStaffsApi() : Promise.resolve(staffs),
-        services.length === 0 ? fetchAdminServicesApi() : Promise.resolve(services),
-      ]);
+      const revRes = await fetchAdminReviewsApi({
+        rating: starFilter === 'all' ? undefined : starFilter,
+        staffId: staffFilter === 'all' ? undefined : staffFilter,
+        serviceId: serviceFilter === 'all' ? undefined : serviceFilter,
+        page,
+        limit: PAGE_LIMIT,
+      });
       setReviews(revRes.data);
       setStats(revRes.stats);
-      if (staffs.length === 0) setStaffs(stList);
-      if (services.length === 0) setServices(svcList);
+      setTotal(revRes.total ?? revRes.data.length);
+      setTotalPages(revRes.totalPages ?? 1);
     } catch (err: any) {
       toast.error(err?.message || 'Không thể tải danh sách đánh giá', 'Lỗi');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [starFilter, staffFilter, serviceFilter, staffs, services, toast]);
+  }, [starFilter, staffFilter, serviceFilter, page, toast]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [starFilter, staffFilter, serviceFilter]);
 
   useEffect(() => {
     loadData();
@@ -258,6 +281,15 @@ export const AdminReviewsScreen: React.FC<AdminReviewsScreenProps> = ({
             <View style={styles.emptyBox}>
               <Text style={styles.emptyText}>Không có đánh giá phù hợp.</Text>
             </View>
+          }
+          ListFooterComponent={
+            <AdminPaginationBar
+              page={page}
+              totalPages={totalPages}
+              total={total}
+              limit={PAGE_LIMIT}
+              onPageChange={setPage}
+            />
           }
           renderItem={({ item }) => (
             <View style={[styles.card, item.isHidden && { opacity: 0.65 }]}>

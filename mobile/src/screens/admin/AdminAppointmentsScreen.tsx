@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { AppIcon } from '../../components/AppIcon';
 import { AdminCreateInvoiceModal } from '../../components/AdminCreateInvoiceModal';
+import { AdminPaginationBar } from '../../components/AdminPaginationBar';
 import {
   ConsultationAIContext,
   ConsultationModal,
@@ -23,11 +24,13 @@ import {
   AdminAppointmentItem,
   AdminAppointmentStatus,
   AdminStaffOption,
-  fetchAdminAppointmentsApi,
+  fetchAdminAppointmentsPagedApi,
   fetchAdminStaffOptions,
   updateAdminAppointmentStatusApi,
   reassignAdminAppointmentApi,
 } from '../../services/adminApi';
+
+const PAGE_LIMIT = 10;
 
 interface AdminAppointmentsScreenProps {
   onMenuPress: () => void;
@@ -84,6 +87,9 @@ export const AdminAppointmentsScreen: React.FC<AdminAppointmentsScreenProps> = (
   const [dateFilter, setDateFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [staffFilter, setStaffFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -106,9 +112,13 @@ export const AdminAppointmentsScreen: React.FC<AdminAppointmentsScreenProps> = (
     useState<AdminAppointmentItem | null>(null);
   const [consultAIContext, setConsultAIContext] =
     useState<ConsultationAIContext | null>(null);
+  const lastConsumedAINonceRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!pendingAIResult) return;
+    if (lastConsumedAINonceRef.current === pendingAIResult.nonce) return;
+    lastConsumedAINonceRef.current = pendingAIResult.nonce;
+
     const targetAppt =
       lastConsultAppt ||
       appointments.find(
@@ -127,38 +137,53 @@ export const AdminAppointmentsScreen: React.FC<AdminAppointmentsScreenProps> = (
     if (onConsumeAIResult) onConsumeAIResult();
   }, [pendingAIResult, lastConsultAppt, appointments, onConsumeAIResult]);
 
+  // Tải danh sách nhân viên 1 lần duy nhất (tách khỏi loadData để tránh gọi trùng API lịch hẹn)
+  useEffect(() => {
+    let mounted = true;
+    fetchAdminStaffOptions()
+      .then((list) => {
+        if (mounted) setStaffOptions(list);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const loadData = useCallback(async () => {
     try {
-      const [appts, staffs] = await Promise.all([
-        fetchAdminAppointmentsApi({
-          search: search.trim() || undefined,
-          date: dateFilter.trim() || undefined,
-          status: statusFilter !== 'all' ? statusFilter : undefined,
-          staffId: staffFilter !== 'all' ? staffFilter : undefined,
-        }),
-        staffOptions.length > 0
-          ? Promise.resolve(staffOptions)
-          : fetchAdminStaffOptions().catch(() => []),
-      ]);
-      setAppointments(appts);
-      if (staffOptions.length === 0 && staffs.length > 0) {
-        setStaffOptions(staffs);
-      }
+      const paged = await fetchAdminAppointmentsPagedApi({
+        search: search.trim() || undefined,
+        date: dateFilter.trim() || undefined,
+        status: statusFilter !== 'all' ? statusFilter : undefined,
+        staffId: staffFilter !== 'all' ? staffFilter : undefined,
+        page,
+        limit: PAGE_LIMIT,
+      });
+      setAppointments(paged.data);
+      setTotal(paged.total);
+      setTotalPages(paged.totalPages);
     } catch (err: any) {
       toast.error(err?.message || 'Không thể tải danh sách lịch hẹn.');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [search, dateFilter, statusFilter, staffFilter, staffOptions, toast]);
+  }, [search, dateFilter, statusFilter, staffFilter, page, toast]);
 
   useEffect(() => {
-    setLoading(true);
-    const timer = setTimeout(() => {
-      loadData();
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [loadData]);
+    setPage(1);
+  }, [search, dateFilter, statusFilter, staffFilter]);
+
+  useEffect(() => {
+    if (search.trim().length > 0 || dateFilter.trim().length > 0) {
+      const timer = setTimeout(() => {
+        loadData();
+      }, 220);
+      return () => clearTimeout(timer);
+    }
+    loadData();
+  }, [loadData, search, dateFilter]);
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -391,7 +416,7 @@ export const AdminAppointmentsScreen: React.FC<AdminAppointmentsScreenProps> = (
           }
         >
           <Text style={styles.countText}>
-            Hiển thị {appointments.length} lịch hẹn
+            Tổng {total} lịch hẹn (Trang {page}/{totalPages})
           </Text>
 
           {appointments.length === 0 ? (
@@ -601,6 +626,13 @@ export const AdminAppointmentsScreen: React.FC<AdminAppointmentsScreenProps> = (
               );
             })
           )}
+          <AdminPaginationBar
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            limit={PAGE_LIMIT}
+            onPageChange={setPage}
+          />
         </ScrollView>
       )}
 
