@@ -142,9 +142,15 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   );
 
   const [modalVisible, setModalVisible] = useState<boolean>(visible);
+  const modalVisibleRef = useRef<boolean>(visible);
   const translateX = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const isAnimatingClose = useRef(false);
+
+  const setModalOpen = useRef((open: boolean) => {
+    modalVisibleRef.current = open;
+    setModalVisible(open);
+  }).current;
 
   const animateOpen = useRef(() => {
     isAnimatingClose.current = false;
@@ -170,44 +176,37 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
     Animated.parallel([
       Animated.timing(translateX, {
         toValue: -DRAWER_WIDTH,
-        duration: 220,
+        duration: 200,
         easing: Easing.in(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(backdropOpacity, {
         toValue: 0,
-        duration: 200,
+        duration: 180,
         easing: Easing.in(Easing.quad),
         useNativeDriver: true,
       }),
-    ]).start(({ finished }) => {
+    ]).start(() => {
       isAnimatingClose.current = false;
-      if (finished) {
-        setModalVisible(false);
-        if (afterClose) afterClose();
+      setModalOpen(false);
+      if (afterClose) {
+        setTimeout(afterClose, 30);
       }
     });
   }).current;
 
   useEffect(() => {
     if (visible) {
-      setModalVisible(true);
+      setModalOpen(true);
       translateX.setValue(-DRAWER_WIDTH);
       backdropOpacity.setValue(0);
       requestAnimationFrame(() => {
         animateOpen();
       });
-    } else if (modalVisible) {
+    } else if (modalVisibleRef.current) {
       animateClose();
     }
-  }, [
-    visible,
-    modalVisible,
-    animateOpen,
-    animateClose,
-    translateX,
-    backdropOpacity,
-  ]);
+  }, [visible, animateOpen, animateClose, setModalOpen, translateX, backdropOpacity]);
 
   // Hỗ trợ vuốt sang trái để đóng sidebar mượt mà
   const panResponder = useRef(
@@ -254,6 +253,10 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   const handleNavigate = (target: SidebarNavTarget) => {
     animateClose(() => onNavigate(target));
   };
+
+  if (!modalVisible) {
+    return null;
+  }
 
   return (
     <Modal
@@ -552,10 +555,11 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
               <TouchableOpacity
                 style={styles.logoutBtn}
                 onPress={() => {
-                  animateClose(() => {
-                    onClose();
-                    if (onLogout) onLogout();
-                  });
+                  setModalOpen(false);
+                  onClose();
+                  if (onLogout) {
+                    setTimeout(() => onLogout(), 50);
+                  }
                 }}
                 activeOpacity={0.7}
               >

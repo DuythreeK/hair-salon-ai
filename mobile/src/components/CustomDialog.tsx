@@ -209,17 +209,18 @@ export const DialogProvider: React.FC<{ children: ReactNode }> = ({
     >
       {children}
 
-      <Modal
-        visible={visible}
-        transparent={true}
-        animationType="none"
-        statusBarTranslucent={true}
-        onRequestClose={() => {
-          if (dialogState?.dismissable) {
-            handleCancel();
-          }
-        }}
-      >
+      {visible && dialogState ? (
+        <Modal
+          visible={true}
+          transparent={true}
+          animationType="none"
+          statusBarTranslucent={true}
+          onRequestClose={() => {
+            if (dialogState?.dismissable) {
+              handleCancel();
+            }
+          }}
+        >
         <TouchableWithoutFeedback
           onPress={() => {
             if (dialogState?.dismissable) {
@@ -309,6 +310,7 @@ export const DialogProvider: React.FC<{ children: ReactNode }> = ({
           </View>
         </TouchableWithoutFeedback>
       </Modal>
+      ) : null}
     </DialogContext.Provider>
   );
 };

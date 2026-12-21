@@ -1357,10 +1357,20 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
               onPress={() => {
                 const resolved =
                   chosenHairStyle || hairStyle || hairStylesList[0] || MOCK_HAIRSTYLES[0];
+                const capturedOptions = { ...customOptions };
+                const capturedResult = tryOnResult;
+                // Reset phiên thử AI của nhân viên sau khi chốt để lần tư vấn khách tiếp theo bắt đầu sạch sẽ
+                setStep(1);
+                setTryOnResult(null);
+                setSelectedFile(null);
+                setUploadedInfo(null);
+                setConsentGiven(false);
+                setCustomOptions({});
+                setAiErrorBanner(null);
                 if (onSelectConsultationResult) {
-                  onSelectConsultationResult(resolved, customOptions, tryOnResult);
+                  onSelectConsultationResult(resolved, capturedOptions, capturedResult);
                 } else {
-                  handleBookWithHairStyle(resolved, tryOnResult);
+                  handleBookWithHairStyle(resolved, capturedResult);
                 }
               }}
               activeOpacity={0.85}

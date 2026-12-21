@@ -9,10 +9,12 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
+  StatusBar,
   Animated,
   Easing,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { formatVietnamTime } from '../utils/vietnamTime';
 import { AuthUser } from '../types/auth';
 import {
   ChatMessageItem,
@@ -226,16 +228,7 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
     }
   };
 
-  const formatTime = (iso: string) => {
-    try {
-      const d = new Date(iso);
-      return `${String(d.getHours()).padStart(2, '0')}:${String(
-        d.getMinutes(),
-      ).padStart(2, '0')}`;
-    } catch {
-      return '';
-    }
-  };
+  const formatTime = (iso: string) => formatVietnamTime(iso, '');
 
   const hasProfileInfo = Boolean(
     hairProfile.desiredStyle ||
@@ -304,6 +297,13 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
     );
   };
 
+  if (!visible) return null;
+
+  const topSafePadding = Math.max(
+    insets.top,
+    Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 8 : 16,
+  );
+
   return (
     <Modal
       visible={visible}
@@ -315,7 +315,7 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
         style={[
           styles.sheetContainer,
           {
-            paddingTop: Platform.OS === 'ios' ? Math.max(insets.top, 12) : 0,
+            paddingTop: topSafePadding,
             paddingBottom: Math.max(insets.bottom, 8),
           },
         ]}
