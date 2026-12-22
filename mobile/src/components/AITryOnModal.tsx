@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Modal,
   View,
@@ -72,9 +72,9 @@ type CompareMode = 'vertical' | 'side_by_side';
 const PICKER_OPTIONS: CameraOptions & ImageLibraryOptions = {
   mediaType: 'photo',
   includeBase64: true,
-  maxWidth: 1280,
-  maxHeight: 1280,
-  quality: 0.9,
+  maxWidth: 768,
+  maxHeight: 768,
+  quality: 0.7,
   cameraType: 'front',
   selectionLimit: 1,
   saveToPhotos: false,
@@ -174,6 +174,10 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
     useState<UploadedPortraitInfo | null>(null);
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [uploadError,setUploadError] = useState<string | null>(null);
+  const uploadPromiseRef = useRef<Promise<UploadedPortraitInfo | null> | null>(
+    null,
+  );
+  const uploadSeqRef = useRef<number>(0);
   const [consentGiven, setConsentGiven] = useState<boolean>(false);
   const [showPickerSheet, setShowPickerSheet] = useState<boolean>(false);
 
@@ -288,8 +292,9 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
     }
 
     if (uploadedInfo?.imageKey) {
-      await deleteUploadedPortraitApi(uploadedInfo.imageKey);
+      const oldKey = uploadedInfo.imageKey;
       setUploadedInfo(null);
+      deleteUploadedPortraitApi(oldKey).catch(() => {});
     }
 
     setIsUsingDemoPreset(Boolean(demoOptions?.isDemo));
@@ -299,23 +304,36 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
     setSelectedFile(fileCandidate);
     setIsUploading(true);
 
-    try {
-      const uploaded = await uploadPortraitApi(fileCandidate);
-      setUploadedInfo(uploaded);
-      toast.success(
-        'Ảnh đã sẵn sàng! Hãy xác nhận bên dưới để chọn kiểu tóc nhé.',
-        'Đã tải ảnh',
-      );
-    } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải ảnh lên lúc này. Bạn vui lòng thử lại nhé.';
-      setUploadError(msg);
-      toast.error(msg, 'Không thể tải ảnh');
-    } finally {
-      setIsUploading(false);
-    }
+    const seq = ++uploadSeqRef.current;
+    const promise = uploadPortraitApi(fileCandidate)
+      .then((uploaded) => {
+        if (uploadSeqRef.current !== seq) {
+          deleteUploadedPortraitApi(uploaded.imageKey).catch(() => {});
+          return null;
+        }
+        setUploadedInfo(uploaded);
+        return uploaded;
+      })
+      .catch((err: unknown) => {
+        if (uploadSeqRef.current !== seq) return null;
+        // Nếu đã có base64 dự phòng thì vẫn cho phép đi tiếp bước 2 mà không chặn người dùng
+        if (!fileCandidate.base64) {
+          const msg =
+            err instanceof Error
+              ? err.message
+              : 'Không thể tải ảnh lên lúc này. Bạn vui lòng thử lại nhé.';
+          setUploadError(msg);
+          toast.error(msg, 'Không thể tải ảnh');
+        }
+        return null;
+      })
+      .finally(() => {
+        if (uploadSeqRef.current === seq) {
+          setIsUploading(false);
+        }
+      });
+
+    uploadPromiseRef.current = promise;
   };
 
   // Xử lý kết quả trả về từ react-native-image-picker (Camera hoặc Gallery)
@@ -363,13 +381,11 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
       asset.fileSize ||
       (asset.base64 ? Math.floor((asset.base64.length * 3) / 4) : 0);
 
-    const dataUri = asset.base64
-      ? `data:${normalizedMime};base64,${asset.base64}`
-      : asset.uri;
+    const imageUri = asset.uri;
 
     await handlePickOrCaptureImage(
       {
-        uri: dataUri,
+        uri: imageUri,
         fileName,
         mimeType: normalizedMime,
         fileSize: estimatedSize,
@@ -423,9 +439,12 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
 
   // Xóa ảnh đã chọn trước khi gửi AI
   const handleRemoveSelectedImage = async () => {
-    if (isUploading || isProcessingAI) return;
+    if (isProcessingAI) return;
+    uploadSeqRef.current += 1;
+    uploadPromiseRef.current = null;
+    setIsUploading(false);
     if (uploadedInfo?.imageKey) {
-      await deleteUploadedPortraitApi(uploadedInfo.imageKey);
+      deleteUploadedPortraitApi(uploadedInfo.imageKey).catch(() => {});
     }
     setSelectedFile(null);
     setIsUsingDemoPreset(false);
@@ -487,10 +506,16 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
     setResultImgLoadErr(false);
 
     try {
+      let resolvedImageKey = uploadedInfo?.imageKey;
+      if (!resolvedImageKey && uploadPromiseRef.current) {
+        const bgUploaded = await uploadPromiseRef.current;
+        resolvedImageKey = bgUploaded?.imageKey;
+      }
+
       const result = await executeAITryOnApi({
         hairStyleId: chosenHairStyle.id,
-        imageKey: uploadedInfo?.imageKey,
-        imageBase64: !uploadedInfo?.imageKey ? selectedFile.base64 : undefined,
+        imageKey: resolvedImageKey,
+        imageBase64: !resolvedImageKey ? selectedFile.base64 : undefined,
         consentGiven: true,
         hairStyleName: chosenHairStyle.name,
         customizationOptions: customOptions,
@@ -749,11 +774,7 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
 
             <View style={styles.changeRemoveRow}>
               <TouchableOpacity
-                style={[
-                  styles.secondarySmallBtn,
-                  isUploading && styles.disabledBtn,
-                ]}
-                disabled={isUploading}
+                style={styles.secondarySmallBtn}
                 onPress={() => setShowPickerSheet(true)}
                 activeOpacity={0.8}
               >
@@ -764,11 +785,7 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[
-                  styles.dangerSmallBtn,
-                  isUploading && styles.disabledBtn,
-                ]}
-                disabled={isUploading}
+                style={styles.dangerSmallBtn}
                 onPress={handleRemoveSelectedImage}
                 activeOpacity={0.8}
               >
@@ -852,13 +869,13 @@ export const AITryOnModal: React.FC<AITryOnModalProps> = ({
         </View>
       </View>
 
-      {/* Nút sang Bước 2 */}
+      {/* Nút sang Bước 2 (không bị chặn khi ảnh đang tải ngầm) */}
       <TouchableOpacity
         style={[
           styles.fullWidthPrimaryBtn,
-          (!selectedFile || !consentGiven || isUploading) && styles.disabledBtn,
+          (!selectedFile || !consentGiven) && styles.disabledBtn,
         ]}
-        disabled={!selectedFile || !consentGiven || isUploading}
+        disabled={!selectedFile || !consentGiven}
         onPress={handleProceedToStep2}
         activeOpacity={0.85}
       >

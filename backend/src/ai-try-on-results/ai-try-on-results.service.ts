@@ -96,6 +96,7 @@ const DRAFT_TTL_MS = 30 * 60 * 1000; // 30 phút
 export class AITryOnResultsService implements OnModuleInit {
   private readonly logger = new Logger(AITryOnResultsService.name);
   private readonly pendingDrafts = new Map<string, PendingTryOnDraft>();
+  private readonly customerIdCache = new Map<string, string>();
   private readonly storageRoot: string;
   private readonly originalsDir: string;
   private readonly generatedDir: string;
@@ -201,19 +202,27 @@ export class AITryOnResultsService implements OnModuleInit {
     }
 
     const cleanId = String(userId).trim();
+    const cachedCustomerId = this.customerIdCache.get(cleanId);
+    if (cachedCustomerId) {
+      return cachedCustomerId;
+    }
 
     const byUserId = await this.customerRepository.findOne({
       where: { userId: cleanId },
     });
     if (byUserId) {
-      return String(byUserId.id);
+      const resolved = String(byUserId.id);
+      this.customerIdCache.set(cleanId, resolved);
+      return resolved;
     }
 
     const byCustomerId = await this.customerRepository.findOne({
       where: { id: cleanId },
     });
     if (byCustomerId) {
-      return String(byCustomerId.id);
+      const resolved = String(byCustomerId.id);
+      this.customerIdCache.set(cleanId, resolved);
+      return resolved;
     }
 
     const created = await this.customerRepository.save(
@@ -222,7 +231,9 @@ export class AITryOnResultsService implements OnModuleInit {
         membershipLevel: 'NORMAL',
       }),
     );
-    return String(created.id);
+    const resolved = String(created.id);
+    this.customerIdCache.set(cleanId, resolved);
+    return resolved;
   }
 
   /**

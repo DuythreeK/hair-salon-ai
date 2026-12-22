@@ -298,14 +298,19 @@ export function validatePortraitBeforeUpload(file: SelectedPortraitFile): {
     };
   }
 
-  if (!file.fileSize || file.fileSize <= 0) {
+  const isLocalNativeFile =
+    file.uri.startsWith('file://') ||
+    file.uri.startsWith('content://') ||
+    file.uri.startsWith('/');
+
+  if (!isLocalNativeFile && (!file.fileSize || file.fileSize <= 0)) {
     return {
       valid: false,
       error: 'Tệp ảnh bị trống hoặc không đọc được dung lượng.',
     };
   }
 
-  if (file.fileSize > MAX_PORTRAIT_SIZE_BYTES) {
+  if (file.fileSize && file.fileSize > MAX_PORTRAIT_SIZE_BYTES) {
     const sizeMb = (file.fileSize / (1024 * 1024)).toFixed(1);
     return {
       valid: false,
@@ -341,6 +346,8 @@ export async function fetchHairStylesApi(
 
 /**
  * Upload ảnh cá nhân lên Backend (POST /ai-try-on-results/upload)
+ * - Ảnh thật từ Camera/Thư viện (file://, content://): gửi multipart/form-data trực tiếp qua fetch (nhanh, nhẹ RAM, tránh raw-body timeout)
+ * - Ảnh mẫu Demo (data: + base64): gửi JSON base64
  */
 export async function uploadPortraitApi(
   file: SelectedPortraitFile,
@@ -354,28 +361,108 @@ export async function uploadPortraitApi(
     );
   }
 
-  try {
-    const headers = buildAuthHeaders();
-    const response = await axios.post<UploadedPortraitInfo>(
-      `${API_BASE_URL}/ai-try-on-results/upload`,
-      {
-        imageBase64: file.base64,
-        mimeType: file.mimeType,
-      },
-      {
-        headers,
-        timeout: 15000,
-      },
-    );
+  // Ưu tiên gửi trực tiếp qua axios khi đã có base64 nén gọn (768px / 0.75 ~ 80-150KB)
+  // để tránh độ trễ fail-rồi-fallback của fetch + FormData trên một số máy Android.
+  if (file.base64) {
+    try {
+      const headers = buildAuthHeaders();
+      const response = await axios.post<UploadedPortraitInfo>(
+        `${API_BASE_URL}/ai-try-on-results/upload`,
+        {
+          imageBase64: file.base64,
+          mimeType: file.mimeType,
+        },
+        {
+          headers,
+          timeout: 25000,
+        },
+      );
 
-    const data = response.data;
-    return {
-      ...data,
-      signedUrl: resolveMediaUrl(data.signedUrl) || data.signedUrl,
-    };
-  } catch (error: unknown) {
-    parseAxiosError(error, 'Không thể tải ảnh lên máy chủ. Vui lòng thử lại.');
+      const data = response.data;
+      return {
+        ...data,
+        signedUrl: resolveMediaUrl(data.signedUrl) || data.signedUrl,
+      };
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error) && !error.response) {
+        throw new AITryOnServiceError(
+          'Không thể kết nối tới máy chủ Backend. Vui lòng kiểm tra server Backend đang chạy và thử lại.',
+          'AI_ERROR',
+        );
+      }
+      parseAxiosError(error, 'Không thể tải ảnh lên máy chủ. Vui lòng thử lại.');
+    }
   }
+
+  const isLocalNativeFile =
+    file.uri.startsWith('file://') ||
+    file.uri.startsWith('content://') ||
+    file.uri.startsWith('/');
+
+  if (isLocalNativeFile) {
+    try {
+      const headers: Record<string, string> = {
+        ...buildAuthHeaders(),
+        Accept: 'application/json',
+      };
+      const normalizedUri =
+        file.uri.startsWith('/') ? `file://${file.uri}` : file.uri;
+      const formData = new FormData();
+      formData.append('image', {
+        uri: normalizedUri,
+        name: file.fileName || `portrait_${Date.now()}.jpg`,
+        type: file.mimeType || 'image/jpeg',
+      } as unknown as Blob);
+
+      const response = await fetch(`${API_BASE_URL}/ai-try-on-results/upload`, {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+
+      const rawText = await response.text();
+      let parsedBody: any = null;
+      try {
+        parsedBody = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        parsedBody = null;
+      }
+
+      if (!response.ok) {
+        const rawMsg = parsedBody?.message;
+        const serverMessage = Array.isArray(rawMsg)
+          ? rawMsg.join(', ')
+          : typeof rawMsg === 'string'
+          ? rawMsg
+          : undefined;
+        throw new AITryOnServiceError(
+          serverMessage || 'Không thể tải ảnh lên máy chủ. Vui lòng thử lại.',
+          'AI_ERROR',
+          response.status,
+        );
+      }
+
+      const data = parsedBody as UploadedPortraitInfo;
+      return {
+        ...data,
+        signedUrl: resolveMediaUrl(data.signedUrl) || data.signedUrl,
+      };
+    } catch (error: unknown) {
+      if (error instanceof AITryOnServiceError) {
+        throw error;
+      }
+      throw new AITryOnServiceError(
+        'Không thể kết nối tới máy chủ để tải ảnh lên. Vui lòng kiểm tra Backend đã chạy chưa và thử lại.',
+        'AI_ERROR',
+      );
+    }
+  }
+
+  throw new AITryOnServiceError(
+    'Không đọc được dữ liệu ảnh để tải lên. Vui lòng chọn ảnh khác.',
+    'INVALID_FILE',
+    400,
+  );
 }
 
 /**
