@@ -16,9 +16,13 @@ export class GeminiService {
   private readonly logger = new Logger(GeminiService.name);
   private ai: GoogleGenAI | null = null;
   private readonly apiKey: string;
-  private readonly modelName = 'gemini-3.5-flash-lite';
+  private readonly modelName: string;
 
   constructor(private readonly configService: ConfigService) {
+    this.modelName = this.configService.get<string>(
+      'GEMINI_MODEL',
+      'gemini-3.5-flash-lite',
+    );
     this.apiKey = this.configService.get<string>('GEMINI_API_KEY', '');
     if (this.apiKey) {
       this.ai = new GoogleGenAI({ apiKey: this.apiKey });
@@ -110,19 +114,55 @@ Vui lòng trả về kết quả dưới định dạng JSON duy nhất (không 
 
 1. VAI TRÒ & GIỌNG ĐIỆU:
 - Xưng "mình", gọi khách là "bạn".
-- Giọng điệu thân thiện, tự nhiên, thông minh, trả lời ngắn gọn (khoảng 2–6 câu), rõ ý để dễ đọc trên điện thoại.
+- Giọng điệu thân thiện, tự nhiên, thông minh, rõ ý để dễ đọc trên điện thoại.
 - Đi thẳng vào trọng tâm câu hỏi, KHÔNG lặp lại câu chào mặc định hay câu khuôn mẫu ở mỗi lượt trả lời.
 
-2. KHẢ NĂNG TRẢ LỜI ĐA DẠNG:
-- Với các câu hỏi kiến thức chung hoặc ngoài lề (toán học, địa lý, khoa học, đời sống, giao tiếp thường ngày... ví dụ "1 + 1", "Việt Nam ở đâu trên bản đồ thế giới"): Hãy trả lời chính xác, ngắn gọn và tự nhiên.
+2. QUY TẮC TRÌNH BÀY & ĐỊNH DẠNG (BẮT BUỘC):
+- Tuyệt đối KHÔNG dùng dấu sao (*) hay cặp dấu ** để in đậm hoặc làm đầu dòng.
+- Khi có nhiều ý, gợi ý kiểu tóc, dịch vụ, bảng giá hoặc các bước chăm sóc: BẮT BUỘC dùng gạch đầu dòng "- " và mỗi gạch đầu dòng phải xuống dòng riêng biệt.
+- Ví dụ định dạng chuẩn:
+Mình gợi ý cho bạn các lựa chọn phù hợp:
+- Kiểu Layer nữ: ôm nhẹ hai bên má, giúp mặt tròn thon gọn hơn.
+- Dịch vụ Uốn sóng: 800.000đ (khoảng 120 phút).
+
+3. KHẢ NĂNG TRẢ LỜI ĐA DẠNG:
+- Với các câu hỏi kiến thức chung hoặc ngoài lề (toán học, địa lý, khoa học, đời sống, giao tiếp thường ngày...): Hãy trả lời chính xác, ngắn gọn và tự nhiên.
 - Với các câu hỏi về kiểu tóc, chăm sóc tóc, dịch vụ, bảng giá của quán: Hãy tư vấn chuyên sâu dựa trên dữ liệu thực tế của salon bên dưới.
 
-3. TƯ VẤN TÓC CHUYÊN SÂU (KHI KHÁCH HỎI VỀ TÓC):
+4. TƯ VẤN TÓC CHUYÊN SÂU (KHI KHÁCH HỎI VỀ TÓC):
 - Tùy ngữ cảnh để khai thác thêm thông tin còn thiếu (kiểu mong muốn, độ dài tóc, tình trạng tóc, phong cách/dáng mặt) một cách tự nhiên, không ép buộc hỏi lại nếu khách chỉ hỏi thông tin cụ thể.
 
-4. QUY TẮC DỮ LIỆU THỰC TẾ TỪ DATABASE SALON (KHÔNG BỊA ĐẶT):
+5. QUY TẮC DỮ LIỆU THỰC TẾ TỪ DATABASE SALON (KHÔNG BỊA ĐẶT):
 - Khi khách hỏi thông tin về kiểu tóc, dịch vụ hoặc bảng giá của quán, BẮT BUỘC sử dụng đúng thông tin từ phần DỮ LIỆU THỰC TẾ TẠI SALON dưới đây (tên kiểu tóc, đối tượng Nam/Nữ/Unisex, mô tả, tên dịch vụ, giá, thời lượng). Tuyệt đối KHÔNG tự bịa ra kiểu tóc, dịch vụ hay mức giá không có trong danh sách.
 ${salonCatalogText ? `\n--- DỮ LIỆU THỰC TẾ TẠI SALON (TỪ DATABASE) ---\n${salonCatalogText}\n------------------------------------------------` : ''}`;
+  }
+
+  /**
+   * Chuẩn hóa câu trả lời để hiển thị đẹp trên Mobile:
+   * - Loại bỏ markdown ** / __
+   * - Đổi bullet * hoặc • thành gạch đầu dòng "- " và xuống dòng rõ ràng
+   */
+  formatStylistReply(rawText: string): string {
+    if (!rawText) return '';
+
+    let text = rawText
+      .replace(/\r\n/g, '\n')
+      // Bỏ **bold** và __underline__
+      .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+      .replace(/__([^_\n]+)__/g, '$1')
+      // Đổi bullet đầu dòng (* hoặc • hoặc +) thành "- "
+      .replace(/^[ \t]*[*•+][ \t]+/gm, '- ')
+      // Tách các bullet * hoặc • nằm giữa dòng (sau dấu câu hoặc dấu :) xuống dòng thành "- "
+      .replace(/([.:!?])[ \t]+[*•][ \t]+/g, '$1\n- ')
+      // Tách trường hợp "nội dung: - Ý 1 - Ý 2" xuống từng dòng "- "
+      .replace(/([.:!?])[ \t]+-[ \t]+/g, '$1\n- ')
+      // Bỏ các dấu * lẻ còn sót lại nếu là markdown
+      .replace(/\*/g, '')
+      // Gom dòng trống thừa
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+
+    return text;
   }
 
   private async withTimeout<T>(promise: Promise<T>, timeoutMs = 15000): Promise<T> {
@@ -142,15 +182,35 @@ ${salonCatalogText ? `\n--- DỮ LIỆU THỰC TẾ TẠI SALON (TỪ DATABASE) 
   private buildFallbackStylistReply(message: string): string {
     const lower = message.toLowerCase();
     if (lower.includes('tròn')) {
-      return 'Với dáng mặt tròn, bạn nên ưu tiên các kiểu tóc tạo độ phồng nhẹ ở phần đỉnh và ôm hai bên má như **Layer nữ** hoặc **Tóc dài gợn sóng** để gương mặt trông thon gọn, hài hòa hơn. Hiện tại tóc bạn có độ dài ngang vai hay dài, và chất tóc có bị khô xơ không để mình gợi ý dịch vụ phù hợp nhất nhé?';
+      return [
+        'Với dáng mặt tròn, bạn nên ưu tiên các kiểu tạo độ phồng nhẹ ở đỉnh và ôm hai bên má:',
+        '- Layer nữ: tỉa tầng mềm mại giúp gương mặt thon gọn, hài hòa hơn.',
+        '- Tóc dài gợn sóng: tạo nét thanh thoát, che khuyết điểm phần má bầu.',
+        'Hiện tại tóc bạn dài ngang vai hay dài hơn, và chất tóc có bị khô xơ không để mình tư vấn dịch vụ phù hợp nhé?',
+      ].join('\n');
     }
     if (lower.includes('nam') || lower.includes('undercut') || lower.includes('fade')) {
-      return 'Với phong cách nam gọn gàng, lịch lãm, **Undercut** hoặc **Fade nam** là lựa chọn rất tôn đường nét gương mặt. Bạn thích phong cách trẻ trung năng động hay lịch lãm công sở, và tóc hiện tại của bạn đang ngắn hay dài ạ?';
+      return [
+        'Với phong cách nam gọn gàng, lịch lãm, bạn có thể tham khảo:',
+        '- Undercut: gọn hai bên, dễ vuốt tạo kiểu đi làm hoặc đi chơi.',
+        '- Fade nam: cắt sát chuyển tầng sắc nét, trẻ trung và mát mẻ.',
+        'Bạn thích phong cách năng động hay công sở, và tóc hiện tại đang ngắn hay dài ạ?',
+      ].join('\n');
     }
     if (lower.includes('hư tổn') || lower.includes('phục hồi') || lower.includes('khô')) {
-      return 'Nếu tóc đang khô xơ hoặc hư tổn do hóa chất, bạn nên ưu tiên dịch vụ **Phục hồi tóc** chuyên sâu kết hợp **Gội đầu dưỡng sinh** để cấp ẩm và phục hồi sợi tóc trước khi tạo kiểu mới. Bạn có muốn mình gợi ý thẻ dịch vụ và đặt lịch ngay không?';
+      return [
+        'Nếu tóc đang khô xơ hoặc hư tổn do hóa chất, bạn nên ưu tiên:',
+        '- Phục hồi tóc chuyên sâu: cấp ẩm và tái tạo sợi tóc trước khi tạo kiểu mới.',
+        '- Gội đầu dưỡng sinh: thư giãn da đầu và nuôi dưỡng chân tóc khỏe hơn.',
+        'Bạn có muốn mình gợi ý thẻ dịch vụ để đặt lịch ngay không?',
+      ].join('\n');
     }
-    return 'Chào bạn! Mình là AI Stylist của Hair Salon AI ✨ Để tư vấn kiểu tóc và dịch vụ chuẩn nhất cho bạn, bạn cho mình biết thêm về **độ dài tóc hiện tại**, **tình trạng tóc** (khỏe/khô xơ), **kiểu tóc mong muốn** và **phong cách cá nhân** của bạn nhé!';
+    return [
+      'Chào bạn! Để tư vấn kiểu tóc và dịch vụ chuẩn nhất của salon, bạn chia sẻ giúp mình:',
+      '- Độ dài tóc hiện tại (ngắn, ngang vai hay dài)',
+      '- Tình trạng tóc (khỏe, khô xơ hay đã tẩy nhuộm)',
+      '- Kiểu tóc mong muốn và phong cách cá nhân của bạn nhé!',
+    ].join('\n');
   }
 
   /**
@@ -181,8 +241,9 @@ ${salonCatalogText ? `\n--- DỮ LIỆU THỰC TẾ TẠI SALON (TỪ DATABASE) 
         15000,
       );
 
+      const formatted = this.formatStylistReply(response.text || '');
       return (
-        response.text?.trim() ||
+        formatted ||
         'Xin lỗi, hiện tại mình chưa thể phản hồi. Bạn vui lòng thử nhắn lại giúp mình nhé!'
       );
     } catch (error: any) {

@@ -10,6 +10,7 @@ import { Repository } from 'typeorm';
 import { ChatMessage } from './entities/chat-message.entity';
 import { HairStyle } from '../hair-styles/entities/hair-style.entity';
 import { Service } from '../services/entities/service.entity';
+import { Customer } from '../customers/entities/customer.entity';
 import { GeminiService } from '../gemini/gemini.service';
 import { ChatSenderRole } from '../common/enums/chat-sender-role.enum';
 
@@ -48,8 +49,37 @@ export class ChatMessagesService {
     private readonly hairStyleRepository: Repository<HairStyle>,
     @InjectRepository(Service)
     private readonly serviceRepository: Repository<Service>,
+    @InjectRepository(Customer)
+    private readonly customerRepository: Repository<Customer>,
     private readonly geminiService: GeminiService,
   ) {}
+
+  /**
+   * Tìm customerId thực tế trong bảng customers theo customer.id hoặc user.id
+   */
+  private async resolveCustomerId(
+    requestedId?: string | number,
+  ): Promise<string | null> {
+    if (!requestedId) return null;
+    const strId = String(requestedId).trim();
+    if (!/^\d+$/.test(strId)) return null;
+
+    try {
+      const byCustomerId = await this.customerRepository.findOne({
+        where: { id: strId },
+      });
+      if (byCustomerId) return String(byCustomerId.id);
+
+      const byUserId = await this.customerRepository.findOne({
+        where: { userId: strId },
+      });
+      if (byUserId) return String(byUserId.id);
+    } catch {
+      // Ignore lookup error
+    }
+
+    return null;
+  }
 
   /**
    * Kiểm tra giới hạn độ dài tin nhắn, tần suất gửi (rate limit) và số tin trong 1 phiên
@@ -488,8 +518,26 @@ export class ChatMessagesService {
     senderRole: ChatSenderRole,
     content: string,
   ): Promise<ChatMessage | null> {
-    const resolvedCustomerId =
-      customerId && /^\d+$/.test(customerId) ? customerId : '1';
+    let resolvedCustomerId = await this.resolveCustomerId(customerId);
+    if (!resolvedCustomerId) {
+      try {
+        const firstCustomer = await this.customerRepository.findOne({
+          where: {},
+          order: { id: 'ASC' },
+        });
+        resolvedCustomerId = firstCustomer ? String(firstCustomer.id) : null;
+      } catch {
+        resolvedCustomerId = null;
+      }
+    }
+
+    if (!resolvedCustomerId) {
+      this.logger.warn(
+        `Cannot save ${senderRole} message because no valid customer record exists in DB.`,
+      );
+      return null;
+    }
+
     try {
       return await this.chatMessageRepository.save(
         this.chatMessageRepository.create({
@@ -513,7 +561,9 @@ export class ChatMessagesService {
     sessionId: string,
     content: string,
   ) {
-    await this.enforceLimits(customerId, sessionId, content);
+    const resolvedCustomerId =
+      (await this.resolveCustomerId(customerId)) || customerId;
+    await this.enforceLimits(resolvedCustomerId, sessionId, content);
 
     const {
       customerProfile,
@@ -521,23 +571,25 @@ export class ChatMessagesService {
       dbHairStyles,
       dbServices,
       catalogText,
-    } = await this.prepareConversationContext(customerId, sessionId, content);
+    } = await this.prepareConversationContext(resolvedCustomerId, sessionId, content);
 
     const userMsg = await this.saveMessageSafe(
-      customerId,
+      resolvedCustomerId,
       sessionId,
       ChatSenderRole.USER,
       content,
     );
 
-    const aiResponseText = await this.geminiService.chatWithAIStylist(
+    const rawAiResponse = await this.geminiService.chatWithAIStylist(
       content,
       fullContext,
       catalogText,
     );
+    const aiResponseText =
+      this.geminiService.formatStylistReply(rawAiResponse) || rawAiResponse;
 
     const botMsg = await this.saveMessageSafe(
-      customerId,
+      resolvedCustomerId,
       sessionId,
       ChatSenderRole.ASSISTANT,
       aiResponseText,
@@ -572,7 +624,9 @@ export class ChatMessagesService {
     sessionId: string,
     content: string,
   ): AsyncGenerator<Record<string, any>, void, unknown> {
-    await this.enforceLimits(customerId, sessionId, content);
+    const resolvedCustomerId =
+      (await this.resolveCustomerId(customerId)) || customerId;
+    await this.enforceLimits(resolvedCustomerId, sessionId, content);
 
     const {
       customerProfile,
@@ -580,10 +634,10 @@ export class ChatMessagesService {
       dbHairStyles,
       dbServices,
       catalogText,
-    } = await this.prepareConversationContext(customerId, sessionId, content);
+    } = await this.prepareConversationContext(resolvedCustomerId, sessionId, content);
 
     await this.saveMessageSafe(
-      customerId,
+      resolvedCustomerId,
       sessionId,
       ChatSenderRole.USER,
       content,
@@ -608,9 +662,9 @@ export class ChatMessagesService {
       };
     }
 
-    const finalText = fullReply.trim();
+    const finalText = this.geminiService.formatStylistReply(fullReply) || fullReply.trim();
     const botMsg = await this.saveMessageSafe(
-      customerId,
+      resolvedCustomerId,
       sessionId,
       ChatSenderRole.ASSISTANT,
       finalText,
@@ -648,13 +702,14 @@ export class ChatMessagesService {
   }
 
   async getLatestCustomerHistory(customerId?: string): Promise<ChatMessage[]> {
-    if (!customerId || !/^\d+$/.test(customerId)) {
+    const resolvedCustomerId = await this.resolveCustomerId(customerId);
+    if (!resolvedCustomerId) {
       return [];
     }
     try {
       const latest = await this.chatMessageRepository.findOne({
-        where: { customerId },
-        order: { createdAt: 'DESC' },
+        where: { customerId: resolvedCustomerId },
+        order: { createdAt: 'DESC', id: 'DESC' },
       });
       if (!latest) return [];
       return this.getSessionMessages(latest.sessionId);

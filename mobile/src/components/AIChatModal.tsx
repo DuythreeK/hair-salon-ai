@@ -122,14 +122,12 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
   useEffect(() => {
     if (!visible) return;
     let mounted = true;
+    const effectiveCustomerId = user?.customerId || user?.id;
     const loadHistory = async () => {
       setLoadingHistory(true);
       setErrorBanner(null);
       try {
-        const list = await fetchChatHistoryApi(
-          user?.customerId,
-          getActiveChatSessionId(),
-        );
+        const list = await fetchChatHistoryApi(effectiveCustomerId);
         if (mounted) {
           setMessages(list);
           setHairProfile(extractLocalHairProfile(list));
@@ -142,7 +140,7 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
     return () => {
       mounted = false;
     };
-  }, [visible, user?.customerId]);
+  }, [visible, user?.customerId, user?.id]);
 
   useEffect(() => {
     if (visible && (messages.length > 0 || streamingText)) {
@@ -181,8 +179,9 @@ export const AIChatModal: React.FC<AIChatModalProps> = ({
     setStreamingText('');
 
     try {
+      const effectiveCustomerId = user?.customerId || user?.id || '1';
       const { assistantItem, customerProfile } = await sendChatMessageApi({
-        customerId: user?.customerId || '1',
+        customerId: effectiveCustomerId,
         sessionId: getActiveChatSessionId(),
         content,
         onStreamChunk: (partial) => setStreamingText(partial),
