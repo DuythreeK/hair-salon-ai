@@ -9,22 +9,22 @@ import {
   ActivityIndicator,
   Linking,
 } from 'react-native';
-import axios from 'axios';
 import { AuthUser } from '../types/auth';
 import { HairStyleItem } from '../types/hairstyle';
 import { AppointmentRecord, AppointmentStatusType } from '../types/booking';
 import {
-  fetchStaffAppointmentsApi,
+  fetchStaffAppointmentsPagedApi,
+  fetchSimpleStaffOptionsApi,
   confirmAppointmentApi,
   completeAppointmentApi,
 } from '../services/bookingApi';
-import { API_BASE_URL } from '../services/api';
 import {
   getVietnamDateOffsetStr,
   getVietnamTodayStr,
 } from '../utils/vietnamTime';
 import { StaffAvatar } from '../components/StaffAvatar';
 import { AppIcon } from '../components/AppIcon';
+import { AdminPaginationBar } from '../components/AdminPaginationBar';
 import {
   ConsultationAIContext,
   ConsultationModal,
@@ -111,30 +111,36 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
   const [selectedStaffFilter, setSelectedStaffFilter] = useState<string>('all');
+  const [page, setPage] = useState<number>(1);
+  const [total, setTotal] = useState<number>(0);
+  const [totalPages, setTotalPages] = useState<number>(1);
+  const [stats, setStats] = useState({
+    pendingCount: 0,
+    confirmedCount: 0,
+    completedCount: 0,
+  });
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
-
   const staffId = user.staffId || user.id || '1';
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView> | null>(
+    null,
+  );
+  const PAGE_LIMIT = 10;
 
+  // Tải danh sách nhân viên rút gọn (1 query nhẹ, không chạy thuật toán đề xuất)
   useEffect(() => {
     let mounted = true;
-    axios
-      .get(`${API_BASE_URL}/staffs`, { timeout: 4500 })
-      .then((res) => {
-        if (!mounted) return;
-        const list = Array.isArray(res.data)
-          ? res.data
-          : Array.isArray(res.data?.data)
-          ? res.data.data
-          : [];
-        const mapped: StaffFilterOption[] = list.map((s: any) => ({
+    fetchSimpleStaffOptionsApi()
+      .then((list) => {
+        if (!mounted || list.length === 0) return;
+        const mapped: StaffFilterOption[] = list.map((s) => ({
           id: String(s.id),
-          name: s.fullName || `Nhân viên #${s.id}`,
+          name: s.fullName,
         }));
         setSalonStaffs([...DEFAULT_STAFF_FILTER, ...mapped]);
       })
-      .catch(() => {
-        // Keep default 'all' filter if offline
-      });
+      .catch(() => {});
     return () => {
       mounted = false;
     };
@@ -142,47 +148,70 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
 
   const loadAppointments = useCallback(async () => {
     try {
-      const data = await fetchStaffAppointmentsApi(selectedStaffFilter);
-      setAppointments(data);
+      const targetDate =
+        dateFilter === 'today'
+          ? getVietnamTodayStr()
+          : dateFilter === 'tomorrow'
+          ? getVietnamDateOffsetStr(1)
+          : undefined;
+
+      const res = await fetchStaffAppointmentsPagedApi({
+        staffId: selectedStaffFilter,
+        status: statusFilter,
+        date: targetDate,
+        page,
+        limit: PAGE_LIMIT,
+      });
+
+      setAppointments(res.data);
+      setTotal(res.total);
+      setTotalPages(res.totalPages);
+      setStats(res.stats);
     } catch (err: any) {
-      toast.error(err?.message || 'Không thể tải danh sách lịch hẹn', 'Lỗi');
+      toastRef.current.error(
+        err?.message || 'Không thể tải danh sách lịch hẹn',
+        'Lỗi',
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [selectedStaffFilter, toast]);
+  }, [selectedStaffFilter, statusFilter, dateFilter, page]);
 
   useEffect(() => {
+    setLoading(true);
     loadAppointments();
   }, [loadAppointments]);
+
+  const handleSelectStaffFilter = (id: string) => {
+    setSelectedStaffFilter(id);
+    setPage(1);
+  };
+
+  const handleSelectStatusFilter = (status: StatusFilter) => {
+    setStatusFilter(status);
+    setPage(1);
+  };
+
+  const handleSelectDateFilter = (d: DateFilter) => {
+    setDateFilter(d);
+    setPage(1);
+  };
+
+  const handleChangePage = (nextPage: number) => {
+    setPage(nextPage);
+    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+  };
 
   const onRefresh = () => {
     setRefreshing(true);
     loadAppointments();
   };
 
-  // Tính số lượng theo trạng thái
-  const pendingCount = appointments.filter((a) => a.status === 'PENDING').length;
-  const confirmedCount = appointments.filter((a) => a.status === 'CONFIRMED').length;
-  const completedCount = appointments.filter((a) => a.status === 'COMPLETED').length;
-
-  // Lọc danh sách theo đúng múi giờ Việt Nam (UTC+7)
-  const todayDateStr = getVietnamTodayStr();
-  const tomorrowDateStr = getVietnamDateOffsetStr(1);
-
-  const filteredAppointments = appointments.filter((appt) => {
-    if (statusFilter !== 'all' && appt.status !== statusFilter) {
-      return false;
-    }
-    const apptDate = String(appt.appointmentDate || '').slice(0, 10);
-    if (dateFilter === 'today' && apptDate !== todayDateStr) {
-      return false;
-    }
-    if (dateFilter === 'tomorrow' && apptDate !== tomorrowDateStr) {
-      return false;
-    }
-    return true;
-  });
+  // Số lượng thống kê lấy trực tiếp từ Server (GROUP BY status)
+  const { pendingCount, confirmedCount, completedCount } = stats;
+  const totalSummaryCount = pendingCount + confirmedCount + completedCount;
+  const filteredAppointments = appointments;
 
   // Nhân viên xác nhận lịch hẹn (PENDING -> CONFIRMED)
   const handleConfirmAppointment = (appt: AppointmentRecord) => {
@@ -199,6 +228,11 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
           setAppointments((prev) =>
             prev.map((item) => (item.id === appt.id ? updated : item)),
           );
+          setStats((prev) => ({
+            ...prev,
+            pendingCount: Math.max(0, prev.pendingCount - 1),
+            confirmedCount: prev.confirmedCount + 1,
+          }));
           toast.success(
             `Đã xác nhận lịch hẹn của ${appt.customerName} thành công!`,
             'Xác nhận lịch hẹn',
@@ -227,6 +261,11 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
           setAppointments((prev) =>
             prev.map((item) => (item.id === appt.id ? updated : item)),
           );
+          setStats((prev) => ({
+            ...prev,
+            confirmedCount: Math.max(0, prev.confirmedCount - 1),
+            completedCount: prev.completedCount + 1,
+          }));
           toast.success(
             `Đã đánh dấu hoàn thành dịch vụ cho ${appt.customerName}! Khách có thể gửi đánh giá cho bạn.`,
             'Đã hoàn thành',
@@ -320,6 +359,7 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
       </View>
 
       <ScrollView
+        ref={scrollViewRef}
         style={styles.scrollArea}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
@@ -388,7 +428,7 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
                     styles.staffFilterPill,
                     active && styles.staffFilterPillActive,
                   ]}
-                  onPress={() => setSelectedStaffFilter(st.id)}
+                  onPress={() => handleSelectStaffFilter(st.id)}
                 >
                   <Text
                     style={[
@@ -411,7 +451,7 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
               styles.statBox,
               statusFilter === 'PENDING' && styles.statBoxActive,
             ]}
-            onPress={() => setStatusFilter('PENDING')}
+            onPress={() => handleSelectStatusFilter('PENDING')}
           >
             <Text style={[styles.statValue, { color: '#FBBF24' }]}>
               {pendingCount}
@@ -424,7 +464,7 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
               styles.statBox,
               statusFilter === 'CONFIRMED' && styles.statBoxActive,
             ]}
-            onPress={() => setStatusFilter('CONFIRMED')}
+            onPress={() => handleSelectStatusFilter('CONFIRMED')}
           >
             <Text style={[styles.statValue, { color: '#60A5FA' }]}>
               {confirmedCount}
@@ -437,7 +477,7 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
               styles.statBox,
               statusFilter === 'COMPLETED' && styles.statBoxActive,
             ]}
-            onPress={() => setStatusFilter('COMPLETED')}
+            onPress={() => handleSelectStatusFilter('COMPLETED')}
           >
             <Text style={[styles.statValue, { color: '#34D399' }]}>
               {completedCount}
@@ -450,9 +490,9 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
               styles.statBox,
               statusFilter === 'all' && styles.statBoxActive,
             ]}
-            onPress={() => setStatusFilter('all')}
+            onPress={() => handleSelectStatusFilter('all')}
           >
-            <Text style={styles.statValue}>{appointments.length}</Text>
+            <Text style={styles.statValue}>{totalSummaryCount}</Text>
             <Text style={styles.statLabel}>Tổng số</Text>
           </TouchableOpacity>
         </View>
@@ -478,7 +518,7 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
                     styles.filterPill,
                     active && styles.filterPillActive,
                   ]}
-                  onPress={() => setStatusFilter(tab.id as StatusFilter)}
+                  onPress={() => handleSelectStatusFilter(tab.id as StatusFilter)}
                 >
                   <Text
                     style={[
@@ -506,7 +546,7 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
                   styles.dateChip,
                   dateFilter === d.id && styles.dateChipActive,
                 ]}
-                onPress={() => setDateFilter(d.id as DateFilter)}
+                onPress={() => handleSelectDateFilter(d.id as DateFilter)}
               >
                 <Text
                   style={[
@@ -524,7 +564,7 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
         {/* Appointments List */}
         <View style={styles.listContainer}>
           <Text style={styles.listSectionTitle}>
-            DANH SÁCH LỊCH HẸN ({filteredAppointments.length})
+            DANH SÁCH LỊCH HẸN ({total})
           </Text>
 
           {loading ? (
@@ -734,6 +774,16 @@ export const StaffAppointmentsScreen: React.FC<StaffAppointmentsScreenProps> = (
                 </View>
               );
             })
+          )}
+
+          {!loading && total > 0 && (
+            <AdminPaginationBar
+              page={page}
+              totalPages={totalPages}
+              total={total}
+              limit={PAGE_LIMIT}
+              onPageChange={handleChangePage}
+            />
           )}
         </View>
       </ScrollView>

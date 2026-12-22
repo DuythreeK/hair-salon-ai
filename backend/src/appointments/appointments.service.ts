@@ -908,51 +908,211 @@ export class AppointmentsService {
   }
 
   /**
-   * Lấy danh sách lịch hẹn linh hoạt theo khách hàng, nhân viên hoặc trạng thái
+   * Hydrate danh sách Appointment theo danh sách ID bằng 1 câu SQL chọn lọc đúng cột cần thiết
+   * (tránh SELECT * qua 10 bảng gồm passwordHash, description, originalImageUrl...)
+   */
+  private async hydrateAppointmentsByIds(ids: string[]): Promise<Appointment[]> {
+    if (ids.length === 0) return [];
+
+    const rows = await this.appointmentRepository
+      .createQueryBuilder('a')
+      .leftJoin('a.staff', 'staff')
+      .leftJoin('staff.user', 'staffUser')
+      .leftJoin('a.customer', 'customer')
+      .leftJoin('customer.user', 'customerUser')
+      .leftJoin('a.appointmentDetails', 'details')
+      .leftJoin('details.service', 'service')
+      .leftJoin('a.hairStyle', 'hairStyle')
+      .leftJoin('a.aiTryOnResult', 'aiTryOnResult')
+      .leftJoin('a.invoice', 'invoice')
+      .leftJoin('invoice.payments', 'payments')
+      .select([
+        'a.id',
+        'a.customerId',
+        'a.staffId',
+        'a.hairStyleId',
+        'a.aiTryOnResultId',
+        'a.consultationNote',
+        'a.appointmentDate',
+        'a.startTime',
+        'a.endTime',
+        'a.totalPrice',
+        'a.status',
+        'a.isNotificationRead',
+        'a.createdAt',
+        'staff.id',
+        'staff.bio',
+        'staff.ratingAvg',
+        'staffUser.id',
+        'staffUser.fullName',
+        'customer.id',
+        'customerUser.id',
+        'customerUser.fullName',
+        'details.id',
+        'details.serviceId',
+        'details.priceAtBooking',
+        'service.id',
+        'service.name',
+        'service.price',
+        'service.durationMinutes',
+        'hairStyle.id',
+        'hairStyle.name',
+        'aiTryOnResult.id',
+        'aiTryOnResult.resultImageUrl',
+        'invoice.id',
+        'invoice.amount',
+        'invoice.paymentStatus',
+        'invoice.paidAt',
+        'payments.id',
+        'payments.amount',
+        'payments.paymentMethod',
+        'payments.transactionCode',
+      ])
+      .where('a.id IN (:...ids)', { ids })
+      .getMany();
+
+    const byId = new Map<string, Appointment>();
+    for (const row of rows) {
+      byId.set(String(row.id), row);
+    }
+
+    return ids
+      .map((id) => byId.get(String(id)))
+      .filter((item): item is Appointment => Boolean(item));
+  }
+
+  /**
+   * Lấy danh sách lịch hẹn linh hoạt theo khách hàng, nhân viên, ngày hoặc trạng thái
+   * Tối ưu truy vấn 2 bước (ID trước không JOIN -> Hydrate chỉ các cột cần dùng)
    */
   async findAppointments(filters: {
     customerId?: string;
     staffId?: string;
     status?: string;
+    date?: string;
   }) {
-    const whereCondition: any = {};
+    const idQb = this.appointmentRepository
+      .createQueryBuilder('a')
+      .select('a.id', 'id');
+
     if (filters.customerId && /^\d+$/.test(filters.customerId)) {
       const resolvedCustomerId = await this.resolveCustomerId(filters.customerId);
-      whereCondition.customerId = resolvedCustomerId;
+      idQb.andWhere('a.customerId = :customerId', {
+        customerId: resolvedCustomerId,
+      });
     }
     if (filters.staffId && /^\d+$/.test(filters.staffId)) {
       const resolvedStaffId = await this.resolveStaffId(filters.staffId);
       if (resolvedStaffId) {
-        whereCondition.staffId = resolvedStaffId;
+        idQb.andWhere('a.staffId = :staffId', { staffId: resolvedStaffId });
       }
     }
-    if (filters.status && filters.status.trim() !== '') {
-      whereCondition.status = filters.status.trim();
+    if (filters.status && filters.status.trim() !== '' && filters.status !== 'all') {
+      idQb.andWhere('a.status = :status', { status: filters.status.trim() });
+    }
+    if (filters.date && /^\d{4}-\d{2}-\d{2}$/.test(filters.date.trim())) {
+      idQb.andWhere('a.appointmentDate = :date', { date: filters.date.trim() });
     }
 
-    const appointments = await this.appointmentRepository.find({
-      where: whereCondition,
-      relations: [
-        'staff',
-        'staff.user',
-        'customer',
-        'customer.user',
-        'appointmentDetails',
-        'appointmentDetails.service',
-        'hairStyle',
-        'aiTryOnResult',
-        'invoice',
-        'invoice.payments',
-      ],
-      order: {
-        appointmentDate: 'DESC',
-        startTime: 'DESC',
-        id: 'DESC',
-      },
-      take: 60,
-    });
+    const rawIds = await idQb
+      .orderBy('a.appointmentDate', 'DESC')
+      .addOrderBy('a.startTime', 'DESC')
+      .addOrderBy('a.id', 'DESC')
+      .limit(60)
+      .getRawMany<{ id: string }>();
 
+    const ids = rawIds.map((r) => String(r.id));
+    if (ids.length === 0) return [];
+
+    const appointments = await this.hydrateAppointmentsByIds(ids);
     return appointments.map((a) => this.formatAppointmentEntity(a));
+  }
+
+  /**
+   * Lấy danh sách lịch hẹn có phân trang phía Server + bộ đếm trạng thái nhanh (dùng cho màn hình Nhân viên)
+   */
+  async findAppointmentsPaged(filters: {
+    staffId?: string;
+    status?: string;
+    date?: string;
+    page?: number;
+    limit?: number;
+  }) {
+    const page = Math.max(1, Math.floor(Number(filters.page) || 1));
+    const limit = Math.min(50, Math.max(1, Math.floor(Number(filters.limit) || 10)));
+
+    let resolvedStaffId: string | null = null;
+    if (filters.staffId && /^\d+$/.test(filters.staffId)) {
+      resolvedStaffId = await this.resolveStaffId(filters.staffId);
+    }
+    const cleanDate =
+      filters.date && /^\d{4}-\d{2}-\d{2}$/.test(filters.date.trim())
+        ? filters.date.trim()
+        : null;
+    const cleanStatus =
+      filters.status && filters.status.trim() !== '' && filters.status !== 'all'
+        ? filters.status.trim()
+        : null;
+
+    // 1. Query đếm số lượng theo trạng thái (theo staffId & date)
+    const statsQb = this.appointmentRepository
+      .createQueryBuilder('a')
+      .select('a.status', 'status')
+      .addSelect('COUNT(a.id)', 'cnt');
+    if (resolvedStaffId) {
+      statsQb.andWhere('a.staffId = :staffId', { staffId: resolvedStaffId });
+    }
+    if (cleanDate) {
+      statsQb.andWhere('a.appointmentDate = :date', { date: cleanDate });
+    }
+    statsQb.groupBy('a.status');
+
+    // 2. Query tổng số & danh sách ID của trang hiện tại (không JOIN -> cực nhanh)
+    const baseQb = this.appointmentRepository.createQueryBuilder('a');
+    if (resolvedStaffId) {
+      baseQb.andWhere('a.staffId = :staffId', { staffId: resolvedStaffId });
+    }
+    if (cleanDate) {
+      baseQb.andWhere('a.appointmentDate = :date', { date: cleanDate });
+    }
+    if (cleanStatus) {
+      baseQb.andWhere('a.status = :status', { status: cleanStatus });
+    }
+
+    const [statsRows, total, rawIds] = await Promise.all([
+      statsQb.getRawMany<{ status: string; cnt: string }>(),
+      baseQb.getCount(),
+      baseQb
+        .clone()
+        .select('a.id', 'id')
+        .orderBy('a.appointmentDate', 'DESC')
+        .addOrderBy('a.startTime', 'DESC')
+        .addOrderBy('a.id', 'DESC')
+        .offset((page - 1) * limit)
+        .limit(limit)
+        .getRawMany<{ id: string }>(),
+    ]);
+
+    const statsMap = new Map<string, number>();
+    for (const row of statsRows) {
+      statsMap.set(String(row.status), Number(row.cnt || 0));
+    }
+
+    const ids = rawIds.map((r) => String(r.id));
+    const appointments = await this.hydrateAppointmentsByIds(ids);
+
+    return {
+      data: appointments.map((a) => this.formatAppointmentEntity(a)),
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      stats: {
+        pendingCount: statsMap.get(AppointmentStatus.PENDING) ?? 0,
+        confirmedCount: statsMap.get(AppointmentStatus.CONFIRMED) ?? 0,
+        completedCount: statsMap.get(AppointmentStatus.COMPLETED) ?? 0,
+      },
+    };
   }
 
   /**

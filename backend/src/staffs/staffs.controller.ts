@@ -52,6 +52,11 @@ export class StaffsController {
     });
   }
 
+  @Get('options')
+  async getSimpleOptions() {
+    return this.staffsService.getSimpleOptions();
+  }
+
   @Get(':id/dashboard')
   async getDashboard(@Param('id') id: string) {
     return this.staffsService.getDashboard(id);

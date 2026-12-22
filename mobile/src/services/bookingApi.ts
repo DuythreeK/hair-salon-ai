@@ -718,6 +718,118 @@ export async function markAllAppointmentNotificationsReadApi(
   }
 }
 
+export interface StaffAppointmentsPagedResult {
+  data: AppointmentRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  stats: {
+    pendingCount: number;
+    confirmedCount: number;
+    completedCount: number;
+  };
+}
+
+/**
+ * Lấy danh sách nhân viên rút gọn (chỉ id + fullName) cho thanh lọc nhanh ở màn hình Nhân viên
+ */
+export async function fetchSimpleStaffOptionsApi(): Promise<
+  Array<{ id: string; fullName: string }>
+> {
+  try {
+    const response = await axios.get(`${API_BASE_URL}/staffs/options`, {
+      timeout: 4500,
+    });
+    if (Array.isArray(response.data)) {
+      return response.data.map((s: any) => ({
+        id: String(s.id),
+        fullName: s.fullName || `Nhân viên #${s.id}`,
+      }));
+    }
+  } catch {
+    // Fallback sang /staffs nếu server chưa restart route mới
+    try {
+      const fallback = await axios.get(`${API_BASE_URL}/staffs`, {
+        timeout: 4500,
+      });
+      const list = Array.isArray(fallback.data)
+        ? fallback.data
+        : Array.isArray(fallback.data?.data)
+        ? fallback.data.data
+        : [];
+      return list.map((s: any) => ({
+        id: String(s.id),
+        fullName: s.fullName || `Nhân viên #${s.id}`,
+      }));
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+/**
+ * Lấy danh sách lịch hẹn của nhân viên có lọc & phân trang phía Server (siêu nhanh)
+ */
+export async function fetchStaffAppointmentsPagedApi(params: {
+  staffId?: string;
+  status?: string;
+  date?: string;
+  page?: number;
+  limit?: number;
+}): Promise<StaffAppointmentsPagedResult> {
+  const isAllStaff =
+    !params.staffId || params.staffId === 'all' || params.staffId === '0';
+  const page = params.page || 1;
+  const limit = params.limit || 10;
+
+  const response = await axios.get(`${API_BASE_URL}/appointments/staff-history`, {
+    params: {
+      ...(isAllStaff ? {} : { staffId: params.staffId }),
+      ...(params.status && params.status !== 'all'
+        ? { status: params.status }
+        : {}),
+      ...(params.date ? { date: params.date } : {}),
+      page,
+      limit,
+    },
+    timeout: 8000,
+  });
+
+  if (response.data && Array.isArray(response.data.data)) {
+    return {
+      data: response.data.data,
+      total: Number(response.data.total ?? response.data.data.length),
+      page: Number(response.data.page ?? page),
+      limit: Number(response.data.limit ?? limit),
+      totalPages: Math.max(1, Number(response.data.totalPages ?? 1)),
+      stats: {
+        pendingCount: Number(response.data.stats?.pendingCount ?? 0),
+        confirmedCount: Number(response.data.stats?.confirmedCount ?? 0),
+        completedCount: Number(response.data.stats?.completedCount ?? 0),
+      },
+    };
+  }
+
+  // Tương thích ngược nếu backend trả mảng cũ
+  const fallbackList: AppointmentRecord[] = Array.isArray(response.data)
+    ? response.data
+    : [];
+  return {
+    data: fallbackList,
+    total: fallbackList.length,
+    page: 1,
+    limit: fallbackList.length || limit,
+    totalPages: 1,
+    stats: {
+      pendingCount: fallbackList.filter((a) => a.status === 'PENDING').length,
+      confirmedCount: fallbackList.filter((a) => a.status === 'CONFIRMED').length,
+      completedCount: fallbackList.filter((a) => a.status === 'COMPLETED').length,
+    },
+  };
+}
+
 /**
  * Lấy danh sách lịch hẹn của một nhân viên (Staff) hoặc toàn bộ salon ('all')
  */

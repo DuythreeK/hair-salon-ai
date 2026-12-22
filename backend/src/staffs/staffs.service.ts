@@ -430,6 +430,25 @@ export class StaffsService implements OnModuleInit {
     });
   }
 
+  /**
+   * Danh sách nhân viên rút gọn (chỉ id + fullName) cho bộ lọc nhanh,
+   * không chạy thuật toán chấm điểm chuyên môn/lịch trống.
+   */
+  async getSimpleOptions(): Promise<Array<{ id: string; fullName: string }>> {
+    const rows = await this.staffRepository
+      .createQueryBuilder('staff')
+      .leftJoin('staff.user', 'user')
+      .select(['staff.id', 'user.fullName'])
+      .where('staff.isActive = :active', { active: 1 })
+      .orderBy('staff.id', 'ASC')
+      .getMany();
+
+    return rows.map((s) => ({
+      id: String(s.id),
+      fullName: s.user?.fullName || `Nhân viên #${s.id}`,
+    }));
+  }
+
   async findOne(id: string): Promise<StaffProfileItem> {
     const all = await this.findAll();
     const found = all.find((s) => String(s.id) === String(id));

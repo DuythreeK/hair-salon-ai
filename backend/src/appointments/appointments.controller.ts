@@ -38,15 +38,27 @@ export class AppointmentsController {
   }
 
   /**
-   * GET /appointments/staff-history?staffId=1&status=PENDING
-   * Lấy danh sách lịch hẹn của nhân viên để duyệt và theo dõi
+   * GET /appointments/staff-history?staffId=1&status=PENDING&date=2026-12-22&page=1&limit=10
+   * Lấy danh sách lịch hẹn của nhân viên để duyệt và theo dõi (hỗ trợ lọc & phân trang phía Server)
    */
   @Get('staff-history')
   async getStaffHistory(
     @Query('staffId') staffId?: string,
     @Query('status') status?: string,
+    @Query('date') date?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.appointmentsService.findAppointments({ staffId, status });
+    if (page !== undefined || limit !== undefined) {
+      return this.appointmentsService.findAppointmentsPaged({
+        staffId,
+        status,
+        date,
+        page: page ? Number(page) : 1,
+        limit: limit ? Number(limit) : 10,
+      });
+    }
+    return this.appointmentsService.findAppointments({ staffId, status, date });
   }
 
   /**
