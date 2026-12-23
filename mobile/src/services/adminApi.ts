@@ -376,6 +376,53 @@ export async function updateAdminAppointmentStatusApi(
   }
 }
 
+export interface AdminReassignCandidate {
+  id: string;
+  fullName: string;
+  title: string;
+  ratingAvg: number;
+  experienceYears: number;
+  isCurrentStaff: boolean;
+  canAssign: boolean;
+  availabilityStatus:
+    | 'AVAILABLE'
+    | 'INACTIVE'
+    | 'OFF'
+    | 'BUSY'
+    | 'OUT_OF_SHIFT'
+    | 'CONFLICT';
+  availabilityReason: string;
+  matchedServicesCount: number;
+  totalServicesCount: number;
+  specialtyMatched: boolean;
+}
+
+export interface AdminReassignCandidatesResponse {
+  appointmentId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  totalDurationMinutes: number;
+  candidates: AdminReassignCandidate[];
+}
+
+export async function fetchAdminReassignCandidatesApi(
+  appointmentId: string,
+  params?: { date?: string; startTime?: string },
+): Promise<AdminReassignCandidatesResponse> {
+  try {
+    const res = await axios.get<AdminReassignCandidatesResponse>(
+      `${API_BASE_URL}/admin/appointments/${appointmentId}/reassign-candidates`,
+      { params, timeout: 6000 },
+    );
+    return res.data;
+  } catch (err) {
+    throw new Error(
+      extractErrorMessage(err, 'Không thể kiểm tra lịch trống của nhân viên.'),
+    );
+  }
+}
+
 export async function reassignAdminAppointmentApi(
   id: string,
   payload: { staffId?: string; appointmentDate?: string; startTime?: string },

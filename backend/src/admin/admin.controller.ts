@@ -132,6 +132,15 @@ export class AdminController {
     return this.adminService.updateAppointmentStatus(id, body.status);
   }
 
+  @Get('appointments/:id/reassign-candidates')
+  getReassignCandidates(
+    @Param('id') id: string,
+    @Query('date') date?: string,
+    @Query('startTime') startTime?: string,
+  ) {
+    return this.adminService.getReassignCandidates(id, { date, startTime });
+  }
+
   @Patch('appointments/:id/reassign')
   reassignAppointment(
     @Param('id') id: string,

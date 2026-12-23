@@ -24,8 +24,10 @@ import {
   AdminAppointmentItem,
   AdminAppointmentStatus,
   AdminStaffOption,
+  AdminReassignCandidate,
   fetchAdminAppointmentsPagedApi,
   fetchAdminStaffOptions,
+  fetchAdminReassignCandidatesApi,
   updateAdminAppointmentStatusApi,
   reassignAdminAppointmentApi,
 } from '../../services/adminApi';
@@ -99,7 +101,54 @@ export const AdminAppointmentsScreen: React.FC<AdminAppointmentsScreenProps> = (
   const [reassignStaffId, setReassignStaffId] = useState('');
   const [reassignDate, setReassignDate] = useState('');
   const [reassignStartTime, setReassignStartTime] = useState('');
+  const [reassignEndTime, setReassignEndTime] = useState('');
+  const [reassignCandidates, setReassignCandidates] = useState<
+    AdminReassignCandidate[]
+  >([]);
+  const [loadingCandidates, setLoadingCandidates] = useState(false);
   const [savingReassign, setSavingReassign] = useState(false);
+
+  // Tự động kiểm tra lịch trống, ca làm việc & chuyên môn nhân viên khi mở modal hoặc đổi ngày/giờ
+  useEffect(() => {
+    if (!reassignTarget) {
+      setReassignCandidates([]);
+      setReassignEndTime('');
+      return;
+    }
+    const trimmedDate = reassignDate.trim();
+    const trimmedTime = reassignStartTime.trim();
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(trimmedDate) ||
+      !/^\d{2}:\d{2}$/.test(trimmedTime)
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingCandidates(true);
+    const timer = setTimeout(() => {
+      fetchAdminReassignCandidatesApi(reassignTarget.id, {
+        date: trimmedDate,
+        startTime: trimmedTime,
+      })
+        .then((res) => {
+          if (cancelled) return;
+          setReassignCandidates(res.candidates || []);
+          setReassignEndTime(res.endTime || '');
+        })
+        .catch(() => {
+          if (!cancelled) setReassignCandidates([]);
+        })
+        .finally(() => {
+          if (!cancelled) setLoadingCandidates(false);
+        });
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [reassignTarget, reassignDate, reassignStartTime]);
 
   // Create Invoice Modal state
   const [invoiceTarget, setInvoiceTarget] =
@@ -247,6 +296,16 @@ export const AdminAppointmentsScreen: React.FC<AdminAppointmentsScreenProps> = (
     }
     if (!/^\d{2}:\d{2}$/.test(reassignStartTime.trim())) {
       toast.warning('Giờ bắt đầu phải đúng định dạng HH:mm');
+      return;
+    }
+
+    const chosenCandidate = reassignCandidates.find(
+      (c) => c.id === reassignStaffId,
+    );
+    if (chosenCandidate && !chosenCandidate.canAssign) {
+      toast.warning(
+        `${chosenCandidate.fullName} không thể nhận lịch: ${chosenCandidate.availabilityReason}`,
+      );
       return;
     }
 
@@ -637,92 +696,227 @@ export const AdminAppointmentsScreen: React.FC<AdminAppointmentsScreenProps> = (
       )}
 
       {/* Reassign Staff / Time Modal */}
-      <Modal
-        visible={reassignTarget !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setReassignTarget(null)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>
-              Điều phối lịch hẹn #{reassignTarget?.id}
-            </Text>
-            <Text style={styles.modalSubtitle}>
-              Khách: {reassignTarget?.customerName}
-            </Text>
+      {reassignTarget !== null && (
+        <Modal
+          visible={true}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setReassignTarget(null)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>
+                Điều phối lịch hẹn #{reassignTarget.id}
+              </Text>
+              <Text style={styles.modalSubtitle}>
+                Khách: {reassignTarget.customerName}
+                {reassignTarget.services?.length
+                  ? ` · ${reassignTarget.services.map((s) => s.name).join(' + ')}`
+                  : ''}
+              </Text>
 
-            <Text style={styles.inputLabel}>Chọn nhân viên phụ trách</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.modalStaffRow}
-            >
-              {staffOptions.map((st) => {
-                const selected = reassignStaffId === st.id;
-                return (
-                  <TouchableOpacity
-                    key={st.id}
-                    style={[
-                      styles.modalStaffChip,
-                      selected && styles.modalStaffChipSelected,
-                    ]}
-                    onPress={() => setReassignStaffId(st.id)}
-                  >
-                    <Text
-                      style={[
-                        styles.modalStaffChipText,
-                        selected && styles.modalStaffChipTextSelected,
-                      ]}
-                    >
-                      {st.fullName}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+              <View style={styles.reassignDateTimeRow}>
+                <View style={{ flex: 1.2 }}>
+                  <Text style={styles.inputLabel}>Ngày hẹn (YYYY-MM-DD)</Text>
+                  <TextInput
+                    style={styles.modalInput}
+                    value={reassignDate}
+                    onChangeText={setReassignDate}
+                    placeholder="2026-12-22"
+                    placeholderTextColor="#64748B"
+                  />
+                </View>
+                <View style={{ flex: 0.9 }}>
+                  <Text style={styles.inputLabel}>Giờ bắt đầu (HH:mm)</Text>
+                  <TextInput
+                    style={styles.modalInput}
+                    value={reassignStartTime}
+                    onChangeText={setReassignStartTime}
+                    placeholder="10:00"
+                    placeholderTextColor="#64748B"
+                  />
+                </View>
+              </View>
 
-            <Text style={styles.inputLabel}>Ngày hẹn (YYYY-MM-DD)</Text>
-            <TextInput
-              style={styles.modalInput}
-              value={reassignDate}
-              onChangeText={setReassignDate}
-              placeholder="2026-12-10"
-              placeholderTextColor="#64748B"
-            />
-
-            <Text style={styles.inputLabel}>Giờ bắt đầu (HH:mm)</Text>
-            <TextInput
-              style={styles.modalInput}
-              value={reassignStartTime}
-              onChangeText={setReassignStartTime}
-              placeholder="10:00"
-              placeholderTextColor="#64748B"
-            />
-
-            <View style={styles.modalBtns}>
-              <TouchableOpacity
-                style={styles.modalCancelBtn}
-                onPress={() => setReassignTarget(null)}
-                disabled={savingReassign}
-              >
-                <Text style={styles.modalCancelText}>Đóng</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.modalSaveBtn}
-                onPress={handleSaveReassign}
-                disabled={savingReassign}
-              >
-                {savingReassign ? (
-                  <ActivityIndicator size="small" color="#0B1222" />
+              <View style={styles.candidatesHeaderRow}>
+                <Text style={styles.inputLabel}>
+                  Chọn nhân viên phụ trách
+                  {reassignEndTime
+                    ? ` (${reassignStartTime.trim()}–${reassignEndTime})`
+                    : ''}
+                </Text>
+                {loadingCandidates ? (
+                  <ActivityIndicator size="small" color="#38BDF8" />
                 ) : (
-                  <Text style={styles.modalSaveText}>Lưu thay đổi</Text>
+                  <Text style={styles.candidatesSummaryText}>
+                    {reassignCandidates.filter((c) => c.canAssign).length}/
+                    {reassignCandidates.length} có thể đổi
+                  </Text>
                 )}
-              </TouchableOpacity>
+              </View>
+
+              <ScrollView
+                style={styles.candidatesList}
+                contentContainerStyle={{ gap: 8, paddingBottom: 4 }}
+                showsVerticalScrollIndicator={false}
+              >
+                {reassignCandidates.length > 0 ? (
+                  reassignCandidates.map((st) => {
+                    const selected = reassignStaffId === st.id;
+                    const disabled = !st.canAssign;
+                    return (
+                      <TouchableOpacity
+                        key={st.id}
+                        style={[
+                          styles.candidateCard,
+                          selected && styles.candidateCardSelected,
+                          disabled && styles.candidateCardDisabled,
+                        ]}
+                        activeOpacity={disabled ? 1 : 0.8}
+                        onPress={() => {
+                          if (disabled) {
+                            toast.warning(
+                              `${st.fullName}: ${st.availabilityReason}`,
+                              'Không thể đổi sang nhân viên này',
+                            );
+                            return;
+                          }
+                          setReassignStaffId(st.id);
+                        }}
+                      >
+                        <View style={styles.candidateTopRow}>
+                          <View style={styles.candidateNameRow}>
+                            <Text
+                              style={[
+                                styles.candidateName,
+                                selected && { color: '#38BDF8' },
+                                disabled && { color: '#94A3B8' },
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {st.fullName}
+                            </Text>
+                            {st.isCurrentStaff && (
+                              <View style={styles.currentStaffPill}>
+                                <Text style={styles.currentStaffPillText}>
+                                  Hiện tại
+                                </Text>
+                              </View>
+                            )}
+                          </View>
+                          <Text style={styles.candidateRatingText}>
+                            ★ {st.ratingAvg.toFixed(1)} · {st.experienceYears}n KN
+                          </Text>
+                        </View>
+
+                        <View style={styles.candidateBadgesRow}>
+                          <View
+                            style={[
+                              styles.availPill,
+                              st.canAssign
+                                ? styles.availPillOk
+                                : styles.availPillBlocked,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.availPillText,
+                                st.canAssign
+                                  ? styles.availPillTextOk
+                                  : styles.availPillTextBlocked,
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {st.availabilityReason}
+                            </Text>
+                          </View>
+
+                          {st.totalServicesCount > 0 && (
+                            <View
+                              style={[
+                                styles.specPill,
+                                st.specialtyMatched
+                                  ? styles.specPillOk
+                                  : styles.specPillWarn,
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.specPillText,
+                                  st.specialtyMatched
+                                    ? styles.specPillTextOk
+                                    : styles.specPillTextWarn,
+                                ]}
+                              >
+                                {st.matchedServicesCount ===
+                                st.totalServicesCount
+                                  ? `Đúng chuyên môn (${st.matchedServicesCount}/${st.totalServicesCount})`
+                                  : st.matchedServicesCount > 0
+                                  ? `Khớp ${st.matchedServicesCount}/${st.totalServicesCount} DV`
+                                  : 'Khác chuyên môn'}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })
+                ) : (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.modalStaffRow}
+                  >
+                    {staffOptions.map((st) => {
+                      const selected = reassignStaffId === st.id;
+                      return (
+                        <TouchableOpacity
+                          key={st.id}
+                          style={[
+                            styles.modalStaffChip,
+                            selected && styles.modalStaffChipSelected,
+                          ]}
+                          onPress={() => setReassignStaffId(st.id)}
+                        >
+                          <Text
+                            style={[
+                              styles.modalStaffChipText,
+                              selected && styles.modalStaffChipTextSelected,
+                            ]}
+                          >
+                            {st.fullName}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                )}
+              </ScrollView>
+
+              <View style={styles.modalBtns}>
+                <TouchableOpacity
+                  style={styles.modalCancelBtn}
+                  onPress={() => setReassignTarget(null)}
+                  disabled={savingReassign}
+                >
+                  <Text style={styles.modalCancelText}>Đóng</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.modalSaveBtn}
+                  onPress={handleSaveReassign}
+                  disabled={savingReassign}
+                >
+                  {savingReassign ? (
+                    <ActivityIndicator size="small" color="#0B1222" />
+                  ) : (
+                    <Text style={styles.modalSaveText}>Lưu thay đổi</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      )}
 
       {/* Shared Create Invoice Modal */}
       <AdminCreateInvoiceModal
@@ -986,6 +1180,130 @@ const styles = StyleSheet.create({
   },
   modalStaffChipText: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
   modalStaffChipTextSelected: { color: '#38BDF8' },
+  reassignDateTimeRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 4,
+  },
+  candidatesHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 6,
+  },
+  candidatesSummaryText: {
+    color: '#34D399',
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  candidatesList: {
+    maxHeight: 255,
+    marginTop: 4,
+  },
+  candidateCard: {
+    backgroundColor: '#0B1222',
+    borderWidth: 1,
+    borderColor: '#24344D',
+    borderRadius: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    gap: 6,
+  },
+  candidateCardSelected: {
+    borderColor: '#38BDF8',
+    backgroundColor: '#0E223D',
+  },
+  candidateCardDisabled: {
+    opacity: 0.62,
+    borderColor: '#1E293B',
+  },
+  candidateTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  candidateNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  candidateName: {
+    color: '#F8FAFC',
+    fontSize: 13.5,
+    fontWeight: '700',
+    flexShrink: 1,
+  },
+  currentStaffPill: {
+    backgroundColor: 'rgba(56, 189, 248, 0.16)',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  currentStaffPillText: {
+    color: '#38BDF8',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  candidateRatingText: {
+    color: '#FBBF24',
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  candidateBadgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  availPill: {
+    borderRadius: 7,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderWidth: 1,
+  },
+  availPillOk: {
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    borderColor: 'rgba(16, 185, 129, 0.35)',
+  },
+  availPillBlocked: {
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    borderColor: 'rgba(239, 68, 68, 0.35)',
+  },
+  availPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  availPillTextOk: {
+    color: '#34D399',
+  },
+  availPillTextBlocked: {
+    color: '#FCA5A5',
+  },
+  specPill: {
+    borderRadius: 7,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderWidth: 1,
+  },
+  specPillOk: {
+    backgroundColor: 'rgba(59, 130, 246, 0.14)',
+    borderColor: 'rgba(96, 165, 250, 0.35)',
+  },
+  specPillWarn: {
+    backgroundColor: 'rgba(148, 163, 184, 0.12)',
+    borderColor: 'rgba(148, 163, 184, 0.3)',
+  },
+  specPillText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  specPillTextOk: {
+    color: '#93C5FD',
+  },
+  specPillTextWarn: {
+    color: '#94A3B8',
+  },
   modalInput: {
     backgroundColor: '#0B1222',
     borderWidth: 1,

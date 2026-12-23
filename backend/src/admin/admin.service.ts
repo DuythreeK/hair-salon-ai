@@ -799,6 +799,215 @@ export class AdminService implements OnModuleInit {
     };
   }
 
+  /**
+   * Trả về danh sách nhân viên kèm trạng thái khả dụng (ca làm việc, lịch nghỉ, trùng lịch)
+   * và mức độ phù hợp chuyên môn để Admin biết chính xác ai có thể đổi được cho lịch hẹn.
+   */
+  async getReassignCandidates(
+    id: string,
+    query?: { date?: string; startTime?: string },
+  ) {
+    const appt = await this.appointmentRepository.findOne({
+      where: { id },
+      relations: ['appointmentDetails', 'appointmentDetails.service'],
+    });
+    if (!appt) {
+      throw new NotFoundException(`Lịch hẹn #${id} không tồn tại.`);
+    }
+
+    const targetDate =
+      query?.date && /^\d{4}-\d{2}-\d{2}$/.test(query.date.trim())
+        ? query.date.trim()
+        : String(appt.appointmentDate).slice(0, 10);
+    const rawStart =
+      query?.startTime && /^\d{2}:\d{2}/.test(query.startTime.trim())
+        ? query.startTime.trim().slice(0, 5)
+        : String(appt.startTime).slice(0, 5);
+
+    const totalDuration =
+      (appt.appointmentDetails || []).reduce(
+        (sum, d) => sum + Number(d.service?.durationMinutes || 45),
+        0,
+      ) || 45;
+    const startM = this.timeToMinutes(rawStart);
+    const endM = startM + totalDuration;
+    const endTimeStr = this.minutesToTime(endM).slice(0, 5);
+
+    const apptServiceIds = Array.from(
+      new Set(
+        (appt.appointmentDetails || [])
+          .map((d) => String(d.serviceId || d.service?.id || ''))
+          .filter(Boolean),
+      ),
+    );
+
+    const [staffs, daySchedules, dayAppts, matchingSkills] = await Promise.all([
+      this.staffRepository.find({
+        relations: ['user'],
+        order: { id: 'ASC' },
+      }),
+      this.workScheduleRepository.find({
+        where: { workDate: targetDate },
+      }),
+      this.appointmentRepository.find({
+        where: {
+          appointmentDate: targetDate,
+          status: In([AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED]),
+        },
+      }),
+      apptServiceIds.length > 0
+        ? this.staffSkillRepository.find({
+            where: { serviceId: In(apptServiceIds) },
+          })
+        : Promise.resolve([] as StaffSkill[]),
+    ]);
+
+    const candidates = staffs.map((st) => {
+      const sid = String(st.id);
+      const isCurrentStaff = sid === String(appt.staffId);
+      const staffSchedules = daySchedules.filter((ws) => String(ws.staffId) === sid);
+      const staffOtherAppts = dayAppts.filter(
+        (o) => String(o.staffId) === sid && String(o.id) !== String(appt.id),
+      );
+      const matchedSvcSet = new Set(
+        matchingSkills
+          .filter((sk) => String(sk.staffId) === sid && sk.serviceId)
+          .map((sk) => String(sk.serviceId)),
+      );
+
+      let canAssign = true;
+      let availabilityStatus:
+        | 'AVAILABLE'
+        | 'INACTIVE'
+        | 'OFF'
+        | 'BUSY'
+        | 'OUT_OF_SHIFT'
+        | 'CONFLICT' = 'AVAILABLE';
+      let availabilityReason = 'Trống lịch · Có thể đổi';
+
+      if (Number(st.isActive) !== 1) {
+        canAssign = false;
+        availabilityStatus = 'INACTIVE';
+        availabilityReason = 'Đang tạm ngừng hoạt động';
+      } else {
+        const isOffAllDay =
+          staffSchedules.length > 0 &&
+          staffSchedules.every((ws) => ws.status === WorkScheduleStatus.OFF);
+        const offOverlap = staffSchedules.find(
+          (ws) =>
+            ws.status === WorkScheduleStatus.OFF &&
+            this.isOverlapping(
+              startM,
+              endM,
+              this.timeToMinutes(ws.startTime),
+              this.timeToMinutes(ws.endTime),
+            ),
+        );
+
+        if (isOffAllDay || offOverlap) {
+          canAssign = false;
+          availabilityStatus = 'OFF';
+          availabilityReason = `Nghỉ phép ngày ${targetDate}`;
+        } else {
+          const busyConflict = staffSchedules.find(
+            (ws) =>
+              ws.status === WorkScheduleStatus.BUSY &&
+              this.isOverlapping(
+                startM,
+                endM,
+                this.timeToMinutes(ws.startTime),
+                this.timeToMinutes(ws.endTime),
+              ),
+          );
+          if (busyConflict) {
+            canAssign = false;
+            availabilityStatus = 'BUSY';
+            availabilityReason = `Giờ bận (${String(busyConflict.startTime).slice(0, 5)}–${String(busyConflict.endTime).slice(0, 5)})`;
+          } else {
+            const availableShifts = staffSchedules.filter(
+              (ws) => ws.status === WorkScheduleStatus.AVAILABLE,
+            );
+            if (availableShifts.length > 0) {
+              const fitsShift = availableShifts.some(
+                (ws) =>
+                  startM >= this.timeToMinutes(ws.startTime) &&
+                  endM <= this.timeToMinutes(ws.endTime),
+              );
+              if (!fitsShift) {
+                canAssign = false;
+                availabilityStatus = 'OUT_OF_SHIFT';
+                const shiftsLabel = availableShifts
+                  .map(
+                    (ws) =>
+                      `${String(ws.startTime).slice(0, 5)}–${String(ws.endTime).slice(0, 5)}`,
+                  )
+                  .join(', ');
+                availabilityReason = `Ngoài ca làm (${shiftsLabel})`;
+              }
+            }
+          }
+        }
+
+        if (canAssign) {
+          const apptConflict = staffOtherAppts.find((o) =>
+            this.isOverlapping(
+              startM,
+              endM,
+              this.timeToMinutes(o.startTime),
+              this.timeToMinutes(o.endTime),
+            ),
+          );
+          if (apptConflict) {
+            canAssign = false;
+            availabilityStatus = 'CONFLICT';
+            availabilityReason = `Trùng lịch #${apptConflict.id} (${String(apptConflict.startTime).slice(0, 5)}–${String(apptConflict.endTime).slice(0, 5)})`;
+          }
+        }
+      }
+
+      const matchedServicesCount = matchedSvcSet.size;
+      const totalServicesCount = apptServiceIds.length;
+      const specialtyMatched =
+        totalServicesCount === 0 || matchedServicesCount > 0;
+
+      return {
+        id: sid,
+        fullName: st.user?.fullName || `Stylist #${sid}`,
+        title: st.title || 'Stylist',
+        ratingAvg: Number(st.ratingAvg ?? 4.8),
+        experienceYears: Number(st.experienceYears ?? 0),
+        isCurrentStaff,
+        canAssign,
+        availabilityStatus,
+        availabilityReason,
+        matchedServicesCount,
+        totalServicesCount,
+        specialtyMatched,
+      };
+    });
+
+    // Sắp xếp thông minh: Có thể đổi -> Đúng chuyên môn -> Khớp nhiều DV hơn -> Đánh giá cao
+    candidates.sort((a, b) => {
+      if (a.canAssign !== b.canAssign) return a.canAssign ? -1 : 1;
+      if (a.specialtyMatched !== b.specialtyMatched) {
+        return a.specialtyMatched ? -1 : 1;
+      }
+      if (a.matchedServicesCount !== b.matchedServicesCount) {
+        return b.matchedServicesCount - a.matchedServicesCount;
+      }
+      return b.ratingAvg - a.ratingAvg;
+    });
+
+    return {
+      appointmentId: String(appt.id),
+      date: targetDate,
+      startTime: rawStart,
+      endTime: endTimeStr,
+      totalDurationMinutes: totalDuration,
+      candidates,
+    };
+  }
+
   async reassignAppointment(
     id: string,
     payload: {
@@ -830,6 +1039,15 @@ export class AdminService implements OnModuleInit {
     const rawStart = payload.startTime || String(appt.startTime).slice(0, 5);
     const nextStart = rawStart.length === 5 ? `${rawStart}:00` : rawStart;
 
+    const targetStaff = await this.staffRepository.findOne({
+      where: { id: nextStaffId },
+    });
+    if (!targetStaff || Number(targetStaff.isActive) !== 1) {
+      throw new ConflictException(
+        'Nhân viên được chọn không tồn tại hoặc đang tạm ngừng hoạt động.',
+      );
+    }
+
     const totalDuration =
       (appt.appointmentDetails || []).reduce(
         (sum, d) => sum + Number(d.service?.durationMinutes || 45),
@@ -839,11 +1057,24 @@ export class AdminService implements OnModuleInit {
     const endM = startM + totalDuration;
     const nextEnd = this.minutesToTime(endM);
 
-    // Kiểm tra lịch nghỉ của nhân viên mới
+    // Kiểm tra lịch nghỉ / giờ bận / ca làm việc (work_schedules) của nhân viên mới
     const staffSchedules = await this.workScheduleRepository.find({
       where: { staffId: nextStaffId, workDate: nextDate },
     });
-    if (staffSchedules.some((ws) => ws.status === WorkScheduleStatus.OFF)) {
+    const isOffAllDay =
+      staffSchedules.length > 0 &&
+      staffSchedules.every((ws) => ws.status === WorkScheduleStatus.OFF);
+    const offOverlap = staffSchedules.find(
+      (ws) =>
+        ws.status === WorkScheduleStatus.OFF &&
+        this.isOverlapping(
+          startM,
+          endM,
+          this.timeToMinutes(ws.startTime),
+          this.timeToMinutes(ws.endTime),
+        ),
+    );
+    if (isOffAllDay || offOverlap) {
       throw new ConflictException(
         `Nhân viên đã đăng ký nghỉ ngày ${nextDate}.`,
       );
@@ -862,6 +1093,27 @@ export class AdminService implements OnModuleInit {
       throw new ConflictException(
         `Khung giờ bị trùng với giờ nghỉ (${String(busyConflict.startTime).slice(0, 5)} - ${String(busyConflict.endTime).slice(0, 5)}) của nhân viên.`,
       );
+    }
+    const availableShifts = staffSchedules.filter(
+      (ws) => ws.status === WorkScheduleStatus.AVAILABLE,
+    );
+    if (availableShifts.length > 0) {
+      const fitsShift = availableShifts.some(
+        (ws) =>
+          startM >= this.timeToMinutes(ws.startTime) &&
+          endM <= this.timeToMinutes(ws.endTime),
+      );
+      if (!fitsShift) {
+        const shiftsLabel = availableShifts
+          .map(
+            (ws) =>
+              `${String(ws.startTime).slice(0, 5)} - ${String(ws.endTime).slice(0, 5)}`,
+          )
+          .join(', ');
+        throw new ConflictException(
+          `Khung giờ nằm ngoài ca làm việc (${shiftsLabel}) của nhân viên trong ngày ${nextDate}.`,
+        );
+      }
     }
 
     // Kiểm tra trùng lịch hẹn khác của nhân viên
